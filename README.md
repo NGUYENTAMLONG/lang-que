@@ -1,0 +1,41 @@
+# Khung tranh làng quê
+
+Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng, ngôi chùa bên kia. Xoay 360 độ, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
+
+**Chơi ngay:** https://nguyentamlong.github.io/lang-que/
+
+## Cách chơi
+
+| Thao tác | Kết quả |
+|---|---|
+| Kéo mặt trời sang trái, phải | Đổi giờ: bình minh, trưa, hoàng hôn, đêm |
+| Kéo đám mây xuống | Mưa: người chạy về nhà, ếch ra chơi. Tạnh mưa ban ngày thì có cầu vồng |
+| Kéo chong chóng xuống | Gió: cây nghiêng, lúa gợn sóng, lá bay, diều lên |
+| Chạm vào người, con vật, cây, nhà, mặt nước | Mỗi thứ phản ứng một kiểu |
+| Giữ và kéo nền tranh | Xoay quanh làng 360 độ, kéo lên xuống để đổi độ cao |
+| Lăn chuột (hoặc chụm hai ngón) | Lại gần, ra xa |
+| Kéo chuột phải (hoặc hai ngón) | Trượt sang chỗ khác |
+| Bảng nút góc phải | Xoay từng góc 90 độ, phóng to nhỏ, về chỗ cũ, Toàn cảnh |
+| Nút Đi theo | Bám theo một nhân vật, bấm tiếp để đổi người |
+| Nút Gấp tranh | Cả làng gấp phẳng như thiệp, bấm lại thì dựng lên |
+
+Bàn phím: phím Tab tới mặt trời, mây, chong chóng rồi dùng phím mũi tên. Khi không chọn gì: mũi tên để trượt, Q và E để xoay, + và - để phóng.
+
+## Chạy trên máy
+
+```bash
+python3 -m http.server 8741
+```
+
+Mở http://localhost:8741. Cần mạng vì three.js tải từ jsDelivr. Mở thẳng file `index.html` sẽ không chạy.
+
+## Cập nhật trang web
+
+Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhánh `main` là trang tự cập nhật sau một hai phút. Giữ lại `lib/LICENSE`.
+
+## Mã nguồn
+
+- `js/art.js` hình in cây, nhà, đồ vật. `js/cast.js` người và con vật
+- `js/village.js` bố cục làng. `js/actors.js` hành vi. `js/sky.js` giờ giấc, thời tiết, nước
+- `js/camera.js` góc nhìn: xoay, phóng, trượt, đi theo. `js/main.js` nút bấm và chạm. `js/harness.js`, `lib/` lấy từ papercraft, có chỉnh để chạy mượt
+- `check.py` bài tự kiểm tra (cần Playwright và Chrome)
