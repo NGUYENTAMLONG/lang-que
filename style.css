@@ -41,10 +41,26 @@ button:hover { background: #a5371f; } button:active { transform: translateY(2px)
 #cam .txt { grid-column: span 2; } #cam #follow { grid-column: span 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
 #cam [aria-pressed=true] { background: #3f7d5c; box-shadow: 0 2px 0 #234a36; }
 #cam svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+/* the story: its task at the lower left, who is speaking at the foot of the picture, and a pin over where to go */
+[hidden] { display: none !important; }
+#quest { position: fixed; z-index: 3; left: calc(var(--edge) + 12px); bottom: calc(var(--edge) + 12px); max-width: 330px; }
+#play { min-height: 46px; padding: 0 18px; font-size: 15px; background: #3f7d5c; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(40, 15, 5, .5); } #play:hover { background: #4d9470; }
+#task { padding: 9px 11px; background: linear-gradient(#f9f1db, #ead9ae); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 10px rgba(40, 15, 5, .5); }
+#task small { display: block; font-size: 12px; color: var(--lacquer); } #goal { display: block; font-size: 16px; line-height: 1.3; margin: 1px 0 8px; }
+#views { display: flex; flex-wrap: wrap; gap: 6px; } #views button { padding: 0 9px; font-size: 12px; } #views [aria-pressed=true] { background: #3f7d5c; box-shadow: 0 2px 0 #234a36; } #views #quit { background: #7a6a58; box-shadow: 0 2px 0 #4a3f34; }
+@media (min-width: 901px) { .quest #cam { grid-template-columns: repeat(4, 40px); } }
+body:not(.quest) #task, .quest #play, .quest #home, .quest #wide, .quest #follow, .quest #hint { display: none; }
+.talking #plate, .talking #quest, .talking #cam, .talking #act, .talking #mark { visibility: hidden; }
+.party #views button:not(#quit) { display: none; }
+#talk { position: fixed; z-index: 5; left: 50%; bottom: calc(var(--edge) + 14px); transform: translateX(-50%); width: min(620px, calc(100vw - 2 * var(--edge) - 24px)); padding: 13px 18px 12px; background: linear-gradient(#fbf5e3, #f0e1ba); border: 3px solid var(--gold); border-radius: 8px; box-shadow: 0 6px 18px rgba(40, 15, 5, .6), inset 0 0 0 2px #fff6dd; animation: pop .28s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 50% 100%; }
+#who { font-size: 16px; color: var(--lacquer); } #line { margin: 3px 0 10px; font-size: 18px; line-height: 1.42; min-height: 2.8em; } #talk div { display: flex; gap: 8px; justify-content: flex-end; } #talk button { min-width: 96px; }
+#act { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--edge) + 76px); transform: translateX(-50%); min-height: 54px; padding: 0 26px; font-size: 18px; border: 2px solid var(--gold); } #act:active { transform: translateX(-50%) translateY(2px); }
+#mark { position: fixed; z-index: 2; left: 0; top: 0; pointer-events: none; text-align: center; } #mark svg { display: block; width: 46px; height: 46px; margin: 0 auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(50, 20, 5, .5)); } #mark .pin { transform-origin: 0 0; }
+#mark span { font-size: 12px; font-weight: 700; padding: 1px 7px 2px; background: var(--paper); border-radius: 3px; }
 #bubbles div { position: fixed; z-index: 2; left: 0; top: 0; pointer-events: none; padding: 5px 12px 6px; background: #fffaf0; border-radius: 12px; font-weight: 700; font-size: 15px; box-shadow: 0 3px 5px rgba(40, 15, 5, .45); transform-origin: 50% 100%; white-space: nowrap; }
 #bubbles div::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top-color: #fffaf0; border-bottom: 0; }
 #bubbles div span { display: block; animation: pop .28s cubic-bezier(.3, 1.7, .5, 1); }
-@keyframes pop { from { transform: scale(.3) rotate(-8deg); } }
+@keyframes pop { from { scale: .3; rotate: -8deg; } }
 #tip { position: fixed; z-index: 2; left: 0; top: 0; pointer-events: none; font-size: 13px; padding: 2px 8px 3px; background: var(--ink); color: var(--paper); border-radius: 3px; opacity: 0; transition: opacity .15s; white-space: nowrap; }
 #hint { position: fixed; z-index: 3; left: 50%; bottom: calc(var(--edge) * .3 + 70px); transform: translateX(-50%); max-width: min(620px, 86vw); text-align: center; padding: 9px 18px 11px; background: rgba(255, 250, 238, .95); border-radius: 6px; font-size: 15px; line-height: 1.45; box-shadow: 0 4px 10px rgba(40, 15, 5, .4); transition: opacity .8s; pointer-events: none; }
 #hint em { font-style: normal; font-weight: 700; color: var(--lacquer); }
@@ -57,5 +73,6 @@ button:hover { background: #a5371f; } button:active { transform: translateY(2px)
 #loading .b { animation-delay: .25s; }
 @keyframes rise { from { transform: scaleY(.08); } to { transform: none; } }
 @media (max-width: 900px) { #rain { left: calc(100% - var(--edge) - 120px); } #cam { bottom: calc(var(--edge) + 62px); right: calc(var(--edge) + 4px); grid-template-columns: 40px; padding: 5px; gap: 4px; } #cam .txt, #cam #follow { grid-column: auto; font-size: 10px; line-height: 1.1; white-space: normal; padding: 0 2px; } }
+@media (max-width: 900px) { #quest { bottom: calc(var(--edge) + 62px); left: calc(var(--edge) + 4px); max-width: min(340px, calc(100vw - 2 * var(--edge) - 72px)); } .quest #plate { display: none; } .quest #quest, .quest #cam { bottom: calc(var(--edge) + 6px); } #act { bottom: calc(var(--edge) + 130px); } #goal { font-size: 14px; margin-bottom: 5px; } #views { gap: 4px; } #views button { min-height: 34px; padding: 0 6px; } #task { padding: 7px 8px; } #hint { bottom: calc(var(--edge) + 124px); width: max-content; max-width: calc(100vw - 150px); } #line { font-size: 16px; } }
 @media (max-width: 760px) { .hang { transform: scale(.72); transform-origin: 50% 0; } #sun { transform: scale(.75); } #wire { left: 22%; right: 22%; } #plate { gap: 8px; padding: 5px 8px; } #plate div { min-width: 120px; } #plate strong { font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { #loading .pop, #bubbles div span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #loading .pop, #bubbles div span, #talk { animation: none; } }

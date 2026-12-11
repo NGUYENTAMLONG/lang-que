@@ -6,6 +6,7 @@ import { buildVillage, deckY, POND, RIVER, RIVER_HALF } from './village.js';
 import { buildActors } from './actors.js';
 import { buildSky } from './sky.js';
 import { buildCamera, cameraState, HOME } from './camera.js';
+import { buildQuest } from './quest.js';
 
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const Q = new URLSearchParams(location.search);
@@ -21,15 +22,16 @@ async function main() {
   });
   H.cam = cameraState();
   const V = buildVillage(H);
-  let sky; const fx = { ripple: (...a) => sky.ripple(...a) };
+  let sky, quest, rescale = 0; const fx = { ripple: (...a) => sky.ripple(...a) };
   const cast = buildActors(H, V, env, fx);
   H.renderer.shadowMap.autoUpdate = false; let frame = 0;
-  H.onStep((t, dt) => { if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!sky) return; sky.step(t, dt); cast.step(t, dt); ui(dt); });
+  H.onStep((t, dt) => { if (rescale) { H.setRenderScale(rescale); rescale = 0; }   // here, before the frame is drawn: resizing clears the canvas
+    if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!sky) return; sky.step(t, dt); quest?.step(dt); cast.step(t, dt); ui(dt); });
   H.start();
   sky = buildSky(H, V, env);
   const { actors } = cast;
   const FRIENDS = ['Cô gánh hàng', 'Trâu và cậu bé thổi sáo', 'Bác lái đò', 'Chú đạp xe', 'Cu Tí', 'Con vàng', 'Bà đi chợ', 'Sư thầy quét lá'];
-  const cam = buildCamera(H, { actors, onFollow: (a) => { $('follow').setAttribute('aria-pressed', !!a); $('followname').textContent = a ? a.name : 'Đi theo'; } });
+  const cam = buildCamera(H, V, { actors, onFollow: (a) => { $('follow').setAttribute('aria-pressed', !!a); $('followname').textContent = a ? a.name : 'Đi theo'; } });
   $('left').onclick = () => cam.quarter(1); $('right').onclick = () => cam.quarter(-1); $('in').onclick = () => cam.zoom(0.8); $('out').onclick = () => cam.zoom(1.25);
   $('wide').onclick = () => { const far = cam.want.dist > 100; far ? cam.home() : cam.wide(); };
   $('follow').onclick = () => cam.followNext(FRIENDS); $('home').onclick = () => cam.home();
@@ -69,12 +71,11 @@ async function main() {
   // ---- touching the picture: the nearest thing under the pointer answers ------------------------------------------------------------
   const canvas = H.renderer.domElement, _v = new THREE.Vector3(), bubbles = new Set();
   const project = ([x, y, z]) => { _v.set(x, y, z).project(H.camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight }; };
-  const px = () => innerHeight / (2 * H.cam.dist * Math.tan(H.camera.fov * Math.PI / 360));
-  const houses = [['dinh', 'Đình làng', 5], ['A', 'Nhà ngói ba gian', 3.4], ['B', 'Nhà tranh', 3.2], ['C', 'Nhà tranh', 3.2], ['D', 'Nhà ngói bên sông', 3.4], ['E', 'Nhà tranh', 3.2], ['F', 'Nhà tranh', 3.2], ['chua', 'Chùa làng', 4], ['gate', 'Cổng làng', 3.4], ['mieu', 'Miếu nhỏ', 2], ['S0', 'Hàng hoa quả', 2.4], ['S1', 'Hàng rau', 2.4], ['S2', 'Hàng bánh', 2.4]];
+  const houses = [['dinh', 'Đình làng', 5], ['A', 'Nhà ngói ba gian', 3.4], ['B', 'Nhà tranh', 3.2], ['C', 'Nhà tranh', 3.2], ['D', 'Nhà ngói bên sông', 3.4], ['E', 'Nhà tranh', 3.2], ['F', 'Nhà tranh', 3.2], ['chua', 'Chùa làng', 4], ['gate', 'Cổng làng', 3.4], ['mieu', 'Miếu nhỏ', 2], ['trong', 'Trống hội', 1.3], ['S0', 'Hàng hoa quả', 2.4], ['S1', 'Hàng rau', 2.4], ['S2', 'Hàng bánh', 2.4]];
   function hit(mx, my) {
-    let best = null, bd = 1; const u = px();
-    const near = (x, y, z, rad, o) => { const p = project([x, y, z]), d = Math.hypot(p.x - mx, p.y - my) / Math.max(22, rad * u); if (d < bd) { bd = d; best = o; } };
-    for (const a of actors) if (a.h.group.visible && a.h.p > 0.5) near(a.pos.x, a.P.h * a.s * 0.5 + a.hop, a.pos.z, Math.max(0.8, a.P.h * a.s * 0.5), { name: a.name, actor: a });
+    let best = null, bd = 1; const u0 = innerHeight / (2 * Math.tan(H.camera.fov * Math.PI / 360)), dir = H.camera.getWorldDirection(new THREE.Vector3());
+    const near = (x, y, z, rad, o) => { const far = _v.set(x, y, z).sub(H.camera.position).dot(dir); if (far < 0.5) return; const p = project([x, y, z]), d = Math.hypot(p.x - mx, p.y - my) / Math.max(22, rad * u0 / far); if (d < bd) { bd = d; best = o; } };
+    for (const a of actors) if (a.h.group.visible && a.h.p > 0.5 && !(quest?.on && a.hero)) near(a.pos.x, a.P.h * a.s * 0.5 + a.hop, a.pos.z, Math.max(0.8, a.P.h * a.s * 0.5), { name: a.name, actor: a });
     if (best) return best;
     for (const t of V.trees) { const top = { banyan: 8, areca: 7.5, bamboo: 5, banana: 3, tree: 4.4, kapok: 7.5 }[t.kind] * (t.h.pivot.children[0].scale.x || 1); near(t.h.x, top, t.h.z, { banyan: 4.6, areca: 1.8, bamboo: 3, banana: 2, tree: 2.5, kapok: 4 }[t.kind], { name: t.name, tree: t, at: [t.h.x, top, t.h.z] }); }
     for (const [k, name, rad] of houses) { const [x, y, z] = V.houses[k].mid; near(x, y * 0.85, z, rad, { name, house: k, at: [x, y * 1.5, z] }); }
@@ -92,6 +93,7 @@ async function main() {
     else if (o.tree) { sky.leaves(...o.at); o.tree.h.spring.v += 2.2; o.tree.h.spring.atRest = false; o.tree.h.spring.locked = true; cast.scareBirds(); say('Xào xạc...', () => o.at); }
     else if (o.house === 'dinh') { say('Tùng! Tùng! Tùng!', () => o.at); sky.leaves(-4, 8, -15, { count: 40, colors: [C.red, C.gold, C.pink, C.indigo] }); for (const a of actors) if (a.kind === 'person' && !a.hidden) { a.jump = 1; a.wave = 2; } }
     else if (o.house === 'chua') { say('Boong... boong...', () => o.at); sky.leaves(...o.at, { count: 14, colors: [C.gold, C.leafLight] }); }
+    else if (o.house === 'trong') { say('Tùng!', () => o.at); sky.leaves(...o.at, { count: 18, colors: [C.red, C.gold, C.pink] }); V.drum.spring.v += 2; V.drum.spring.atRest = false; V.drum.spring.locked = true; }
     else if (o.house === 'mieu') { say('Nén nhang thơm...', () => o.at); }
     else if (o.house === 'gate') { say('Mời vào làng chơi!', () => o.at); }
     else if (o.house && o.house[0] === 'S') { say(['Hoa quả ngon đây!', 'Rau tươi đây!', 'Bánh nóng hổi đây!'][o.house[1]], () => o.at); sky.leaves(...o.at, { count: 16, colors: ['#e0813c', '#7fae4c', C.gold, C.red] }); }
@@ -103,16 +105,17 @@ async function main() {
   }
   let down = null;
   canvas.addEventListener('pointerdown', (e) => { down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null; hideHint(); });
-  canvas.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7) touch(hit(e.clientX, e.clientY)); down = null; });
+  canvas.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7) { const o = hit(e.clientX, e.clientY); quest.on ? quest.command(o) : touch(o); } down = null; });
   canvas.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') { $('tip').style.opacity = 0; return; } const o = hit(e.clientX, e.clientY), n = o && o.name; canvas.classList.toggle('hot', !!n); const tip = $('tip'); tip.style.opacity = n ? 1 : 0; if (n) { tip.textContent = n; tip.style.transform = `translate(${e.clientX + 16}px,${e.clientY + 14}px)`; } });
   canvas.addEventListener('pointerleave', () => { $('tip').style.opacity = 0; });
 
   // ---- keep it smooth: drop the drawing size when the frame rate sags ----------------------------------------------------------------
   let scale = 1, count = 0, t0 = 0, lastF = performance.now();
   const watch = (now) => { if (now - lastF > 400 || document.hidden) { count = 0; t0 = now; } lastF = now; count++;
-    if (now - t0 > 2500) { const fps = count / (now - t0) * 1000; window.__fps = fps; if (fps < 38 && scale > 0.6 && performance.now() - born > 9000) { scale = Math.max(0.6, scale - 0.12); H.setRenderScale(scale); window.__scale = scale; } count = 0; t0 = now; } requestAnimationFrame(watch); };
+    if (now - t0 > 2500) { const fps = count / (now - t0) * 1000; window.__fps = fps; if (fps < 38 && scale > 0.6 && performance.now() - born > 9000) { scale = Math.max(0.6, scale - 0.12); rescale = window.__scale = scale; } count = 0; t0 = now; } requestAnimationFrame(watch); };
   const born = performance.now(); requestAnimationFrame(watch);
   $('loading').classList.add('off'); setTimeout(hideHint, 14000);
-  window.__game = { H, V, env, actors, cast, sky, cam, hit, touch, project };
+  quest = buildQuest({ H, V, env, cast, cam, sky, say, touch, clock: setAuto });
+  window.__game = { H, V, env, actors, cast, sky, cam, hit, touch, project, quest };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });

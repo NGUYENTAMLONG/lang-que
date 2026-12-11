@@ -31,6 +31,8 @@ export function buildActors(H, V, env, fx) {
   label(add(man('nong2', { shirt: C.indigo, pants: '#3b2f2a', yem: false }), 21, -18.6, { area: [16.4, 22, -19.8, -16.2], home: [20.6, -14.1], inside: true, speed: 0.9, act: 'plant', says: ['Một nắng hai sương...', 'Nghỉ tay uống nước đã!'] }), 'Bác thợ cấy');
   const be1 = label(add(child('be1', { hat: 'trai', bare: true, pants: '#2f5d57' }), -6, -13, { area: [-9.4, 1.6, -15.2, -11.4], home: D.dinh, inside: true, speed: 3.2, act: 'play', says: ['Bắt em đi!', 'Hi hi hi!', 'Ra đình chơi đi!'] }), 'Cu Tí');
   label(add(child('be2', { shirt: '#c96a7b', pants: '#37597a', hat: 'bun' }), -2, -12.4, { area: [-9.4, 1.6, -15.2, -11.4], home: D.dinh, inside: true, speed: 3, act: 'play', says: ['Cho chơi với!', 'Ô ăn quan không?'] }), 'Bé Na');
+  // the hero of the story (quest.js): an ordinary village child until the story begins
+  const bom = label(add(child('bom', { shirt: '#c43c2a', pants: '#37597a', hat: 'trai', tool: K.tools.fan }), -6, 0.2, { area: [-8, -3.4, -2.4, 0.4], home: D.C, inside: true, speed: 2.2, says: ['Cháu là Bờm đây!', 'Quạt mo của cháu đấy!'] }), 'Bờm'); bom.hero = true;
   // the boy with the flute, on the buffalo
   const trau = label(add(K.buffalo(H), -17.5, 0.3, { area: [-24, -10, -0.5, 0.8], home: [-14.6, -9.4], speed: 0.9, shelterAt: 0.4, nightHome: true, act: 'graze', says: ['Nghé ọ!', 'Ùm bò...'] }), 'Trâu và cậu bé thổi sáo');
   { const R = child('muc', { shirt: '#e3b04a', pants: '#8e3f2b', hat: 'trai', tool: K.tools.flute }); R.node.scale.setScalar(0.8); R.node.position.set(-0.1, 1.45, 0.14); trau.P.card.add(R.node); R.j.legF.rotation.z = 0.9; R.j.legB.rotation.z = 0.5; R.j.armF.rotation.z = 1.35; R.j.armB.rotation.z = 1.2; trau.rider = R; }
@@ -150,7 +152,9 @@ export function buildActors(H, V, env, fx) {
     for (const a of actors) {
       a.life += dt; a.gait = damp(a.gait, a.mode === 'idle' || a.mode === 'in' ? 0 : 1, 8, dt);
       if (a.frog) { const on = wet > 0.15 && !night; if (on !== !a.hidden || a.first === undefined) { a.first = 1; fold(a, on); } }
-      if (a.boat) {               // up and down the river, waiting under the landing in a storm
+      const stay = a.keep || env.festival;      // the story wants this one out of doors: no going in for rain or night
+      if (a.drive) a.drive(dt);   // the story moves this one
+      else if (a.boat) {               // up and down the river, waiting under the landing in a storm
         const b = a.boat, want = wet > 0.75 ? 0 : 1; b.v = damp(b.v, want * 1.15 * (a.boost > 0 ? 2.4 : 1), 1.5, dt); if (a.boost > 0) a.boost -= dt;
         b.x += b.v * b_dir(b) * dt; a.head = [b_dir(b), 0]; a.pos.set(b.x, a.pos.y, riverZ(b.x) + 0.25);
       } else if (a.river) {
@@ -158,9 +162,9 @@ export function buildActors(H, V, env, fx) {
       } else if (a.swim) {
         const b = a.swim, w = 0.22 * (wet > 0.3 ? 2 : 1); b.p += w * dt * (a.scare > 0 ? 6 : 1); if (a.scare > 0) a.scare -= dt; const x = POND.x + Math.cos(b.p) * POND.rx * b.k * 0.9, z = POND.z + Math.sin(b.p) * POND.rz * b.k; a.head = [x - a.pos.x || 0.01, z - a.pos.z]; a.pos.x = x; a.pos.z = z; if (Math.random() < dt * 0.08) a.dive = 1.2;
       } else if (a.hidden && !a.frog) {
-        if (wet < a.shelterAt * 0.6 && !(a.nightHome && night)) { a.t -= dt; if (a.t <= 0) { fold(a, true); a.mode = 'idle'; a.t = 0.8; a.asleep = false; } } else a.t = Math.random() * 3;
+        if (stay || (wet < a.shelterAt * 0.6 && !(a.nightHome && night))) { a.t -= dt; if (a.t <= 0) { fold(a, true); a.mode = 'idle'; a.t = 0.8; a.asleep = false; } } else a.t = Math.random() * 3;
       } else if (!a.hidden) {
-        const goHome = a.home && (wet > a.shelterAt || (a.nightHome && night));
+        const goHome = a.home && !stay && (wet > a.shelterAt || (a.nightHome && night));
         if (goHome && a.mode !== 'home' && a.mode !== 'in' && a.mode !== 'flee') { const k = a.inside ? 0.8 : 0.5; target(a, a.home[0] + (Math.random() - 0.5) * k, a.home[1], 'home'); }
         if (a.mode === 'in') { a.asleep = night; if (!goHome) { a.asleep = false; rest(a, 0.5 + Math.random() * 2); } }
         else if (a.mode === 'home') { if (!goHome) rest(a, 1); else if (move(a, dt, a.speed * 2.1) || (a.homeT += dt) > 14) { a.mode = 'in'; if (a.inside) { fold(a, false); a.t = Math.random() * 3; } else if (a.stuck > 2.5) { a.pos.x = a.tx; a.pos.z = a.tz; } } }
@@ -169,7 +173,7 @@ export function buildActors(H, V, env, fx) {
         else if (a.egret && a.fly) { a.hop = damp(a.hop, 5, 1.2, dt); a.way ??= a.face; a.pos.x += a.way * 5 * dt; a.head = [a.way, 0]; if (Math.abs(a.pos.x - a.home0[0]) > 26) { a.way = -a.way; a.fly--; if (a.fly <= 1) a.fly = 0; } }
         else {
           if (a.egret && a.hop > 0) { const dx = a.home0[0] - a.pos.x; if (Math.abs(dx) > 1) { a.head = [Math.sign(dx), 0]; a.pos.x += Math.sign(dx) * 5 * dt; } else a.hop = Math.max(0, a.hop - dt * 2); }
-          a.t -= dt;
+          if (!a.keep) a.t -= dt;
           if (a.follow) { const f = a.follow, x = f.pos.x + a.off[0], z = f.pos.z + a.off[1]; if (Math.hypot(x - a.pos.x, z - a.pos.z) > 0.7) target(a, x, z, 'walk'); }
           else if (a.t <= 0 && a.hop === 0) {
             if (a.route) { a.ri = (a.ri + 1) % a.route.length; target(a, ...a.route[a.ri], 'walk'); }
@@ -177,7 +181,7 @@ export function buildActors(H, V, env, fx) {
           }
         }
       }
-      if (a.inside || a.frog) a.h.group.visible = !(a.hidden && a.h.p < 0.06);
+      if (a.inside || a.frog) a.h.group.visible = !a.unseen && !(a.hidden && a.h.p < 0.06);
       a.pos.y = 0.04 + (a.boat || a.river ? 0 : deckY(a.pos.x, a.pos.z));
       pose(a, dt);
     }
@@ -205,5 +209,5 @@ export function buildActors(H, V, env, fx) {
     return say;
   }
   const splash = (x, z) => { fishT = 0; fishAt = [x, z]; fishDir = Math.random() < 0.5 ? -1 : 1; fx.ripple(x - fishDir * 1.5 * Math.cos(H.cam.yaw), z + fishDir * 1.5 * Math.sin(H.cam.yaw)); };
-  return { actors, step, poke, splash, scareBirds: () => actors.forEach((a) => { if (a.egret) { a.fly = 2; a.mode = 'idle'; } }) };
+  return { actors, step, poke, splash, fold, scareBirds: () => actors.forEach((a) => { if (a.egret) { a.fly = 2; a.mode = 'idle'; } }) };
 }

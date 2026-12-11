@@ -42,6 +42,28 @@ with sync_playwright() as p:
     run(5); assert len(kinds) >= 9, kinds
     pg.click('#fold'); run(12); assert pg.evaluate('Math.max(...__game.actors.map(a => a.h.p))') < 0.2, 'did not fold'
     pg.click('#fold'); run(16); run(300); assert not lost(), lost()
+    # the story, from the first word to the festival: each view, the arrow keys, then Bờm is sent to wherever the mark is
+    Q = lambda s: pg.evaluate(f'__game.quest.{s}')
+    pos = lambda: pg.evaluate('[__game.quest.hero.pos.x, __game.quest.hero.pos.z]')
+    pg.click('#play'); pg.click('#next'); pg.click('#next'); run(3); assert Q('at') == 0
+    for key, view in (('1', 'high'), ('2', None), ('3', 'eyes')):
+        pg.keyboard.press(key); run(2); assert [v for v in ('high', 'eyes') if pg.evaluate(f'__game.cam.{v}')] == [v for v in (view,) if v]
+    pg.keyboard.press('2'); run(2); a = pos(); pg.keyboard.down('ArrowUp'); run(1); pg.keyboard.up('ArrowUp'); assert pos()[1] < a[1] - 3, (a, pos())
+    far_bank, wet = False, []
+    for _ in range(400):
+        if Q('at') >= 6: break
+        if Q('talking'): pg.click('#next')
+        elif pg.is_visible('#act'): [pg.keyboard.press('Space') for _ in range(3)]
+        else: pg.evaluate('(([x, y, z]) => __game.quest.command({ ground: [x, z] }))(__game.quest.target)'); run(1)
+        x, z = pos(); far_bank |= z > 10; wet += pg.evaluate('__game.V.onWater(__game.quest.hero.pos.x, __game.quest.hero.pos.z)') and [(x, z)] or []
+    assert Q('at') == 6 and far_bank and not wet, (Q('at'), pos(), wet)
+    pg.wait_for_timeout(2500); run(8); pg.wait_for_timeout(2500); run(8)
+    crowd = pg.evaluate("__game.actors.filter(a => a.kind === 'person' && !a.hidden && Math.hypot(a.pos.x + 4, a.pos.z + 13.4) < 9).length"); assert crowd >= 10, crowd
+    pg.wait_for_selector('#talk:visible', timeout=20000); pg.click('#next'); pg.click('#next'); assert not Q('on')
+    pg.wait_for_timeout(4500); run(60); assert not lost(), lost()
+    # left half way: everything goes back to how it was
+    pg.click('#play'); pg.click('#next'); pg.click('#next'); pg.click('#quit'); run(5)
+    assert not Q('on') and not pg.evaluate('__game.H.hinges.some(h => h.manual && !__game.actors.some(a => a.h === h) && h !== __game.V.rainbow)')
     b.close()
 assert not errors, errors
 print('OK')

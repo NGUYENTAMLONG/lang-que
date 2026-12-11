@@ -78,7 +78,7 @@ export function buildVillage(H) {
   // ---- helpers -----------------------------------------------------------------------------------------------------------
   const stamp = ([pts, paint], { cross = false, res = 1 } = {}) => { const materials = H.printed(pts, paint, { cross, res }); return (x, z, o = {}) => H.popup(pts, paint, { materials, x, z, cross, ...o }); };
   const once = ([pts, paint], x, z, o = {}) => H.popup(pts, paint, { x, z, ...o });
-  const solid = (x, z, rad) => V.obstacles.push([x, z, rad]);
+  const solid = (x, z, rad, wall = false) => V.obstacles.push([x, z, rad, wall]);   // wall: a house or the well, which hides what is behind it
   const card = ([pts, paint], o = {}) => makeCard(pts, { paint, ...H.cardOpts(0, 0), back: false, contact: null, folds: ['bottom'], ...o });
   /** A gabled house on the kit's box fold, its roof cut to our own outline: `curl` lifts the eave corners (dao dinh). */
   const house = (key, { x, z, w, d, wallH, roofH, over, yaw = 0, front, gable, roof, roofColor, curl = 0, ridge = null, holes = {}, posts = null }) => {
@@ -94,7 +94,7 @@ export function buildVillage(H) {
     const h = H.popup(null, null, { x, z, yaw, node: g, height: wallH + roofH, level: true });
     H.glowing(h.group); h.fixed = true; V.houses[key] = h; const sn = Math.sin(yaw), cs = Math.cos(yaw); V.doors[key] = [x + sn * 1.05, z + cs * 1.05]; h.mid = [x - sn * d / 2, wallH, z - cs * d / 2];
     if (posts) for (const px of posts) solid(x + px * cs - sn * d / 2, z - px * sn - cs * d / 2, 0.9);
-    else for (let i = 0, n = Math.ceil(w / 1.8); i <= n; i++) { const lx = -w / 2 + w * i / n, lz = -d * 0.5; solid(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw), d * 0.62); }
+    else for (let i = 0, n = Math.ceil(w / 1.8); i <= n; i++) { const lx = -w / 2 + w * i / n, lz = -d * 0.5; solid(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw), d * 0.62, true); }
     return h;
   };
 
@@ -124,7 +124,7 @@ export function buildVillage(H) {
   { const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; pts.push([Math.cos(a) * 1.25, Math.sin(a) * 1.25]); }
     const n = prismFold(pts, { h: 1.15, roof: 'flat', paper: H.paper, paints: { wall: (P) => { P.fill(C.brick); P.felt(0.8); P.marks('brick', { color: '#6d3422', alpha: 0.5, size: 0.2, units: true }); }, roof: (P) => { P.fill(mix(C.cream, C.stone, 0.5)); P.felt(0.7); P.layer((g) => D.ell(g, (P.box.x0 + P.box.x1) / 2, (P.box.y0 + P.box.y1) / 2, 0.82, 0.82), '#2d4a4a', { lip: 0.8 }); } } });
     H.popup(null, null, { x: -10, z: -4.2, yaw: 0.2, node: n, height: 1.2, level: true }).fixed = true;
-    once(P2.drawnPiece((g, ink) => { g.fillStyle = ink(C.wood); D.rect(g, -1.5, 0, 0.22, 3.3); D.rect(g, 1.28, 0, 0.22, 3.3); D.rect(g, -1.75, 2.9, 3.5, 0.26, 0.06); g.fillStyle = ink('#c9a24e'); D.rect(g, -0.06, 1.6, 0.1, 1.4); g.fillStyle = ink('#8d6232'); D.poly(g, [[-0.4, 2.0], [0.4, 2.0], [0.28, 1.35], [-0.28, 1.35]]); g.fillStyle = ink(C.gold, 'print'); D.rect(g, -0.38, 1.82, 0.76, 0.06); }, { w: 3.8, h: 3.4, name: 'well frame' }), -10, -5.6, { yaw: 0.2, level: true }).fixed = true; solid(-10, -4.9, 1.9); }
+    once(P2.drawnPiece((g, ink) => { g.fillStyle = ink(C.wood); D.rect(g, -1.5, 0, 0.22, 3.3); D.rect(g, 1.28, 0, 0.22, 3.3); D.rect(g, -1.75, 2.9, 3.5, 0.26, 0.06); g.fillStyle = ink('#c9a24e'); D.rect(g, -0.06, 1.6, 0.1, 1.4); g.fillStyle = ink('#8d6232'); D.poly(g, [[-0.4, 2.0], [0.4, 2.0], [0.28, 1.35], [-0.28, 1.35]]); g.fillStyle = ink(C.gold, 'print'); D.rect(g, -0.38, 1.82, 0.76, 0.06); }, { w: 3.8, h: 3.4, name: 'well frame' }), -10, -5.6, { yaw: 0.2, level: true }).fixed = true; solid(-10, -4.9, 1.9, true); }
   // the pigsty, fence pieces round it
   
   const fence = stamp(P2.drawnPiece((g, ink) => { g.fillStyle = ink('#a88a4c'); for (const y of [0.35, 0.85]) D.rect(g, -1.5, y, 3, 0.16, 0.05); g.fillStyle = ink('#c2a35c'); for (let k = -4; k <= 4; k++) D.rect(g, k * 0.34 - 0.09, 0, 0.19, 1.15 + (k % 2) * 0.08, 0.06); }, { w: 3.1, h: 1.35, name: 'fence' }));
@@ -134,6 +134,8 @@ export function buildVillage(H) {
   const jar = stamp(A.jar()); jar(13.2, -7.2); jar(12.3, -6.7, { scale: 0.75 }); jar(-18.2, -2.6); jar(17.6, -8.4); jar(-12.6, -5.2, { scale: 0.7 });
   const wall = stamp(A.wallPiece(4.2, 1.1)); for (const x of [-13.4, 5.6]) wall(x, -14.6, { yaw: x < 0 ? 0.12 : -0.12, level: true }).fixed = true;
   { const lp = A.lanternPaint(A.lantern()); const h = once(lp, -7.6, 0.2, {}); H.glowing(h.group); for (const [x, z] of [[-11.6, -11], [3.6, -11]]) { const q = once(lp, x, z, {}); H.glowing(q.group); } }
+  // the festival drum, at the edge of the court
+  V.drum = once(A.drum(), 1.5, -12, {}); solid(1.5, -12, 0.8); V.houses.trong = { mid: [1.5, 2.2, -12] }; V.doors.trong = [0.4, -10.8];
   // five-colour festival flags before the communal house: each flag turns on its pole
   const pole = A.flagPole(7.6), flagArt = ([c0, c1, c2]) => P2.drawnPiece((g, ink) => { for (const [k, c] of [[1.3, c0], [0.98, c1], [0.64, c2], [0.32, C.gold]]) { g.fillStyle = ink(c); D.rect(g, 1.3 - k, 1.3 - k, k * 2, k * 2, 0.06); } g.fillStyle = ink(c0); for (let i = 0; i < 6; i++) { D.poly(g, [[2.5, 0.1 + i * 0.42], [2.95, 0.3 + i * 0.42], [2.5, 0.5 + i * 0.42]]); D.poly(g, [[0.1 + i * 0.42, 0.12], [0.3 + i * 0.42, -0.0], [0.5 + i * 0.42, 0.12]]); } }, { w: 6, h: 2.7, name: 'flag' });
   for (const [x, z, cols] of [[-12.4, -12.6, [C.red, C.gold, C.indigo]], [4.4, -12.6, ['#3f7d5c', C.gold, C.red]]]) {
@@ -199,7 +201,7 @@ export function buildVillage(H) {
     PLOTS.forEach(([x0, x1, z0, z1, crop], pi) => {
       if (crop !== kind && !(crop === 'water' && kind === 'green')) return;
       const wet = crop === 'water', sx = wet ? 2.6 : 2.0, sz = wet ? 2.1 : 1.55;
-      if (!driver.has(pi)) driver.set(pi, H.popup(null, null, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, node: new THREE.Group(), height: 1 }));
+      if (!driver.has(pi)) driver.set(pi, H.popup(null, null, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, node: new THREE.Group(), height: 1 })), driver.get(pi).fixed = true;
       for (let z = z0 + 0.7, q = 0; z < z1 - 0.2; z += sz, q++) for (let x = x0 + 0.9 + (q % 2) * sx / 2; x < x1 - 0.6; x += sx) { const X = x + (r() - 0.5) * 0.4, Z = z + (r() - 0.5) * 0.25; if (!inWorld(X, Z, 0.98) || onPath(X, Z, 1)) continue; if (wet && pi === 0 && X < 22.5) continue; spots.push([X, Z, (wet ? 0.6 : 1) * (0.85 + r() * 0.3), (r() - 0.5) * 0.6, driver.get(pi), r()]); }
     });
     const m0 = makeCard(pts, { paint, paper: H.paper, thickness: 0.06, pxPerUnit: 52, back: false, seed: 77 }), im = new THREE.InstancedMesh(m0.geometry, m0.material, spots.length);

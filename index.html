@@ -32,6 +32,14 @@
 </div>
 
 <div id="plate"><button id="auto" aria-pressed="true" title="Cho giờ tự trôi hoặc dừng lại"></button><div><strong>Làng quê Bắc Bộ</strong><span id="status" aria-live="off"></span></div><button id="fold" title="Gấp bức tranh lại hoặc mở ra">Gấp tranh</button></div>
+<div id="quest" role="group" aria-label="Nhiệm vụ">
+  <button id="play">Nhập vai: Đêm hội làng</button>
+  <div id="task"><small>Nhiệm vụ</small><b id="goal" aria-live="polite"></b>
+    <div id="views" role="group" aria-label="Kiểu nhìn"><button data-view="top">Trên cao</button><button data-view="back">Theo sau</button><button data-view="eyes">Mắt Bờm</button><button id="quit" title="Thôi nhiệm vụ, về ngắm làng">Thoát</button></div></div>
+</div>
+<button id="act" hidden>Gióng trống</button>
+<div id="mark" hidden aria-hidden="true"><svg viewBox="-30 -30 60 60"><path class="pin" d="M0 26L-9 12H9z" fill="#c43c2a"/><circle r="17" fill="#e0aa3c" stroke="#8a2a1c" stroke-width="3.5"/><path d="M0-9V3M0 8.6v.1" stroke="#5a1810" stroke-width="5" stroke-linecap="round"/></svg><span></span></div>
+<div id="talk" role="dialog" aria-labelledby="who" hidden><strong id="who"></strong><p id="line"></p><div><button id="again" hidden>Chơi lại</button><button id="next"></button></div></div>
 <div id="cam" role="group" aria-label="Góc nhìn">
   <button id="left" title="Xoay sang trái" aria-label="Xoay sang trái"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M5 3v6h6"/></svg></button>
   <button id="right" title="Xoay sang phải" aria-label="Xoay sang phải"><svg viewBox="0 0 24 24"><path d="M19 9a8 8 0 1 0 1 6M19 3v6h-6"/></svg></button>

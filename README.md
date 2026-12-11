@@ -19,7 +19,21 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 | Nút Đi theo | Bám theo một nhân vật, bấm tiếp để đổi người |
 | Nút Gấp tranh | Cả làng gấp phẳng như thiệp, bấm lại thì dựng lên |
 
-Bàn phím: phím Tab tới mặt trời, mây, chong chóng rồi dùng phím mũi tên. Khi không chọn gì: mũi tên để trượt, Q và E để xoay, + và - để phóng.
+## Nhiệm vụ: Đêm hội làng
+
+Bấm **Nhập vai: Đêm hội làng**. Bạn là Bờm, giúp cụ đồ chuẩn bị hội làng: sang chợ xin xôi, dắt gà con lạc về, gióng trống gọi cả làng. Chơi khoảng 3 đến 5 phút.
+
+| Thao tác | Kết quả |
+|---|---|
+| Bấm xuống đất, vào người, nhà, cây | Bờm tự tìm đường đi tới (qua sông thì đi cầu) |
+| Phím mũi tên hoặc W A S D | Tự tay điều khiển Bờm |
+| Nút Trên cao, Theo sau, Mắt Bờm (phím 1, 2, 3) | Nhìn từ trên xuống ra lệnh, đi theo sau lưng, hoặc nhìn qua mắt Bờm |
+| Tới gần dấu chấm than vàng | Nói chuyện, nhận việc tiếp theo |
+| Nút Gióng trống hoặc phím cách | Đánh trống khi đứng cạnh trống |
+
+## Bàn phím
+
+Phím Tab tới mặt trời, mây, chong chóng rồi dùng phím mũi tên. Khi không chọn gì: mũi tên để trượt, Q và E để xoay, + và - để phóng.
 
 ## Chạy trên máy
 
@@ -38,4 +52,5 @@ Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhá
 - `js/art.js` hình in cây, nhà, đồ vật. `js/cast.js` người và con vật
 - `js/village.js` bố cục làng. `js/actors.js` hành vi. `js/sky.js` giờ giấc, thời tiết, nước
 - `js/camera.js` góc nhìn: xoay, phóng, trượt, đi theo. `js/main.js` nút bấm và chạm. `js/harness.js`, `lib/` lấy từ papercraft, có chỉnh để chạy mượt
+- `js/quest.js` nhiệm vụ: lời thoại và các bước (mảng `STEPS`), tìm đường, đêm hội
 - `check.py` bài tự kiểm tra (cần Playwright và Chrome)

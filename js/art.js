@@ -344,6 +344,13 @@ export const tower = () => drawnPiece((g, ink) => {
   for (let k = 0; k < 4; k++) { const w = 2.3 - k * 0.42, y = k * 2.05; g.fillStyle = ink(mix('#c98a5c', C.cream, k * 0.06)); D.rect(g, -w / 2, y, w, 1.8); g.fillStyle = ink('#5a3220'); D.rect(g, -0.28, y + 0.3, 0.56, 0.75, 0.2); g.fillStyle = ink(C.roofDark); D.poly(g, [[-w / 2 - 0.5, y + 1.85], [-w / 2 - 0.62, y + 2.1], [-w / 2 + 0.1, y + 2.0], [w / 2 - 0.1, y + 2.0], [w / 2 + 0.62, y + 2.1], [w / 2 + 0.5, y + 1.85], [w / 2, y + 1.55], [-w / 2, y + 1.55]]); D.poly(g, [[-w / 2, y + 2.0], [w / 2, y + 2.0], [w / 2 - 0.25, y + 2.2], [-w / 2 + 0.25, y + 2.2]]); }
   g.fillStyle = ink(C.gold); D.poly(g, [[-0.4, 8.1], [0.4, 8.1], [0.06, 9.5], [-0.06, 9.5]]); D.ell(g, 0, 8.6, 0.34, 0.26);
 }, { w: 4, h: 9.6, name: 'tower' });
+/** The village drum on its stand: a lacquered rim with gold studs round a hide face. */
+export const drum = () => drawnPiece((g, ink) => {
+  g.fillStyle = ink(C.wood); for (const x of [-1.15, 0.93]) D.rect(g, x, 0, 0.22, 2.5); D.rect(g, -1.3, 0.35, 2.6, 0.2); D.rect(g, -1.3, 2.36, 2.6, 0.2, 0.05);
+  g.fillStyle = ink(C.lacquer); D.ell(g, 0, 1.6, 1.12, 1.12); g.fillStyle = ink(C.red); D.ell(g, 0, 1.6, 1.0, 1.0); g.fillStyle = ink(C.cream); D.ell(g, 0, 1.6, 0.78, 0.78);
+  g.fillStyle = ink(C.gold, 'print'); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; D.ell(g, Math.cos(a) * 0.92, 1.6 + Math.sin(a) * 0.92, 0.06, 0.06); }
+  g.fillStyle = ink(C.red, 'print'); D.ell(g, 0, 1.6, 0.26, 0.26); g.fillStyle = ink(C.gold, 'print'); D.ell(g, 0, 1.6, 0.12, 0.12);
+}, { w: 2.9, h: 2.9, name: 'drum' });
 export const basket = (c, c2) => drawnPiece((g, ink) => { g.fillStyle = ink(c); for (const x of [-0.5, 0, 0.5]) D.ell(g, x, 0.62, 0.32, 0.28); g.fillStyle = ink(c2); for (const x of [-0.25, 0.25]) D.ell(g, x, 0.8, 0.28, 0.25); g.fillStyle = ink('#b98445'); D.poly(g, [[-0.95, 0.62], [0.95, 0.62], [0.65, 0], [-0.65, 0]]); g.fillStyle = ink('#e3bd7c', 'print'); for (const y of [0.16, 0.32, 0.48]) D.rect(g, -0.9, y, 1.8, 0.05); }, { w: 2.1, h: 1.2, name: 'basket' });
 export const bridgeRail = (L, arch) => drawnPiece((g, ink) => {
   const y = (x) => arch * Math.cos(x / L * Math.PI); g.lineCap = 'round';

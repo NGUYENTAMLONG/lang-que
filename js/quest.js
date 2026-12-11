@@ -1,0 +1,205 @@
+// A short story to play, "Đêm hội làng": you are Bờm, and the village needs a hand before tonight's festival. Walk with
+// the arrow keys, or send Bờm by pointing at the ground or at anybody; watch from above, from behind, or through Bờm's eyes.
+import * as THREE from 'three';
+import { C } from './art.js';
+import { inWorld } from './village.js';
+
+const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
+const START = [-5, 0.4], SPEED = 5.4, LOST = [[-29, 13.4], [2.2, 14.8], [15.4, 8]], COURT = [-4, -13.4];
+const DRUM = { name: 'Trống hội', house: 'trong', at: [1.5, 3.3, -12] };
+
+export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
+  const { actors, fold } = cast, hero = actors.find((a) => a.hero), named = (n) => actors.find((a) => a.name === n);
+  const chicks = actors.filter((a) => a.kind === 'chick').slice(0, LOST.length), home = { area: hero.area };
+  let on = false, step = -1, lines = null, hourTo = null, beats = 0, found = 0, party = 0, orbit = false;
+
+  // ---- finding the way: one-unit squares, spread out from the hero until they reach the place pointed at ---------------------
+  const X0 = -55, Z0 = -44, W = 111, N = W * 86;
+  const free = (x, z, m = 0) => inWorld(x, z, 0.955) && !V.onWater(x, z, 0.25 + m) && !V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m);
+  let open = null;   // made on the first story: nothing in the village moves house
+  const at = (i) => [X0 + i % W, Z0 + Math.floor(i / W)];
+  const sees = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < d; s += 0.35) if (!free(a[0] + (b[0] - a[0]) * s / d, a[1] + (b[1] - a[1]) * s / d, 0.08)) return false; return true; };
+  function route(tx, tz) {
+    open ??= Uint8Array.from({ length: N }, (_, i) => +free(...at(i), 0.15));
+    const me = [hero.pos.x, hero.pos.z], from = new Int32Array(N).fill(-1), queue = [];
+    let seed = -1, best = -1, bd = 1e9;
+    for (let i = 0; i < N; i++) if (open[i]) { const d = Math.hypot(at(i)[0] - me[0], at(i)[1] - me[1]); if (d < bd) { bd = d; seed = i; } }
+    from[seed] = seed; queue.push(seed); bd = 1e9;
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q], [x, z] = at(i), d = Math.hypot(x - tx, z - tz); if (d < bd) { bd = d; best = i; }
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const j = i + dx + dz * W; if (open[j] && from[j] < 0 && open[i + dx] && open[i + dz * W]) { from[j] = i; queue.push(j); } }
+    }
+    const pts = []; for (let i = best; i !== seed; i = from[i]) pts.push(at(i)); pts.push(at(seed)); pts.reverse();
+    if (bd < 1.5 && free(tx, tz)) pts.push([tx, tz]);
+    const out = []; let here = me, k = 0;
+    while (k < pts.length) { let j = pts.length - 1; while (j > k && !sees(here, pts[j])) j--; out.push(here = pts[j]); k = j + 1; }
+    return out;
+  }
+
+  // ---- the hero walks: keys first, else along the way pointed out --------------------------------------------------------------
+  const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  let path = [], errand = null, chase = null, again = 0, stuck = 0, trail = [];
+  const go = (x, z, then = null, who = null) => { path = route(x, z); errand = then; chase = who; again = 0.6; stuck = 0; };
+  const halt = () => { path = []; errand = chase = null; };
+  const walk = (dx, dz) => {
+    const p = hero.pos, ok = (x, z) => free(x, z) || !free(p.x, p.z), x0 = p.x, z0 = p.z;
+    if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; } else if (ok(p.x + dx, p.z)) p.x += dx; else if (ok(p.x, p.z + dz)) p.z += dz;
+    const mx = p.x - x0, mz = p.z - z0, m = Math.hypot(mx, mz); if (m > 1e-4) { hero.head = [mx, mz]; hero.ph += m / (hero.P.h * hero.s) * 5.2; }
+    const l = trail[trail.length - 1]; if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 0.2) { trail.push([p.x, p.z]); if (trail.length > 60) trail.shift(); }
+    return m;
+  };
+  function drive(dt) {
+    const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw; let moved = 0;
+    if (lines) halt();
+    else if (fx || fy) {
+      halt(); cam.back();
+      if (!cam.high && fy >= 0) cam.want.yaw -= fx * (cam.eyes ? 105 : 55) * dt;      // the view swings round behind
+      const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * SPEED * dt, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * SPEED * dt);
+    } else if (path.length) {
+      if (chase && (again -= dt) <= 0) { path = route(chase.pos.x, chase.pos.z); again = 0.6; }
+      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * dt);
+      if (d > 1e-3) { moved = walk(dx / d * m, dz / d * m); if (!cam.high) { const want = Math.atan2(-dx, -dz) * 180 / Math.PI, off = ((want - cam.want.yaw) % 360 + 540) % 360 - 180; if (d > 1 || path.length > 1) cam.want.yaw += off * (1 - Math.exp(-dt * 1.8)); } }
+      stuck = moved < m * 0.3 ? stuck + dt : 0;
+      if (d < 0.2 || stuck > 0.8) { path.shift(); stuck = 0; }
+      if (chase && Math.hypot(chase.pos.x - hero.pos.x, chase.pos.z - hero.pos.z) < 1.8) path = [];
+      if (!path.length) { const f = errand; halt(); f?.(); }
+    }
+    hero.mode = moved > 1e-4 ? 'walk' : 'idle'; hero.unseen = cam.eyes;
+  }
+  /** Point at something (what main.js's hit() found): Bờm goes there, and does what touching it does. */
+  function command(o) {
+    if (!o || lines || orbit) return;
+    cam.back();
+    if (o.actor) go(o.actor.pos.x, o.actor.pos.z, () => { if (!lines) touch(o); }, o.actor);
+    else if (o.water) touch(o);
+    else if (o.ground || o.bridge) { const [x, z] = o.ground || o.bridge; sky.ripple(x, z, 0.8); go(x, z); }
+    else { const [x, z] = V.doors[o.house] || [o.at[0], o.at[2]]; go(x, z, () => { if (o.house === 'trong' && STEPS[step]?.drum) beat(); else touch(o); }); }
+  }
+
+  // ---- chicks: lost, then trotting behind in a line ---------------------------------------------------------------------------
+  function brood(i) {
+    const a = chicks[i]; [a.pos.x, a.pos.z] = LOST[i]; a.mode = 'idle'; a.mine = -1;
+    a.drive = (dt) => {
+      if (a.mine < 0) { a.mode = 'idle'; a.head = [Math.sin(a.life * 0.8) > 0 ? 1 : -1, 0]; return; }
+      const p = trail[Math.max(0, trail.length - 1 - (a.mine + 1) * 5)]; if (!p) return;
+      const dx = p[0] - a.pos.x, dz = p[1] - a.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * 1.15 * dt); a.mode = d > 0.15 ? 'walk' : 'idle'; if (d < 1e-3) return;
+      a.pos.x += dx / d * m; a.pos.z += dz / d * m; a.ph += m * 5; if (d > 0.15) a.head = [dx, dz];
+    };
+  }
+
+  // ---- what happens, in order --------------------------------------------------------------------------------------------------
+  const cu = named('Cụ đồ'), ba = named('Bà bán bánh'), ga = named('Gà mái'), over = (a) => [a.pos.x, a.P.h * a.s + a.pos.y, a.pos.z];
+  const STEPS = [
+    { goal: () => 'Gặp Cụ đồ dưới gốc cây đa', who: cu, hour: 7.6, talk: [['Cụ đồ', 'Bờm đấy à? Tối nay làng ta mở hội, mà mọi thứ còn ngổn ngang quá!'], ['Bờm', 'Cụ cứ để cháu giúp một tay ạ!'], ['Cụ đồ', 'Ngoan lắm. Cháu qua cầu tre sang chợ, xin Bà bán bánh gói xôi về cúng đình nhé.']] },
+    { goal: () => 'Qua cầu tre sang chợ, gặp Bà bán bánh', who: ba, hour: 10, talk: [['Bà bán bánh', 'Xôi nếp nóng hổi đây, bà để phần làng từ sớm rồi.'], ['Bờm', 'Cháu xin bà ạ. Thơm quá!'], ['Bà bán bánh', 'À này, ba chú gà con nhà bên sông đi lạc sang đây. Cháu tiện đường dắt chúng về cho gà mẹ với.']] },
+    { goal: () => `Tìm gà con đi lạc (${found}/3)`, hour: 13.5, enter: () => { found = 0; },
+      where: () => { const a = chicks.filter((c) => c.mine < 0).sort((p, q) => far(p) - far(q))[0]; return a && over(a); },
+      tick: () => { for (const a of chicks) if (a.mine < 0 && far(a) < 1.9) { a.mine = found++; a.jump = 1; hero.wave = 1; say('Chiếp chiếp!', () => over(a)); } if (found === LOST.length) next(); } },
+    { goal: () => 'Dắt đàn gà con về với gà mẹ', who: ga, hour: 15.5, talk: [['Gà mái', 'Cục ta cục tác! Cục ta cục tác!'], ['Bờm', 'Đủ cả ba đứa rồi nhé. Lần sau đừng đi xa thế!']], done: () => { for (const a of chicks) { a.drive = null; a.mode = 'idle'; } } },
+    { goal: () => 'Mang gói xôi về cho Cụ đồ', who: cu, hour: 17.2, talk: [['Cụ đồ', 'Xôi đây rồi, gà cũng về chuồng rồi. Bờm giỏi quá!'], ['Cụ đồ', 'Trời sắp tối. Cháu ra sân đình gióng ba hồi trống, mời cả làng ra hội nào!']] },
+    { goal: () => `Gióng trống ở sân đình (${beats}/3)`, hour: 18.3, drum: true, enter: () => { beats = 0; }, where: () => DRUM.at, tick: () => { $('act').hidden = Math.hypot(hero.pos.x - 1.5, hero.pos.z + 12) > 3; } },
+  ];
+  const far = (a) => Math.hypot(a.pos.x - hero.pos.x, a.pos.z - hero.pos.z);
+  function enter(i) {
+    for (const s of STEPS) if (s.who) s.who.keep = false;
+    step = i; const s = STEPS[i]; if (!s) return;
+    if (s.who) { s.who.keep = true; if (s.who.hidden) { fold(s.who, true); s.who.mode = 'idle'; } }
+    s.enter?.(); hourTo = s.hour; if (s.hour < 18) env.rainT = Math.min(env.rainT, 0.3);
+  }
+  const next = () => { STEPS[step].done?.(); enter(step + 1); };
+  function beat() {
+    if (!STEPS[step]?.drum || $('act').hidden) return;
+    touch(DRUM); hero.wave = 0.7; if (++beats === 3) { $('act').hidden = true; step = STEPS.length; setTimeout(() => { if (on && step === STEPS.length && !party) festival(); }, 900); }
+  }
+
+  // ---- the festival: the whole village pops up in the court, and paper lanterns rise into the dark ------------------------------------
+  const LN = 46, lg = new THREE.CylinderGeometry(0.34, 0.24, 0.62, 6, 1, true), tint = [], hot = new THREE.Color('#ffb23e').multiplyScalar(1.5), warm = new THREE.Color('#e2521f');
+  for (let i = 0; i < lg.attributes.position.count; i++) tint.push(...(lg.attributes.position.getY(i) > 0 ? warm : hot).toArray()); lg.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  const lights = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), LN), _o = new THREE.Object3D(); lights.frustumCulled = false; lights.visible = false; H.scene.add(lights);
+  const sail = Array.from({ length: LN }, (_, i) => ({ x: COURT[0] + (Math.random() - 0.5) * 24, z: COURT[1] + (Math.random() - 0.5) * 13, t: -i * 0.35, v: 0.9 + Math.random() * 0.5 }));
+  const crowd = actors.filter((a) => a.kind === 'person' && !a.hero);
+  const gathered = () => crowd.some((a) => a.was);
+  function gather(yes) {       // fold each of them away, then stand them up somewhere else
+    crowd.forEach((a, i) => {
+      if (yes === !!a.was) return;
+      const u = i / crowd.length * Math.PI * 2, x = COURT[0] + Math.cos(u) * 5.6, z = COURT[1] + Math.sin(u) * 2.2, was = a.was; fold(a, false); a.mode = 'idle'; a.t = 9;
+      if (yes) a.was = { pos: [a.pos.x, a.pos.z], area: a.area, route: a.route, act: a.act }; else a.was = null;
+      setTimeout(() => { [a.pos.x, a.pos.z] = yes ? [x, z] : was.pos; Object.assign(a, yes ? { area: [x - 0.5, x + 0.5, z - 0.3, z + 0.3], route: null, act: 'play' } : { area: was.area, route: was.route, act: was.act }); a.t = 0.1; }, 1000 + i * 130);
+    });
+  }
+  function festival() {
+    env.festival = true; env.rainT = 0; env.windT = Math.min(env.windT, 0.3); hourTo = 20.4; party = 0.001; lights.visible = true; sail.forEach((s, i) => { s.t = -1.5 - i * 0.35; });
+    gather(true); cam.ride(null); orbit = true; hero.unseen = false; Object.assign(cam.want, { x: COURT[0], z: COURT[1], y: 5.5, dist: 44, pitch: 22, yaw: Math.round(cam.want.yaw / 360) * 360 }); $('goal').textContent = wasGoal = 'Vui hội cùng cả làng!'; document.body.classList.add('party');
+    setTimeout(() => { if (on && party) speak([['Cụ đồ', 'Cả làng ra đông đủ rồi! Nhờ có Bờm mà hội năm nay vui quá. Nắm xôi này cụ phần cháu đây.'], ['Hết', 'Phú ông xin đổi nắm xôi… Bờm cười!']], () => stop(), true); }, 12000);
+  }
+
+  // ---- speaking ---------------------------------------------------------------------------------------------------------------------
+  let after = null, li = 0, replay = false;
+  function speak(list, then, last = false) { lines = list; li = -1; after = then; replay = last; halt(); keys.clear(); document.body.classList.add('talking'); $('talk').hidden = false; turnPage(); }
+  function turnPage() {
+    if (++li >= lines.length) { const f = after; lines = null; $('talk').hidden = true; document.body.classList.remove('talking'); f?.(); return; }
+    const [who, text] = lines[li], end = li === lines.length - 1; $('who').textContent = who; $('line').textContent = text;
+    $('next').textContent = !end ? 'Tiếp' : replay ? 'Dạo chơi trong làng' : step < 0 ? 'Bắt đầu' : who === 'Bờm' ? 'Đi thôi' : 'Vâng ạ'; $('again').hidden = !(end && replay); $('next').focus({ preventScroll: true });
+    const a = who === 'Bờm' ? hero : named(who); if (a) { a.wave = 1; a.jump = 1; }
+  }
+  $('next').onclick = turnPage; $('again').onclick = () => { $('talk').hidden = true; document.body.classList.remove('talking'); lines = null; start(); };
+
+  // ---- beginning and ending ------------------------------------------------------------------------------------------------------------
+  const views = [...document.querySelectorAll('[data-view]')];
+  const look = (v) => { if (orbit) return; cam.ride(hero, v); for (const b of views) b.setAttribute('aria-pressed', b.dataset.view === v); };
+  for (const b of views) b.onclick = () => look(b.dataset.view);
+  function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; lights.visible = orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; hero.unseen = false; for (const a of chicks) a.drive = null; for (const { h } of cards) if (h.manual) { h.manual = false; if (!env.folded) H.fold(h, true, 0); } enter(-1); }
+  function start() {
+    clear(); on = true; clock(false); document.body.classList.add('quest');
+    [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; trail = []; chicks.forEach((_, i) => brood(i));
+    cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back'); hourTo = 7.2;
+    speak([['Đêm hội làng', 'Bạn là Bờm. Bấm xuống đất hay vào ai đó để Bờm đi tới, hoặc dùng các phím mũi tên. Cứ đi theo dấu chấm than vàng nhé!'], ['Đêm hội làng', 'Muốn đổi góc nhìn thì bấm Trên cao, Theo sau hoặc Mắt Bờm. Kéo tranh để quay đầu nhìn quanh.']], () => enter(0));
+  }
+  function stop() { clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; hero.area = home.area; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
+  $('play').onclick = start; $('quit').onclick = stop; $('act').onclick = beat;
+  addEventListener('keydown', (e) => {
+    if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return;
+    if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); } else if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) beat(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]);
+  });
+  addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
+
+  // ---- every frame --------------------------------------------------------------------------------------------------------------------
+  const REACH = { banyan: [5, 12], bamboo: [2.2, 7.5], banana: [1.6, 4.4], tree: [2.6, 6.5], kapok: [3.6, 11] }, _v = new THREE.Vector3(); let tidy = 0, wasGoal = '';
+  const cards = H.hinges.filter((h) => !h.fixed && h !== V.rainbow && !actors.some((a) => a.h === h)).map((h) => ({ h, R: REACH[V.trees.find((t) => t.h === h)?.kind] }));
+  function unveil() {            // a tree between you and the hero folds down while it is in the way, and so does anything right against the lens
+    const c = H.camera.position, hx = hero.pos.x, hz = hero.pos.z, dx = c.x - hx, dz = c.z - hz, d = Math.hypot(dx, dz) || 1;
+    for (const { h, R } of cards) {
+      const s = ((h.x - hx) * dx + (h.z - hz) * dz) / d, side = Math.abs((h.x - hx) * dz - (h.z - hz) * dx) / d;
+      const block = !cam.eyes && !orbit && s > 0.4 && s < d + 2 && ((R && side < R[0] && 1 + (c.y - 1) * s / d < R[1]) || (!cam.high && s > d - 6 && side < 1.6));
+      if (block !== !!h.manual) { h.manual = block; H.fold(h, !block, 0); }
+    }
+  }
+  function pin() {               // the mark over where to go: at the edge of the frame when that is out of sight
+    const s = STEPS[step], p = !lines && s && (s.who ? over(s.who) : s.where?.()), m = $('mark'); m.hidden = !p; if (!p) return;
+    const w = innerWidth, h = innerHeight; _v.set(p[0], p[1] + 0.5, p[2]).applyMatrix4(H.camera.matrixWorldInverse); const behind = _v.z > -0.3; _v.applyMatrix4(H.camera.projectionMatrix);
+    let x = (_v.x + 1) / 2 * w, y = (1 - _v.y) / 2 * h; if (behind) { x = w - x; y = h * 3; }
+    const bx = Math.min(w - 70, Math.max(70, x)), by = Math.min(h - 150, Math.max(120, y)), out = Math.hypot(x - bx, y - by) > 2;
+    m.style.transform = `translate(${bx}px,${by}px) translate(-50%,-100%) translateY(${Math.sin(performance.now() / 260) * 5}px)`;
+    m.querySelector('.pin').style.transform = `rotate(${out ? Math.atan2(y - by, x - bx) * 180 / Math.PI - 90 : 0}deg)`; m.lastChild.textContent = `${Math.round(Math.hypot(p[0] - hero.pos.x, p[2] - hero.pos.z) * 1.4)} bước`;
+  }
+  function tick(dt) {
+    if (!on || env.folded) return;
+    if (hourTo !== null) { const gap = hourTo - env.hour; env.hour = damp(env.hour, hourTo, 0.9, dt); if (Math.abs(gap) < 0.03) hourTo = null; }
+    const s = STEPS[step];
+    if (s && !lines) {
+      if (s.who && far(s.who) < 2.6) { const a = s.who, dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z; hero.head = [dx, dz]; a.head = [-dx, -dz]; a.mode = 'idle'; speak(s.talk, next);
+        // seen side on, the two of them, or face to face
+        if (!cam.high) { const to = ((Math.atan2(-dx, -dz) * 180 / Math.PI - cam.want.yaw) % 360 + 540) % 360 - 180; cam.want.yaw += cam.eyes ? to : [to - 60, to + 60].sort((p, q) => cam.roomAt(cam.want.yaw + q) - cam.roomAt(cam.want.yaw + p) || Math.abs(p) - Math.abs(q))[0]; } }
+      else s.tick?.();
+      const g = STEPS[step]?.goal() ?? ''; if (g !== wasGoal) $('goal').textContent = wasGoal = g;
+    }
+    if (orbit) cam.want.yaw += Math.cos(party * 0.22) * 4 * dt;      // to and fro before the court
+    if (party) {
+      party += dt; if (Math.floor(party / 1.6) !== Math.floor((party - dt) / 1.6)) sky.leaves(COURT[0] + (Math.random() - 0.5) * 9, 7, COURT[1], { count: 26, colors: [C.red, C.gold, C.pink, C.indigo] });
+      sail.forEach((q, i) => { q.t += dt; if (q.t > 26) q.t = 0; const u = Math.max(0, q.t), k = Math.min(1, u * 1.5) * Math.min(1, (26 - u) / 2); _o.position.set(q.x + Math.sin(u * 0.6 + i) * 0.7 + u * 0.12, 1.5 + u * q.v, q.z + Math.cos(u * 0.5 + i) * 0.4); _o.rotation.set(0, i, Math.sin(u + i) * 0.1); _o.scale.setScalar(q.t > 0 ? k : 0); _o.updateMatrix(); lights.setMatrixAt(i, _o.matrix); }); lights.instanceMatrix.needsUpdate = true;
+    }
+    if ((tidy -= dt) <= 0) { tidy = 0.2; unveil(); }
+    pin();
+  }
+  return { step: tick, command, start, stop, free, route, get on() { return on; }, get at() { return step; }, get target() { const s = STEPS[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, hero };
+}
