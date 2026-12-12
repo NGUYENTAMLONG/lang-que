@@ -2,24 +2,25 @@
 // the arrow keys, or send Bờm by pointing at the ground or at anybody; watch from above, from behind, or through Bờm's eyes.
 import * as THREE from 'three';
 import { C } from './art.js';
-import { inWorld } from './village.js';
+import { inWorld, WORLD } from './village.js';
 
 const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
-const START = [-5, 0.4], SPEED = 5.4, LOST = [[-29, 13.4], [2.2, 14.8], [15.4, 8]], COURT = [-4, -13.4];
+const START = [-5, 0.4], SPEED = 5.4, LOST = [[-29, 13.4], [2.2, 14.8], [16, 11]], COURT = [-4, -13.4];
 const DRUM = { name: 'Trống hội', house: 'trong', at: [1.5, 3.3, -12] };
 
-export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
+export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms }) {
   const { actors, fold } = cast, hero = actors.find((a) => a.hero), named = (n) => actors.find((a) => a.name === n);
   const chicks = actors.filter((a) => a.kind === 'chick').slice(0, LOST.length), home = { area: hero.area };
   let on = false, step = -1, lines = null, hourTo = null, beats = 0, found = 0, party = 0, orbit = false;
 
   // ---- finding the way: one-unit squares, spread out from the hero until they reach the place pointed at ---------------------
-  const X0 = -55, Z0 = -44, W = 111, N = W * 86;
-  const free = (x, z, m = 0) => inWorld(x, z, 0.955) && !V.onWater(x, z, 0.25 + m) && !V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m);
+  const X0 = Math.floor(WORLD.x - WORLD.rx), Z0 = Math.floor(WORLD.z - WORLD.rz), W = 2 * WORLD.rx + 1, N = W * (2 * WORLD.rz + 1);
+  const free = (x, z, m = 0) => rooms.on ? rooms.free(x, z) : inWorld(x, z, 0.955) && !V.onWater(x, z, 0.25 + m) && !V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m);
   let open = null;   // made on the first story: nothing in the village moves house
   const at = (i) => [X0 + i % W, Z0 + Math.floor(i / W)];
   const sees = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < d; s += 0.35) if (!free(a[0] + (b[0] - a[0]) * s / d, a[1] + (b[1] - a[1]) * s / d, 0.08)) return false; return true; };
   function route(tx, tz) {
+    if (rooms.on) return [[tx, tz]];   // indoors: straight there, sliding round the furniture
     open ??= Uint8Array.from({ length: N }, (_, i) => +free(...at(i), 0.15));
     const me = [hero.pos.x, hero.pos.z], from = new Int32Array(N).fill(-1), queue = [];
     let seed = -1, best = -1, bd = 1e9;
@@ -72,7 +73,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
     cam.back();
     if (o.actor) go(o.actor.pos.x, o.actor.pos.z, () => { if (!lines) touch(o); }, o.actor);
     else if (o.water) touch(o);
-    else if (o.ground || o.bridge) { const [x, z] = o.ground || o.bridge; sky.ripple(x, z, 0.8); go(x, z); }
+    else if (o.ground || o.bridge) { const [x, z] = o.ground || o.bridge; if (!rooms.on) sky.ripple(x, z, 0.8); go(x, z); }
+    else if (o.thing) go(o.at[0], o.at[2], () => touch(o));
     else { const [x, z] = V.doors[o.house] || [o.at[0], o.at[2]]; go(x, z, () => { if (o.house === 'trong' && STEPS[step]?.drum) beat(); else touch(o); }); }
   }
 
@@ -150,12 +152,12 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
   for (const b of views) b.onclick = () => look(b.dataset.view);
   function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; lights.visible = orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; hero.unseen = false; for (const a of chicks) a.drive = null; for (const { h } of cards) if (h.manual) { h.manual = false; if (!env.folded) H.fold(h, true, 0); } enter(-1); }
   function start() {
-    clear(); on = true; clock(false); document.body.classList.add('quest');
+    rooms.leave(); clear(); on = true; clock(false); document.body.classList.add('quest');
     [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; trail = []; chicks.forEach((_, i) => brood(i));
     cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back'); hourTo = 7.2;
     speak([['Đêm hội làng', 'Bạn là Bờm. Bấm xuống đất hay vào ai đó để Bờm đi tới, hoặc dùng các phím mũi tên. Cứ đi theo dấu chấm than vàng nhé!'], ['Đêm hội làng', 'Muốn đổi góc nhìn thì bấm Trên cao, Theo sau hoặc Mắt Bờm. Kéo tranh để quay đầu nhìn quanh.']], () => enter(0));
   }
-  function stop() { clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; hero.area = home.area; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
+  function stop() { rooms.leave(); clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; hero.area = home.area; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
   $('play').onclick = start; $('quit').onclick = stop; $('act').onclick = beat;
   addEventListener('keydown', (e) => {
     if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return;
@@ -164,7 +166,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
   addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
 
   // ---- every frame --------------------------------------------------------------------------------------------------------------------
-  const REACH = { banyan: [5, 12], bamboo: [2.2, 7.5], banana: [1.6, 4.4], tree: [2.6, 6.5], kapok: [3.6, 11] }, _v = new THREE.Vector3(); let tidy = 0, wasGoal = '';
+  const REACH = { banyan: [5, 12], bamboo: [2.2, 7.5], grove: [2.4, 10], banana: [1.6, 4.4], tree: [2.6, 6.5], kapok: [3.6, 11] }, _v = new THREE.Vector3(); let tidy = 0, wasGoal = '';
   const cards = H.hinges.filter((h) => !h.fixed && h !== V.rainbow && !actors.some((a) => a.h === h)).map((h) => ({ h, R: REACH[V.trees.find((t) => t.h === h)?.kind] }));
   function unveil() {            // a tree between you and the hero folds down while it is in the way, and so does anything right against the lens
     const c = H.camera.position, hx = hero.pos.x, hz = hero.pos.z, dx = c.x - hx, dz = c.z - hz, d = Math.hypot(dx, dz) || 1;
@@ -175,7 +177,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
     }
   }
   function pin() {               // the mark over where to go: at the edge of the frame when that is out of sight
-    const s = STEPS[step], p = !lines && s && (s.who ? over(s.who) : s.where?.()), m = $('mark'); m.hidden = !p; if (!p) return;
+    const s = STEPS[step], p = !lines && !rooms.on && s && (s.who ? over(s.who) : s.where?.()), m = $('mark'); m.hidden = !p; if (!p) return;
     const w = innerWidth, h = innerHeight; _v.set(p[0], p[1] + 0.5, p[2]).applyMatrix4(H.camera.matrixWorldInverse); const behind = _v.z > -0.3; _v.applyMatrix4(H.camera.projectionMatrix);
     let x = (_v.x + 1) / 2 * w, y = (1 - _v.y) / 2 * h; if (behind) { x = w - x; y = h * 3; }
     const bx = Math.min(w - 70, Math.max(70, x)), by = Math.min(h - 150, Math.max(120, y)), out = Math.hypot(x - bx, y - by) > 2;
@@ -201,5 +203,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock }) {
     if ((tidy -= dt) <= 0) { tidy = 0.2; unveil(); }
     pin();
   }
-  return { step: tick, command, start, stop, free, route, get on() { return on; }, get at() { return step; }, get target() { const s = STEPS[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, hero };
+  /** Through a door: the hero is somewhere else all at once, and any chicks behind come along. */
+  function moved(x, z) { halt(); [hero.pos.x, hero.pos.z] = [x, z]; trail = []; for (const a of chicks) if (a.mine >= 0) [a.pos.x, a.pos.z] = [x, z]; }
+  return { step: tick, command, moved, start, stop, free, route, get on() { return on; }, get at() { return step; }, get target() { const s = STEPS[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, hero };
 }

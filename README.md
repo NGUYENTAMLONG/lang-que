@@ -1,6 +1,6 @@
 # Khung tranh làng quê
 
-Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng, ngôi chùa bên kia. Xoay 360 độ, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
+Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng bên kia; phía đông là con đê cỏ xanh với đàn trâu, trẻ thả diều và ngôi chùa lớn; bên trái đình là trường làng ba lớp mái rơm quanh sân cờ, xa hơn về phía tây là rừng tre có người hái măng và chim én chao lượn (bấm vào bụi tre cho lá rụng). Trên sông rộng có thuyền quăng chài, hai bờ có người ngồi câu. Vào được trong từng nhà, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
 
 **Chơi ngay:** https://nguyentamlong.github.io/lang-que/
 
@@ -9,12 +9,13 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 | Thao tác | Kết quả |
 |---|---|
 | Kéo mặt trời sang trái, phải | Đổi giờ: bình minh, trưa, hoàng hôn, đêm |
-| Kéo đám mây xuống | Mưa: người chạy về nhà, ếch ra chơi. Tạnh mưa ban ngày thì có cầu vồng |
+| Kéo đám mây xuống | Mưa: người chạy về nhà, đàn trâu và trẻ chăn trâu trên đê vào chùa lớn trú, thầy trò trường làng vào lớp, thuyền chài neo vào bờ, người hái măng vào lều, ếch ra chơi. Tạnh mưa ban ngày thì có cầu vồng |
 | Kéo chong chóng xuống | Gió: cây nghiêng, lúa gợn sóng, lá bay, diều lên |
 | Chạm vào người, con vật, cây, nhà, mặt nước | Mỗi thứ phản ứng một kiểu |
-| Giữ và kéo nền tranh | Xoay quanh làng 360 độ, kéo lên xuống để đổi độ cao |
+| Giữ và kéo nền tranh, hoặc giữ phím mũi tên / W A S D | Bay trên cao đi khắp làng |
+| Kéo chuột phải (hoặc xoay hai ngón) | Xoay quanh làng 360 độ, kéo lên xuống để đổi độ nghiêng |
 | Lăn chuột (hoặc chụm hai ngón) | Lại gần, ra xa |
-| Kéo chuột phải (hoặc hai ngón) | Trượt sang chỗ khác |
+| Bấm vào ngôi nhà rồi bấm **Vào...** | Vào xem trong nhà: kéo để ngắm quanh, chạm đồ đạc và người; **Ra ngoài** hoặc phím Esc để trở ra |
 | Bảng nút góc phải | Xoay từng góc 90 độ, phóng to nhỏ, về chỗ cũ, Toàn cảnh |
 | Nút Đi theo | Bám theo một nhân vật, bấm tiếp để đổi người |
 | Nút Gấp tranh | Cả làng gấp phẳng như thiệp, bấm lại thì dựng lên |
@@ -33,7 +34,7 @@ Bấm **Nhập vai: Đêm hội làng**. Bạn là Bờm, giúp cụ đồ chu�
 
 ## Bàn phím
 
-Phím Tab tới mặt trời, mây, chong chóng rồi dùng phím mũi tên. Khi không chọn gì: mũi tên để trượt, Q và E để xoay, + và - để phóng.
+Phím Tab tới mặt trời, mây, chong chóng rồi dùng phím mũi tên. Khi không chọn gì: mũi tên hoặc W A S D để bay, Q và E để xoay, + và - để phóng.
 
 ## Chạy trên máy
 
@@ -52,5 +53,6 @@ Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhá
 - `js/art.js` hình in cây, nhà, đồ vật. `js/cast.js` người và con vật
 - `js/village.js` bố cục làng. `js/actors.js` hành vi. `js/sky.js` giờ giấc, thời tiết, nước
 - `js/camera.js` góc nhìn: xoay, phóng, trượt, đi theo. `js/main.js` nút bấm và chạm. `js/harness.js`, `lib/` lấy từ papercraft, có chỉnh để chạy mượt
+- `js/rooms.js` không gian trong nhà (bảng `ROOMS`), `js/furniture.js` hình in đồ nội thất
 - `js/quest.js` nhiệm vụ: lời thoại và các bước (mảng `STEPS`), tìm đường, đêm hội
 - `check.py` bài tự kiểm tra (cần Playwright và Chrome)

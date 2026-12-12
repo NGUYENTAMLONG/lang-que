@@ -15,7 +15,7 @@ export const C = {
   ink: '#2b2018', red: '#c43c2a', indigo: '#37597a', brown: '#80502f', pink: '#e98aa1', skin: '#efc59b', straw: '#ecd69c', cream: '#f6ecd2',
 };
 
-const tones = (c, k = 0.1) => (P) => { P.gradient(shade(c, k), shade(c, -k), 0.5); P.felt(0.8); };
+export const tones = (c, k = 0.1) => (P) => { P.gradient(shade(c, k), shade(c, -k), 0.5); P.felt(0.8); };
 const ends = (P, c, a = 0.28) => P.innerShade(shade(c, -0.6), { alpha: a, blurPx: 9 });
 
 /** A leaf that bends: along a quadratic curve, fat in the middle (banana leaves, rice blades, reeds). */
@@ -133,6 +133,61 @@ export function bamboo({ h = 9.5, seed = 1, cut = 44 } = {}) {
   }];
 }
 
+/** One clump of the grove, seen close: jointed culms with pale sheaths at the nodes, twigs at the upper joints, and
+ *  drooping sprays of slender leaves; a few old yellow canes among the green. */
+export function bambooClump({ h = 13, n = 9, seed = 1, cut = 56 } = {}) {
+  const r0 = rng(seed), canes = Array.from({ length: n }, (_, i) => {
+    const u = i / (n - 1) - 0.5, top = h * (0.7 + r0() * 0.3) * (1 - Math.abs(u) * 0.3), x0 = u * 1.5 + (r0() - 0.5) * 0.2, x1 = u * h * 0.8 + (r0() - 0.5) * 1.4;
+    return { x0, x1, top, cx: x0 + (x1 - x0) * 0.06, cy: top * 0.72, w: 0.24 + r0() * 0.07, old: r0() < 0.18 };
+  });
+  const at = (c, k) => limbPoint(c.x0, 0, c.cx, c.cy, c.x1, c.top, k);
+  // leaves hang in sprays from twigs at the upper joints: [x, y, length, angle, layer]
+  const leaves = []; for (const c of canes) for (let k = 0.42; k < 1.01; k += 0.075) {
+    const [x, y] = at(c, k), side = (c.x1 - c.x0 >= 0 ? 1 : -1) * (r0() < 0.75 ? 1 : -1), tx = x + side * (0.5 + r0() * 0.9), ty = y - 0.2 - r0() * 0.5;
+    for (let i = 0, m = 4 + Math.floor(r0() * 4); i < m; i++) { const t = i / m; leaves.push([lerp2(x, tx, t), lerp2(y, ty, t), 0.75 + r0() * 0.55, -Math.PI / 2 + side * (0.35 + r0() * 0.9), Math.floor(r0() * 3)]); }
+  }
+  const culms = (g, pick = () => true) => { for (const c of canes) if (pick(c)) fillLimb(g, c.x0, -0.1, c.cx, c.cy, c.x1, c.top, c.w, 0.07); };
+  const leafs = (g, L) => { for (const [x, y, l, a, k] of leaves) if (L === undefined || k === L) fillLeaf(g, x, y, l, a, 0.16); };
+  const pts = fromDrawing((g) => { culms(g); leafs(g); D.ell(g, 0, 0.05, 1.5, 0.35); }, { w: h * 1.35, h: h * 1.12, res: cut / h * 6, simplify: 1.2, name: 'bambooClump' + seed });
+  return [pts, (P) => {
+    P.gradient('#5c7a3c', '#2f4a2c', 0.45); P.felt(0.9);
+    P.layer((g) => D.ell(g, 0, 0.05, 1.5, 0.35), '#8a6a3c', { lip: 0.6 });                  // the clump's foot of old sheaths
+    P.layer((g) => leafs(g, 0), '#3f6b3a', { lip: 0.6 });
+    P.layer((g) => culms(g, (c) => !c.old), '#86a246', { lip: 0.9 });
+    P.layer((g) => culms(g, (c) => c.old), '#c7b45a', { lip: 0.9 });
+    P.draw((g) => {
+      for (const c of canes) {
+        g.strokeStyle = rgba('#e8f0b0', 0.45); g.lineWidth = c.w * 0.22; g.beginPath(); for (let k = 0.02; k < 0.9; k += 0.04) { const [x, y] = at(c, k); g[k < 0.03 ? 'moveTo' : 'lineTo'](x - c.w * 0.18 * (1 - k), y); } g.stroke();   // the sheen down one side
+        for (let k = 0.06, j = 0; k < 0.92; k += 0.055 + k * 0.02, j++) {         // the joints: a dark ring, a pale band, and a papery sheath low down
+          const [x, y] = at(c, k), w = c.w * (1 - k * 0.7);
+          g.fillStyle = rgba('#3b4a1c', 0.8); g.fillRect(x - w * 0.55, y - 0.035, w * 1.1, 0.07);
+          g.fillStyle = rgba('#f2f0c8', 0.55); g.fillRect(x - w * 0.5, y + 0.04, w, 0.05);
+          if (k < 0.3 && j % 2 === 0) { g.fillStyle = rgba('#d9b871', 0.85); g.beginPath(); g.moveTo(x - w * 0.55, y); g.lineTo(x + w * 0.6, y); g.lineTo(x + w * 0.1, y + 0.55); g.closePath(); g.fill(); }
+          if (k > 0.42) { const s = c.x1 - c.x0 >= 0 ? 1 : -1; g.strokeStyle = rgba('#5d5a22', 0.8); g.lineWidth = 0.05; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 0.7, y - 0.3); g.stroke(); }
+        }
+      }
+    });
+    P.layer((g) => leafs(g, 1), '#6f9a44', { lip: 0.6, depth: 0.7 });
+    P.layer((g) => leafs(g, 2), '#a5bd5a', { lip: 0.6, depth: 0.6 });
+    P.draw((g) => { g.strokeStyle = rgba('#2f4a2c', 0.35); g.lineWidth = 0.025; for (const [x, y, l, a] of leaves) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l * 0.9, y + Math.sin(a) * l * 0.9); g.stroke(); } });   // a vein in every leaf
+  }];
+}
+const lerp2 = (a, b, t) => a + (b - a) * t;
+/** A bamboo shoot pushing up through the litter, wrapped in brown sheaths. */
+export const shoot = () => drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6e4a2e'); D.poly(g, [[-0.32, 0], [0.32, 0], [0.12, 0.7], [0.02, 1.15], [-0.08, 0.7]]);
+  g.fillStyle = ink('#a57a48'); D.poly(g, [[-0.24, 0.18], [0.26, 0.12], [0.06, 0.78], [-0.04, 0.5]]);
+  g.fillStyle = ink('#9fb54e'); D.poly(g, [[-0.03, 0.95], [0.06, 0.9], [0.1, 1.32], [0.0, 1.2]]);
+  g.fillStyle = ink('#4a301c', 'print'); for (const y of [0.25, 0.45, 0.65]) D.rect(g, -0.22 + y * 0.25, y, 0.4 - y * 0.4, 0.03);
+}, { w: 0.8, h: 1.4, name: 'shoot' });
+/** Cut canes stacked to dry on two forked stakes. */
+export const canePile = () => drawnPiece((g, ink) => {
+  g.fillStyle = ink('#7a5a32'); for (const x of [-1.6, 1.6]) { D.rect(g, x - 0.06, 0, 0.12, 1.25); D.poly(g, [[x - 0.25, 1.4], [x - 0.05, 1.15], [x + 0.05, 1.15], [x + 0.25, 1.4], [x + 0.15, 1.42], [x, 1.25], [x - 0.15, 1.42]]); }
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++) { const y = 0.3 + row * 0.24, x0 = -2.4 + row * 0.12 + i * 0.05; g.fillStyle = ink(row % 2 ? '#b9a85a' : '#c9b86a'); D.rect(g, x0, y + i * 0.02, 4.8 - row * 0.24, 0.2, 0.08); }
+  g.fillStyle = ink('#5d5a22', 'print'); for (let x = -2; x < 2.2; x += 0.7) D.rect(g, x, 0.3, 0.04, 0.95);
+  g.fillStyle = ink('#efe3b0', 'print'); for (let row = 0; row < 4; row++) D.ell(g, 2.38 - row * 0.12, 0.4 + row * 0.24, 0.08, 0.09);
+}, { w: 5, h: 1.6, name: 'canePile' });
+
 // ---- low plants ------------------------------------------------------------------------------------------------------
 export function rice({ w = 1.9, h = 1.35, color = C.riceA, ripe = false, seed = 1 } = {}) {
   const blades = (g, r, n) => { for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5; bentLeaf(g, t * w * 0.45, -0.05, h * (0.85 + r() * 0.2), Math.PI / 2 - t * 1.5, Math.abs(t) * 0.5, 0.07); } };
@@ -193,14 +248,14 @@ export const thatchRoof = (P) => {
   P.layer((g) => { g.fillRect(box.x0 - 1, box.y1 - 0.4, box.w + 2, 1); }, shade(C.thatch, -0.25), { lip: 0.8 });
   P.draw((g) => { g.strokeStyle = rgba('#e9cf8c', 0.8); g.lineWidth = 0.08; for (let x = box.x0; x < box.x1; x += 0.7) { g.beginPath(); g.moveTo(x, box.y1 - 0.4); g.lineTo(x + 0.35, box.y1); g.moveTo(x + 0.35, box.y1 - 0.4); g.lineTo(x, box.y1); g.stroke(); } });
 };
-const pane = (P, x, y, w, h, bars = 4, frame = C.wood) => {      // a wooden lattice window with lamplight behind it
+export const pane = (P, x, y, w, h, bars = 4, frame = C.wood) => {      // a wooden lattice window with lamplight behind it
   P.layer((g) => D.rect(g, x - 0.12, y - 0.12, w + 0.24, h + 0.24, 0.04), frame, { lip: 0.9 });
   P.layer((g) => D.rect(g, x, y, w, h), '#f3bd5c', { lip: 0, shadow: 0.6 });
   P.glow((g) => { g.fillStyle = '#fff'; g.fillRect(x, y, w, h); });
   P.draw((g) => { g.fillStyle = shade(frame, -0.2); for (let i = 1; i < bars; i++) D.rect(g, x + w * i / bars - 0.035, y, 0.07, h); D.rect(g, x, y + h * 0.5 - 0.03, w, 0.06); });
   P.glow((g) => { g.globalCompositeOperation = 'destination-out'; for (let i = 1; i < bars; i++) g.fillRect(x + w * i / bars - 0.035, y, 0.07, h); g.globalCompositeOperation = 'source-over'; });
 };
-const doors = (P, x, w, h, y = 0.3, c = C.wood) => {            // a pair of plank doors, one ajar
+export const doors = (P, x, w, h, y = 0.3, c = C.wood) => {            // a pair of plank doors, one ajar
   P.layer((g) => D.rect(g, x - w / 2 - 0.12, y, w + 0.24, h + 0.14, 0.04), shade(c, -0.22), { lip: 0.8 });
   P.layer((g) => D.rect(g, x - w / 2, y, w * 0.2, h), '#f0b552', { lip: 0, shadow: 0.4 }); P.glow((g) => { g.fillStyle = '#fff'; g.fillRect(x - w / 2, y, w * 0.2, h); });
   P.layer((g) => { D.rect(g, x - w * 0.3, y, w * 0.38, h); D.rect(g, x + w * 0.1, y, w * 0.4, h); }, c, { lip: 0.9 });
@@ -357,3 +412,30 @@ export const bridgeRail = (L, arch) => drawnPiece((g, ink) => {
   g.fillStyle = ink('#a88f4b'); for (let i = -4; i <= 4; i++) { const x = i * L / 8.6; D.rect(g, x - 0.1, 0, 0.2, y(x) + 1.15, 0.06); }
   for (const [o, w, c] of [[0.1, 0.3, '#8f7436'], [1.0, 0.2, '#c8ac5e'], [0.6, 0.13, '#b89a50']]) { g.strokeStyle = ink(c); g.lineWidth = w; g.beginPath(); for (let i = 0; i <= 20; i++) { const x = (i / 20 - 0.5) * (L - 0.3); (i ? g.lineTo : g.moveTo).call(g, x, y(x) + o); } g.stroke(); }
 }, { w: L + 0.2, h: arch + 1.5, name: 'bridge rail' });
+
+// ---- the river folk and the school -----------------------------------------------------------------------------------------
+/** Words on a print, upright (the print's y runs up): `size` is the letter height in units. */
+export const words = (g, text, x, y, size, color, align = 'center', font = 'bold') => { g.save(); g.translate(x, y); g.scale(size / 100, -size / 100); g.font = `${font} 100px Georgia, 'Noto Serif', serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, 0, 0); g.restore(); };
+/** A fisherman's throwing net (chài), lead weights round its foot. */
+export const castNet = () => drawnPiece((g, ink) => {
+  g.fillStyle = ink('#d8cfae'); g.beginPath(); g.moveTo(0, 2.2); g.quadraticCurveTo(-1.3, 1.3, -1.7, 0); g.quadraticCurveTo(0, 0.35, 1.7, 0); g.quadraticCurveTo(1.3, 1.3, 0, 2.2); g.fill();
+  g.strokeStyle = ink('#7a6f52', 'print'); g.lineWidth = 0.04; for (let k = -1.5; k <= 1.51; k += 0.3) { g.beginPath(); g.moveTo(0, 2.2); g.lineTo(k, 0.14); g.stroke(); } for (const y of [0.55, 1.05, 1.55]) { g.beginPath(); g.moveTo(-1.55 * (1 - y / 2.3), y); g.quadraticCurveTo(0, y + 0.12, 1.55 * (1 - y / 2.3), y); g.stroke(); }
+  g.fillStyle = ink('#4f4a40', 'print'); for (let k = -1.6; k <= 1.61; k += 0.32) D.ell(g, k, 0.08 + 0.05 * (1 - (k / 1.6) ** 2), 0.06, 0.06);
+}, { w: 3.6, h: 2.3, name: 'cast net' });
+/** The red flag with the yellow star, cut to hang from the right of its pole. */
+export const vnFlag = () => drawnPiece((g, ink) => {
+  g.fillStyle = ink('#d8261c'); D.rect(g, 0, 0, 3, 2, 0.03); g.fillStyle = ink('#ffcd00', 'print'); const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? 0.25 : 0.65; p.push([1.5 + Math.cos(a) * k, 1 + Math.sin(a) * k]); } D.poly(g, p);
+}, { w: 6.4, h: 2.1, name: 'flag' });
+/** A thatched classroom: mud wall, plank door, two wide windows, and its name on a board over the door. */
+export const schoolFront = (label) => (P) => {
+  const { box, r } = P, w = box.w, h = box.h; tones(C.mud, 0.1)(P);
+  P.draw((g) => { g.strokeStyle = rgba('#8a6436', 0.3); g.lineWidth = 0.05; for (let x = box.x0 + 0.3; x < box.x1; x += 0.5) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 0.1, h); g.stroke(); } });
+  doors(P, 0, w * 0.2, h * 0.6, 0.12, '#95693f'); for (const s of [-1, 1]) pane(P, s * w * 0.3 - w * 0.09, h * 0.34, w * 0.18, h * 0.3, 6, '#95693f');
+  P.layer((g) => { for (const k of [-0.46, 0.46]) D.rect(g, k * w - 0.13, 0, 0.26, h); D.rect(g, box.x0 - 1, h - 0.24, w + 2, 0.3); }, '#a98a4c', { lip: 0.9 });
+  P.layer((g) => D.rect(g, -w * 0.21, h * 0.72, w * 0.42, h * 0.18, 0.05), C.cream, { lip: 0.9 }); P.draw((g) => words(g, label, 0, h * 0.81, h * 0.1, C.red));
+  ends(P, C.mud);
+};
+/** The board over the way into the school yard, on two bamboo posts. */
+export const schoolSign = () => [[[-2.75, 0], [-2.35, 0], [-2.35, 2.5], [2.35, 2.5], [2.35, 0], [2.75, 0], [2.75, 3.8], [-2.75, 3.8]], (P) => {
+  P.fill('#a98a4c'); P.felt(0.8); P.layer((g) => D.rect(g, -2.55, 2.62, 5.1, 1.04, 0.06), C.cream, { lip: 0.9 }); P.draw((g) => words(g, 'TRƯỜNG LÀNG', 0, 3.14, 0.52, C.red)); P.innerShade('#3a2010', { alpha: 0.3, blurPx: 8 });
+}];

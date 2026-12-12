@@ -7,35 +7,58 @@ import * as A from './art.js';
 
 const { C } = A, { shade, mix, rgba, rng, draw2: D } = P2;
 
-export const RIVER = P2.pathLine([[-86, 2.6], [-60, 3.6], [-44, 4.2], [-28, 5.0], [-14, 4.0], [0, 4.9], [13, 4.1], [27, 5.2], [44, 4.3], [60, 4.8], [86, 3.4]]), RIVER_HALF = 2.15;
+export const RIVER_HALF = 3.4, RIVER = P2.pathLine([[-86, 2.6], [-60, 3.6], [-44, 4.2], [-28, 5.0], [-14, 4.0], [0, 4.9], [13, 4.1], [27, 5.2], [44, 4.3], [60, 4.8], [78, 4.0], [94, 4.9], [112, 4.2], [130, 4.6]].map(([x, z]) => [x, z + RIVER_HALF - 2]));   // widened toward the far bank
 export const POND = { x: 16.2, z: -2.0, rx: 5.2, rz: 2.35 };
+const GROVE_PATH = P2.pathLine([[-43.6, -11], [-50, -14.2], [-55.5, -17.4], [-60.5, -21], [-64, -22.4], [-68.6, -26.4], [-73, -31.6]]);
 export const PATHS = [
-  P2.pathLine([[-56, -0.6], [-40, 0.2], [-26, 0.9], [-14, 0.2], [-5, 0.9], [4, 0.6], [12, 1.2], [26, 0.9], [44, 0.4], [58, 0.8]]),       // along the bank
+  P2.pathLine([[-84, -1.4], [-70, -1], [-56, -0.6], [-40, 0.2], [-26, 0.9], [-14, 0.2], [-5, 0.9], [4, 0.6], [12, 1.2], [26, 0.9], [44, 0.4], [58, 0.8], [74, 0.2], [92, 0.6], [112, 0.2]]),       // along the bank
   P2.pathLine([[-5, 2.2], [-5.6, -2], [-4.6, -6], [-4, -11]]),                                                      // landing stage to the court
   P2.pathLine([[-4.8, -3], [1, -3.4], [6, -3.6], [9, -6]]), P2.pathLine([[-4.8, -3.4], [-10, -2.6], [-16, -1.6], [-21, -2.4]]),
-  P2.pathLine([[9, -4.5], [13, -6.2], [18, -6.4], [22, -7.2]]), P2.pathLine([[4, -12], [12, -14.6], [17, -18], [18, -28], [21, -40]]), P2.pathLine([[-9, -13], [-13, -8], [-16, -5]]),
-  P2.pathLine([[9, 0.8], [9, 8], [9, 13], [9.6, 22], [10.4, 30], [12, 46]]),                                       // over the bamboo bridge, through the gate
-  P2.pathLine([[-56, 13], [-38, 12.4], [-22, 13], [-6, 12.4], [9, 12.8], [24, 12.4], [38, 13], [58, 12.2]]),      // along the far bank
+  P2.pathLine([[9, -4.5], [13, -6.2], [18, -6.4], [22, -7.2]]), P2.pathLine([[4, -12], [12, -14.6], [17, -18], [18, -28], [21, -40], [22, -56]]), P2.pathLine([[-9, -13], [-13, -8], [-16, -5]]),
+  P2.pathLine([[9, 0.8], [9, 8], [9, 13], [9.6, 22], [10.4, 30], [12, 46], [12.4, 54]]),                                       // over the bamboo bridge, through the gate
+  P2.pathLine([[-84, 12.6], [-70, 13.2], [-56, 13], [-38, 12.4], [-22, 13], [-6, 12.4], [9, 12.8], [24, 12.4], [38, 13], [58, 12.2], [76, 12.9], [94, 12.3], [112, 12.8]]),      // along the far bank
   P2.pathLine([[34, 0.9], [38, -1.4], [43, -1.6]]), P2.pathLine([[-38, 0.3], [-42, -5], [-43.6, -11]]),             // to the pagoda; to the shrine
+  P2.pathLine([[59, 0.8], [62.5, -2.4], [63.6, -7.4], [66.4, -11], [72, -12.4], [78, -11.8], [88, -12.6], [99, -11.9]]),      // up on to the dike and along the top of it
+  P2.pathLine([[-43.6, -11], [-40.4, -12.6], [-38, -15]]), P2.pathLine([[-29.6, -16], [-22, -15.6], [-14, -15.9], [-11.2, -16.2]]),   // to the school, from the shrine and from the communal house
+  GROVE_PATH,   // into the bamboo grove, past the shoot-watcher's hut
+  P2.pathLine([[84, -12.4], [84.4, -18], [84, -24]]), P2.pathLine([[63.6, -7.4], [62.4, -16], [64.5, -24.6], [73, -25.6]]),         // down to the great pagoda: over the dike, or round it
 ];
 /** The bamboo bridge: where it stands, and how high its deck is at (x, z) (0 off it). */
-export const BRIDGE = { x: 9, z: 4.45, w: 1.5, len: 7.2, arch: 1.15 };
+export const BRIDGE = { x: 9, z: 5.8, w: 1.5, len: 10.6, arch: 1.5 };
 export const deckY = (x, z) => { const u = (z - BRIDGE.z) / BRIDGE.len; return Math.abs(x - BRIDGE.x) < BRIDGE.w && Math.abs(u) < 0.5 ? BRIDGE.arch * Math.cos(u * Math.PI) + 0.08 : 0; };
+/** The old dike east of the village: an earth bank, flat and grassy on top, running along `line`. */
+export const MOUND = { line: P2.pathLine([[71, -12.6], [78, -11.8], [88, -12.6], [99, -11.9]]), flat: 4.4, foot: 10, h: 4.4 };
+export const moundY = (x, z) => { if (x < 60 || x > 110 || z < -23.5 || z > -1) return 0; const t = Math.min(1, Math.max(0, (MOUND.foot - MOUND.line.dist(x, z)) / (MOUND.foot - MOUND.flat))); return MOUND.h * t * t * (3 - 2 * t); };
+/** How high one stands at (x, z): on the bridge, on the dike, or on the page. */
+export const landY = (x, z) => deckY(x, z) || moundY(x, z);
+export const WORLD = { x: 14, z: -3, rx: 96, rz: 50 };
 /** Inside the hedge that closes the village on every side (m < 1: further in). */
-export const inWorld = (x, z, m = 1) => (x / (56 * m)) ** 4 + ((z + 2) / (44 * m)) ** 4 < 1;
+export const inWorld = (x, z, m = 1) => ((x - WORLD.x) / (WORLD.rx * m)) ** 4 + ((z - WORLD.z) / (WORLD.rz * m)) ** 4 < 1;
 export const riverZ = (x) => { let b = 0, bd = 1e9; for (const [px, pz] of RIVER.pts) { const d = Math.abs(px - x); if (d < bd) { bd = d; b = pz; } } return b; };
 // paddies: [x0, x1, z0, z1, crop]
 export const PLOTS = [
   [15, 25.4, -21.4, -15.4, 'water'], [26, 38.5, -21.6, -15.2, 'green'], [19.5, 29, -29, -22.2, 'gold'], [29.6, 44, -29.5, -22.2, 'green'], [20.5, 31, -38, -29.8, 'green'], [31.6, 50, -39, -30.2, 'gold'],
   [5, 16.4, -30, -23.6, 'green'], [5, 18, -38.5, -30.8, 'water'], [-8, 4.2, -37, -28.4, 'gold'], [-22, -9, -36, -27.6, 'green'],
-  [-37, -25, -22, -14.4, 'gold'], [-40, -23.5, -30, -22.8, 'green'], [-50, -24, -40, -30.6, 'water'], [-53, -41, -29.6, -19.5, 'green'], [39.5, 53, -21.4, -14.8, 'gold'],
+  [-50, -24, -41, -32.4, 'water'], [39.5, 53, -21.4, -14.8, 'gold'],
   [-50, -31, 25, 32, 'gold'], [-29.8, -14, 24.4, 31.6, 'green'], [-12.8, 5.6, 25.4, 32.2, 'water'], [15, 29, 25, 31.6, 'green'], [30.2, 50, 24.6, 32, 'gold'],
   [-44, -26, 33, 39.6, 'green'], [-24.6, -6, 32.8, 40, 'gold'], [15.6, 33, 32.8, 39.6, 'water'], [34.4, 46, 33.2, 39, 'green'],
+  [55, 60.6, -21.6, -13.4, 'green'], [54.4, 68, -34, -26.4, 'gold'], [56, 70, -44.6, -35.6, 'green'], [99.5, 107, -38, -27, 'gold'], [30, 52, -49, -41, 'green'], [-4, 16, -49, -41, 'gold'],
+  [-74, -56, 20, 28, 'green'], [-70, -54, 29.5, 35.5, 'gold'], [56, 71, 17, 24, 'green'], [73, 88, 17, 24, 'gold'], [90, 103, 16.6, 23, 'water'], [54, 70, 26, 33.6, 'water'], [72, 92, 26, 33.6, 'green'], [48, 68, 35.4, 42, 'gold'], [70, 88, 35.4, 41, 'green'],
 ];
+/** The village school, left of the communal house: three thatched classrooms round a yard with the flag in the middle. */
+export const SCHOOL = { x: -38, z: -20.6, x0: -47, x1: -29.4, z0: -26.4, z1: -15.2, gate: [-38, -14.2] };
+/** The school day by the clock: 'out' in the yard, 'in' class, 'home' (before school, the midday meal, after it). */
+export const schoolAt = (h) => (h < 6.5 || h >= 17 || (h >= 11.5 && h < 13) ? 'home' : h < 7.3 || (h >= 9.3 && h < 10) || (h >= 14.8 && h < 15.4) || h >= 16.6 ? 'out' : 'in');
+/** The bamboo grove west of the school: clumps standing apart, each on its own litter of old leaves; a hut in the clearing. */
+export const GROVE = { x0: -77, x1: -50, z0: -38, z1: -6, hut: [-64.2, -25.6], exit: [-50, -14.2] };
+export const CLUMPS = (() => { const q = P2.rng(77), out = []; for (let x = GROVE.x0 + 3.6; x < GROVE.x1 - 2; x += 6.6) for (let z = GROVE.z0 + 3.6; z < GROVE.z1 - 1.5; z += 6.6) {
+  const X = x + (q() - 0.5) * 2.6, Z = z + (q() - 0.5) * 2.4; if (inWorld(X, Z, 0.97) && GROVE_PATH.dist(X, Z) > 3 && Math.hypot(X - GROVE.hut[0], Z - GROVE.hut[1]) > 5.5) out.push([X, Z, 0.85 + q() * 0.3]); } return out; })();   // [x, z, scale]
+const inGrove = (x, z, m = 0) => x > GROVE.x0 - m && x < GROVE.x1 + m && z > GROVE.z0 - m && z < GROVE.z1 + m;
+const COURTS = [[-11.2, 3.2, -18.4, -10.4], [74, 94, -32, -24]];   // brick courts: the communal house, the great pagoda
 const CROP = { green: C.riceA, gold: C.riceGold, water: C.paddy };
 
 export function buildVillage(H) {
-  const r = rng(2024), V = { trees: [], houses: {}, obstacles: [], smokes: [], flags: [], doors: {} };
+  const r = rng(2024), V = { riders: [], trees: [], houses: {}, obstacles: [], smokes: [], flags: [], doors: {} };
   const onWater = (x, z, m = 0) => !deckY(x, z) && (RIVER.dist(x, z) < RIVER_HALF + m || ((x - POND.x) / (POND.rx + m)) ** 2 + ((z - POND.z) / (POND.rz + m)) ** 2 < 1);
   const onPath = (x, z, m = 0.9) => PATHS.some((p) => p.dist(x, z) < m);
   const inPlot = (x, z, m = 0) => PLOTS.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
@@ -52,28 +75,34 @@ export function buildVillage(H) {
       for (let z = z0 + 0.6; z < z1; z += 1.1) { g.strokeStyle = crop === 'water' ? rgba('#f4f6e2', 0.55) : rgba(shade(CROP[crop], -0.35), 0.4); g.lineWidth = (crop === 'water' ? 0.1 : 0.35) * ppu; g.setLineDash(crop === 'water' ? [1.6 * ppu, 2.2 * ppu] : [0.7 * ppu, 0.35 * ppu]); g.beginPath(); g.moveTo(X(x0 + rnd()), Z(z)); g.lineTo(X(x1), Z(z + 0.1)); g.stroke(); }
       g.setLineDash([]); g.restore();
     }
+    { torn(jag(GROVE.x0, GROVE.x1, GROVE.z0, GROVE.z1), mix(C.path, '#b39a5a', 0.45), rgba('#fff5d8', 0.3));
+      for (const [x, z] of CLUMPS) { const p = []; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.28, k = 1 + 0.12 * Math.sin(a * 4 + x); p.push([x + Math.cos(a) * 3 * k, z + Math.sin(a) * 2.1 * k]); } torn(p, mix('#9a7a46', C.path, 0.3)); }
+      for (let i = 0; i < 5200; i++) { const x = GROVE.x0 + 0.5 + rnd() * (GROVE.x1 - GROVE.x0 - 1), z = GROVE.z0 + 0.5 + rnd() * (GROVE.z1 - GROVE.z0 - 1), a = rnd() * 6.28, l = (0.25 + rnd() * 0.3) * ppu; g.strokeStyle = rgba(['#c9b06a', '#a88a4c', '#8f9a4a', '#d8c68a'][Math.floor(rnd() * 4)], 0.7); g.lineWidth = 0.07 * ppu; g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x) + Math.cos(a) * l, Z(z) + Math.sin(a) * l); g.stroke(); } }   // fallen bamboo leaves
     for (const p of PATHS) { torn(bandOf(p.pts, (t) => 0.78 + 0.12 * Math.sin(t * 40)), C.path, rgba('#fffaf0', 0.55)); line(p.pts, 0.22, rgba('#c9ac78', 0.35)); }
     // yards of beaten earth, and the brick court of the communal house
     const yard = (cx, cz, rx, rz, col) => { const p = []; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, k = 1 + 0.05 * Math.sin(a * 5 + cx); p.push([cx + Math.cos(a) * rx * k, cz + Math.sin(a) * rz * k]); } torn(p, col); };
     yard(9, -5.4, 5.6, 2.3, C.path); yard(-21, -1.6, 4.4, 1.7, C.path); yard(21.6, -6.4, 5, 2.1, C.path); yard(-10, -5, 2.9, 2.0, mix(C.path, C.stone, 0.5)); yard(-17, -11.2, 3.6, 2.2, mix(C.path, C.brick, 0.15));
     yard(-16.5, 14.6, 12.5, 2.9, C.path); yard(25, 14.8, 4.6, 1.9, C.path); yard(38, 15.4, 4.4, 1.9, C.path); yard(-38, 15, 4.6, 2, C.path); yard(42.4, -2, 3.6, 4.6, mix(C.court, C.path, 0.4)); yard(-43.8, -10.6, 2.6, 1.7, mix(C.path, C.brick, 0.2)); yard(9.6, 24.4, 4.4, 1.6, C.path);
-    const cx0 = -11.2, cx1 = 3.2, cz0 = -18.4, cz1 = -10.4; torn([[cx0, cz0], [cx1, cz0], [cx1 + 0.4, cz1], [cx0 - 0.4, cz1]], C.court);
+    { const grass = mix(C.wash, C.leaf, 0.45), pts = MOUND.line.pts; torn(bandOf(pts, MOUND.foot + 0.8), grass); for (const [x, z] of [pts[0], pts[pts.length - 1]]) yard(x, z, MOUND.foot + 0.8, MOUND.foot + 0.8, grass); }
+    { const { x0, x1, z0, z1 } = SCHOOL; torn(jag(x0 - 0.6, x1 + 0.6, z0 - 0.5, z1 + 0.4), mix(C.path, C.court, 0.12), rgba('#fffaf0', 0.4)); }
+    for (const [cx0, cx1, cz0, cz1] of COURTS) {
+    torn([[cx0, cz0], [cx1, cz0], [cx1 + 0.4, cz1], [cx0 - 0.4, cz1]], C.court);
     g.save(); g.beginPath(); g.rect(X(cx0), Z(cz0), (cx1 - cx0) * ppu, (cz1 - cz0) * ppu); g.clip();
     for (let z = cz0, q = 0; z < cz1; z += 0.62, q++) for (let x = cx0 - (q % 2 ? 0.55 : 0); x < cx1; x += 1.1) { g.fillStyle = rgba(rnd() < 0.5 ? '#e2a582' : '#b4704b', 0.22 + rnd() * 0.22); g.fillRect(X(x) + 1.5, Z(z) + 1.5, 1.1 * ppu - 3, 0.62 * ppu - 3); }
-    g.restore(); for (const [x, z] of [[cx0, cz1], [cx1, cz1]]) void x, void z;
+    g.restore(); }
     // water: the river, the pond, flagstones on the landing
     torn(bandOf(RIVER.pts, RIVER_HALF + 0.75), '#d8c391'); torn(bandOf(RIVER.pts, RIVER_HALF + 0.3), mix(C.river, C.cream, 0.5));
     torn(bandOf(RIVER.pts, RIVER_HALF), C.river, rgba('#f7f3e0', 0.8)); torn(bandOf(RIVER.pts, RIVER_HALF * 0.58), rgba(C.riverDeep, 0.6), 'rgba(0,0,0,0)'); torn(bandOf(RIVER.pts, RIVER_HALF * 0.24), rgba(shade(C.riverDeep, -0.12), 0.4), 'rgba(0,0,0,0)');
-    for (let k = 0; k < 270; k++) { const x = -80 + rnd() * 160, z = riverZ(x) + (rnd() - 0.5) * 3.4, l = 0.6 + rnd() * 1.4; g.strokeStyle = rgba(rnd() < 0.6 ? C.foam : shade(C.riverDeep, -0.1), 0.45); g.lineWidth = 0.08 * ppu; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(x), Z(z)); g.quadraticCurveTo(X(x + l / 2), Z(z + 0.12), X(x + l), Z(z)); g.stroke(); }
+    for (let k = 0; k < 340; k++) { const x = -76 + rnd() * 204, z = riverZ(x) + (rnd() - 0.5) * 3.4, l = 0.6 + rnd() * 1.4; g.strokeStyle = rgba(rnd() < 0.6 ? C.foam : shade(C.riverDeep, -0.1), 0.45); g.lineWidth = 0.08 * ppu; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(x), Z(z)); g.quadraticCurveTo(X(x + l / 2), Z(z + 0.12), X(x + l), Z(z)); g.stroke(); }
     const pond = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, k = 1 + 0.06 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(a * 7); pond.push([POND.x + Math.cos(a) * POND.rx * k, POND.z + Math.sin(a) * POND.rz * k]); }
     water(pond, { colors: [C.river, C.riverDeep], rim: '#cbb888', marks: 'ripples', markColor: rgba(C.foam, 0.5), density: 0.7 });
     g.lineWidth = 1; for (let k = 0; k < 26; k++) { const a = rnd() * 6.28, k2 = 0.55 + rnd() * 0.36, x = POND.x + Math.cos(a) * POND.rx * k2, z = POND.z + Math.sin(a) * POND.rz * k2, R = (0.28 + rnd() * 0.34) * ppu; g.fillStyle = rnd() < 0.5 ? C.leafDark : C.leaf; g.beginPath(); g.ellipse(X(x), Z(z), R, R * 0.72, 0, rnd() * 6, rnd() * 6 + 5.7); g.lineTo(X(x), Z(z)); g.fill(); }
     for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? C.stone : shade(C.stone, -0.1); g.fillRect(X(-6.6), Z(0.9 + i * 0.42), 3.2 * ppu, 0.36 * ppu); g.fillStyle = rgba('#4a3c28', 0.35); g.fillRect(X(-6.6), Z(1.22 + i * 0.42), 3.2 * ppu, 0.06 * ppu); }
     // grass and fallen flowers, in drifts, off the paths and the water
-    const free = (px, py) => { const x = px / ppu + H.bounds.x0, z = py / ppu + H.bounds.z0; return !onWater(x, z, 0.9) && !onPath(x, z) && !inPlot(x, z, 0.6) && !(x > cx0 - 0.5 && x < cx1 + 0.5 && z > cz0 - 0.4 && z < cz1 + 0.4); };
+    const free = (px, py) => { const x = px / ppu + H.bounds.x0, z = py / ppu + H.bounds.z0; return !onWater(x, z, 0.9) && !onPath(x, z) && !inPlot(x, z, 0.6) && !COURTS.some(([a, b, c, d]) => x > a - 0.5 && x < b + 0.5 && z > c - 0.4 && z < d + 0.4) && !(x > SCHOOL.x0 - 0.6 && x < SCHOOL.x1 + 0.6 && z > SCHOOL.z0 - 0.5 && z < SCHOOL.z1 + 0.4) && !inGrove(x, z); };
     drifts((x, y) => { if (!free(x, y)) return; g.strokeStyle = rgba(rnd() < 0.5 ? C.leaf : C.leafDark, 0.55); g.lineWidth = 2; g.beginPath(); for (const k of [-1, 0, 1]) { g.moveTo(x + k * 2, y); g.lineTo(x + k * 4, y - 6 - rnd() * 4); } g.stroke(); }, { n: 11000 });
     drifts((x, y) => { if (!free(x, y)) return; g.fillStyle = [C.gold, C.red, '#fbf3df', C.pink][Math.floor(rnd() * 4)]; g.beginPath(); g.arc(x, y, 1.6 + rnd() * 1.4, 0, 7); g.fill(); }, { n: 2600, threshold: 0.72 });
-  }, { ppu: 24 });
+  }, { ppu: 22 });
 
   // ---- helpers -----------------------------------------------------------------------------------------------------------
   const stamp = ([pts, paint], { cross = false, res = 1 } = {}) => { const materials = H.printed(pts, paint, { cross, res }); return (x, z, o = {}) => H.popup(pts, paint, { materials, x, z, cross, ...o }); };
@@ -111,12 +140,21 @@ export function buildVillage(H) {
   house('gate', { x: 9.6, z: 24.6, w: 7.6, d: 1.7, wallH: 4.4, roofH: 1.2, over: 0.5, front: A.gateFront, gable: A.brickGable('#e6cf9a'), roof: A.tileRoof(C.roofDark, 4), roofColor: C.roofDark, curl: 0.8, holes: { front: [A.archHole()] }, posts: [-2.9, 2.9] });
   house('chua', { x: 45.4, z: -2, w: 9, d: 5, wallH: 3.2, roofH: 3, over: 1, yaw: -Math.PI / 2, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roofDark, 8), roofColor: C.roofDark, curl: 1.2 });
   house('mieu', { x: -44, z: -12, w: 3.8, d: 2.4, wallH: 2, roofH: 1.6, over: 0.6, yaw: 0.25, front: A.dinhFront, gable: A.brickGable('#b9784c'), roof: A.tileRoof(C.roof, 5), roofColor: C.roof, curl: 0.8 });
+  // the school: three classrooms, the flag on its pole, the school drum, a board over the way in
+  { const { x, z } = SCHOOL, room = { w: 8.4, d: 4.2, wallH: 2.9, roofH: 2.7, over: 0.7, gable: A.mudGable, roof: A.thatchRoof, roofColor: C.thatch, curl: 0.3 };
+    house('L0', { ...room, x, z: z - 6, front: A.schoolFront('LỚP VỠ LÒNG') });
+    house('L1', { ...room, x: x - 9.4, z: z + 0.4, yaw: Math.PI / 2, front: A.schoolFront('LỚP HỌC CHỮ') });
+    house('L2', { ...room, x: x + 9.4, z: z + 0.4, yaw: -Math.PI / 2, front: A.schoolFront('LỚP HỌC TÍNH') });
+    const h = once(A.flagPole(9.4), x, z + 1, { sway: 0.05 }), f = new THREE.Group(), m = card(A.vnFlag(), { folds: [], back: 'mirror' }); f.add(m); f.position.set(0.08, 7.2, 0.08); h.pivot.add(f); V.flags.push({ f, x }); solid(x, z + 1, 0.5);
+    V.schoolDrum = once(A.drum(), x + 4.6, z - 4.4, {}); solid(x + 4.6, z - 4.4, 0.8); V.houses.trongtruong = { mid: [x + 4.6, 2.2, z - 4.4] }; V.doors.trongtruong = [x + 4.6, z - 3.4];
+    once(A.schoolSign(), ...SCHOOL.gate, { level: true }).fixed = true; for (const s of [-1, 1]) solid(SCHOOL.gate[0] + s * 2.5, SCHOOL.gate[1], 0.3);
+    H.lamp(x, 2.6, z, 1.2, 13); }
   // the bridge: planks that lift into an arch, and two bamboo rails
-  { const { x, z, w, len, arch } = BRIDGE, g = new THREE.Group(), planks = [], rails = [], mat = [0, 1].map((i) => new THREE.MeshLambertMaterial({ color: ['#b08f4e', '#9c7c40'][i], map: H.paper.map })), geo = new THREE.BoxGeometry(w * 1.75, 0.12, len / 17 * 0.9), [rp, rpaint] = A.bridgeRail(len, arch);
-    for (let i = 0; i < 17; i++) { const u = (i + 0.5) / 17 - 0.5, m = new THREE.Mesh(geo, mat[i % 2]); m.position.z = u * len; m.castShadow = m.receiveShadow = true; m.userData.u = u; planks.push(m); g.add(m); }
+  { const { x, z, w, len, arch } = BRIDGE, g = new THREE.Group(), planks = [], rails = [], mat = [0, 1].map((i) => new THREE.MeshLambertMaterial({ color: ['#b08f4e', '#9c7c40'][i], map: H.paper.map })), geo = new THREE.BoxGeometry(w * 1.75, 0.12, len / 25 * 0.9), [rp, rpaint] = A.bridgeRail(len, arch);
+    for (let i = 0; i < 25; i++) { const u = (i + 0.5) / 25 - 0.5, m = new THREE.Mesh(geo, mat[i % 2]); m.position.z = u * len; m.castShadow = m.receiveShadow = true; m.userData.u = u; planks.push(m); g.add(m); }
     for (const s of [-1, 1]) { const pv = new THREE.Group(), m = rails.length ? new THREE.Mesh(rails[0].m.geometry, rails[0].m.material) : makeCard(rp, { paint: rpaint, ...H.cardOpts(0, 0), back: false, contact: null, folds: [] }); m.castShadow = true; m.rotation.y = Math.PI / 2; pv.position.x = s * w * 0.86; pv.add(m); g.add(pv); rails.push({ pv, m, s }); }
     g.userData.follow = (p) => { for (const m of planks) m.position.y = 0.06 + arch * Math.cos(m.userData.u * Math.PI) * p; for (const q of rails) q.pv.rotation.z = -q.s * (1 - p) * 1.5; };
-    H.popup(null, null, { x, z, yaw: 0, node: g, height: 1.5, self: true }).fixed = true; }
+    H.popup(null, null, { x, z, yaw: 0, node: g, height: 1.8, self: true }).fixed = true; }
   V.smokes = [[11.5, 5.4, -10.4], [-23, 5.2, -5.2], [23, 5.4, 18.8], [-39.4, 5.2, 18.8]];
   H.lamp(9.2, 2.6, -5.6, 1.1, 11); H.lamp(-4, 3.2, -14, 1.3, 14); H.lamp(-21.4, 2.4, -1.2, 1, 10); H.lamp(-6.4, 2.8, 0.2, 0.9, 9); H.lamp(-16.4, 2.6, 13.6, 1.2, 14);
 
@@ -152,12 +190,12 @@ export function buildVillage(H) {
   const ban = stamp(A.banana({ seed: 2 }), { cross: true }), ban2 = stamp(A.banana({ seed: 5, h: 4.6 }), { cross: true });
   for (const [f, x, z, s] of [[ban, 25.8, -10.8, 1], [ban2, 27.8, -9.8, 1], [ban, -16.4, -3.6, 0.8], [ban2, -25.8, -1.2, 0.9], [ban, 1.2, -8.4, 0.75]]) { tree(f(x, z, { scale: s, sway: 1.2 }), 'Cây chuối', 'banana'); solid(x, z, 0.6); }
   const bam = [1, 2].map((s) => stamp(A.bamboo({ seed: s * 4 }), { cross: true, res: 0.8 }));
-  [[-24, -13.5, 0.95], [-20.5, -18.5, 1.05], [-16, -24.5, 1], [-28.5, -19.5, 1], [13.6, -16.2, 0.72], [35.5, -10, 1], [39, -13, 1], [-37, -9, 1.05], [-38.5, -14, 1], [1.5, -25.5, 0.85], [-2.5, -26, 0.9], [33, -1.5, 0.75], [-36, 0, 0.8]].forEach(([x, z, s], i) => { tree(bam[i % 2](x, z, { scale: s, sway: 1.5 }), 'Khóm tre', 'bamboo'); solid(x, z, 1.3); });
+  [[-24, -13.5, 0.95], [-20.5, -18.5, 1.05], [-16, -24.5, 1], [13.6, -16.2, 0.72], [35.5, -10, 1], [39, -13, 1], [-37, -9, 1.05], [1.5, -25.5, 0.85], [-2.5, -26, 0.9], [33, -1.5, 0.75], [-36, 0, 0.8]].forEach(([x, z, s], i) => { tree(bam[i % 2](x, z, { scale: s, sway: 1.5 }), 'Khóm tre', 'bamboo'); solid(x, z, 1.3); });
 
   const kapok = A.tree({ w: 9.6, h: 11.5, trunk: 1.2, crown: 0.42, seed: 51, leaf: '#d4573a', dark: '#a03a2a', light: '#f08a5a' });
   tree(once(kapok, -47, -5, { cross: true, sway: 0.4, res: 0.8 }), 'Cây gạo', 'kapok'); solid(-47, -5, 1.2);
   H.popup(...A.tower(), { x: 44.6, z: -12.4, cross: true }); solid(44.6, -12.4, 1.4);
-  for (const [f, x, z, s2, n2] of [[mango, 18.4, 17.6, 1, 'Cây xoài'], [longan, 31.6, 18.4, 1.1, 'Cây nhãn'], [flame, 1.4, 17, 1.1, 'Cây phượng'], [mango, -30.6, 18.6, 1.15, 'Cây xoài'], [longan, -45.4, 18.6, 1.1, 'Cây nhãn'], [longan, 40.4, 5.6 + 3.4, 1, 'Cây nhãn'], [mango, 38.6, -9, 1, 'Cây xoài'], [flame, 49, 10.4, 1.1, 'Cây phượng'], [mango, -50, 9.6, 1.1, 'Cây xoài'], [longan, -41, -16.2, 1, 'Cây nhãn'], [flame, 15.6, 21.8, 0.9, 'Cây phượng']]) { tree(f(x, z, { scale: s2, sway: 0.8 }), n2, 'tree'); solid(x, z, 1); }
+  for (const [f, x, z, s2, n2] of [[mango, 18.4, 17.6, 1, 'Cây xoài'], [longan, 31.6, 18.4, 1.1, 'Cây nhãn'], [flame, 1.4, 17, 1.1, 'Cây phượng'], [mango, -30.6, 18.6, 1.15, 'Cây xoài'], [longan, -45.4, 18.6, 1.1, 'Cây nhãn'], [longan, 40.4, 11.4, 1, 'Cây nhãn'], [mango, 38.6, -9, 1, 'Cây xoài'], [flame, 49, 10.4, 1.1, 'Cây phượng'], [mango, -50, 9.6, 1.1, 'Cây xoài'], [flame, 15.6, 21.8, 0.9, 'Cây phượng']]) { tree(f(x, z, { scale: s2, sway: 0.8 }), n2, 'tree'); solid(x, z, 1); }
   for (const [x, z, s2] of [[20, 19.6, 1], [29.6, 15.4, 0.95], [-33.4, 16.8, 1], [-2.6, 18.6, 1.05], [39.8, 3.2 - 5.6, 1], [42.6, -7.6, 1.05], [-41.2, -9.6, 0.95]]) { tree(areca(x, z, { scale: s2, sway: 1.1 }), 'Cây cau', 'areca'); solid(x, z, 0.5); }
   for (const [f, x, z, s2] of [[ban, 33.8, 16, 0.95], [ban2, 42.8, 18.4, 1], [ban, -43, 17.2, 0.95], [ban2, 20.6, 15.2, 0.8]]) { tree(f(x, z, { scale: s2, sway: 1.2 }), 'Cây chuối', 'banana'); solid(x, z, 0.6); }
   once(hay, -50.4, -10.4, { cross: true }); once(hay, 43.6, 15.4, { cross: true, scale: 0.9 }); solid(43.6, 15.4, 1.4);
@@ -167,34 +205,81 @@ export function buildVillage(H) {
   for (const x of [5, 14.2]) { wall(x, 24.2, { yaw: 0, level: true, scale: 0.9 }).fixed = true; }
   for (const [x, z] of [[-27.6, 14.6], [3.2, 13.8]]) { const q = once(A.lanternPaint(A.lantern()), x, z, {}); H.glowing(q.group); }
 
+  // ---- east of the village: the old dike, and the great pagoda behind it ---------------------------------------------------------
+  // the dike is one sheet of card pushed up from below; whatever stands on it rides up with it (V.riders: [group, height])
+  { const W = 50, D2 = 24, cx = 85, cz = -12.2, [face] = H.printed(P2.shape.rect(W, D2), (P) => {
+      P.fill(mix(C.wash, C.leaf, 0.45)); P.felt(0.9);
+      const step = (w, c) => P.layer((g) => { g.lineCap = g.lineJoin = 'round'; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); MOUND.line.pts.forEach(([x, z], i) => (i ? g.lineTo : g.moveTo).call(g, x - cx, cz + D2 / 2 - z)); g.stroke(); }, c, { lip: 0.8 });
+      step(17.6, shade(C.leaf, -0.14)); step(14.4, shade(C.leaf, -0.02)); step(11.4, mix(C.leaf, C.leafLight, 0.3)); step(8.8, mix(C.leaf, C.leafLight, 0.6));   // the bank in cut-paper terraces, light on top
+      const q = rng(88), X = (x) => x - cx, Y = (z) => cz + D2 / 2 - z;
+      P.draw((g) => { for (let i = 0; i < 260; i++) { g.fillStyle = rgba([C.leafLight, C.leaf, C.leafDark, C.washWarm][i % 4], 0.2); D.ell(g, (q() - 0.5) * W, q() * D2, 0.5 + q() * 1.6, 0.3 + q() * 0.7, q()); } });
+      P.layer((g) => { g.lineCap = g.lineJoin = 'round'; g.strokeStyle = C.path; g.lineWidth = 1.7; for (const p of PATHS) { g.beginPath(); p.pts.forEach(([x, z], i) => (i ? g.lineTo : g.moveTo).call(g, X(x), Y(z))); g.stroke(); } }, C.path, { lip: 0.5 });
+      P.draw((g) => { for (let i = 0; i < 2600; i++) { const x = (q() - 0.5) * W, y = q() * D2; if (onPath(x + cx, cz + D2 / 2 - y, 1)) continue; g.strokeStyle = rgba(i % 2 ? C.leafDark : '#8fb956', 0.55); g.lineWidth = 0.05; g.beginPath(); for (const k of [-1, 0, 1]) { g.moveTo(x + k * 0.08, y); g.lineTo(x + k * 0.16, y + 0.3 + q() * 0.2); } g.stroke(); if (i % 22 === 0) { g.fillStyle = [C.gold, '#fbf3df', C.pink][i % 3]; D.ell(g, x, y, 0.1, 0.1); } } });
+    }, { res: 0.9 });
+    const geo = new THREE.PlaneGeometry(W, D2, 100, 48).rotateX(-Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv, keep = [];
+    for (let i = 0; i < p.count; i++) { uv.setXY(i, p.getX(i), D2 / 2 - p.getZ(i)); p.setY(i, moundY(p.getX(i) + cx, p.getZ(i) + cz)); }
+    const id = geo.index.array; for (let i = 0; i < id.length; i += 3) if ([0, 1, 2].some((k) => p.getY(id[i + k]) > 0.02)) keep.push(id[i], id[i + 1], id[i + 2]);
+    geo.setIndex(keep); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, face), g = new THREE.Group(); m.castShadow = m.receiveShadow = true; g.add(m);
+    g.userData.follow = (q) => { m.scale.y = Math.max(0.001, q); for (const [o, y] of V.riders) o.position.y = y * q + 0.03; };
+    V.mound = H.popup(null, null, { x: cx, z: cz, yaw: 0, node: g, height: 4, self: true }); V.mound.fixed = true; }
+  const ride = (h, y = moundY(h.x, h.z)) => { V.riders.push([h.group, y]); return h; };
+  house('chualon', { x: 84, z: -31.6, w: 19, d: 7.5, wallH: 4.4, roofH: 4.4, over: 1.5, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roof, 10), roofColor: C.roof, curl: 1.8 });
+  { const n = V.obstacles.length; ride(house('chuatren', { x: 84, z: -33, w: 10.5, d: 4.7, wallH: 2.5, roofH: 3, over: 1.2, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roof, 7), roofColor: C.roof, curl: 1.5, ridge: A.ridgeDragons(9) }), 6.1); V.obstacles.length = n; }   // its upper roof
+  H.lamp(84, 3.2, -28.6, 1.3, 15);
+  for (const x of [71.2, 96.8]) { H.popup(...A.tower(), { x, z: -33.4, cross: true, scale: 1.15 }); solid(x, -33.4, 1.6); }
+  for (const x of [75.4, 92.6]) { const q = once(A.lanternPaint(A.lantern()), x, -25, {}); H.glowing(q.group); }
+  for (const x of [71.6, 96.4]) wall(x, -24.4, { yaw: 0, level: true }).fixed = true;
+  for (const [f, x, z, s, n] of [[flame, 70.4, -27.8, 1.2, 'Cây phượng'], [longan, 98.2, -28.6, 1.25, 'Cây nhãn'], [mango, 76, -41.5, 1.2, 'Cây xoài'], [longan, 92.4, -41.5, 1.2, 'Cây nhãn'], [mango, 58, 11, 1.1, 'Cây xoài'], [longan, 74, 11.2, 1.1, 'Cây nhãn'], [flame, 95, 11.4, 1.1, 'Cây phượng'], [flame, 105.5, -2.4, 1.1, 'Cây phượng']]) { tree(f(x, z, { scale: s, sway: 0.8 }), n, 'tree'); solid(x, z, 1); }
+  for (const [x, z, s] of [[73.4, -35.8, 1.05], [94.8, -35.8, 1.1], [66.6, 10.8, 1], [86, 10.8, 0.95], [103, 11, 1.05]]) { tree(areca(x, z, { scale: s, sway: 1.1 }), 'Cây cau', 'areca'); solid(x, z, 0.5); }
+  [[56.8, -8.4, 1], [66, -48, 1], [101, -42, 1.05], [84, -44.6, 1.1], [107, -17, 0.95]].forEach(([x, z, s], i) => { tree(bam[i % 2](x, z, { scale: s, sway: 1.5 }), 'Khóm tre', 'bamboo'); solid(x, z, 1.3); });
+  // on the dike itself: a kapok for shade, and thickets down both slopes
+  tree(ride(once(A.tree({ w: 7.6, h: 8.4, trunk: 1, crown: 0.42, seed: 71, leaf: '#6f9a4e' }), 100.4, -14.6, { cross: true, sway: 0.5, res: 0.8 })), 'Cây si', 'tree'); solid(100.4, -14.6, 1);
+  tree(ride(longan(69.4, -16.4, { scale: 0.9, sway: 0.8 })), 'Cây nhãn', 'tree'); solid(69.4, -16.4, 1);
+
   // ---- low growth ------------------------------------------------------------------------------------------------------------
   const bushes = [A.bush({ w: 3.6, seed: 4 }), A.bush({ w: 3, seed: 9, flower: C.red, color: '#6f9a4e' }), A.bush({ w: 3.2, seed: 14, flower: C.gold })].map((p) => stamp(p, { cross: 'half', res: 0.9 }));
   const reeds = [A.reed({ seed: 2 }), A.reed({ seed: 6, h: 2.1, color: '#a2ad58' })].map((p) => stamp(p)), lotus = [A.lotus({ seed: 3 }), A.lotus({ seed: 8, bud: true, h: 1.6 })].map((p) => stamp(p));
   const blocked = (x, z) => V.obstacles.some(([a, b, c]) => Math.hypot(x - a, z - b) < c + 0.6);
   // open ground that must stay open: [x, z, half-width, half-depth]
-  const OPEN = [[-4, -17, 9, 8], [9.2, -5.8, 4.6, 2.6], [-21.5, -1.8, 4.6, 2.5], [22, -6, 6.5, 3.2], [-16.5, 15, 13, 3.6], [25, 15, 5, 3.4], [38, 15.6, 5, 3.4], [-38, 15.2, 5, 3.4], [42.4, -2, 4.6, 5.6], [-43.8, -10.8, 3, 2.4], [9.6, 24.5, 5.5, 2]];
-  let n = 0; for (let i = 0; i < 2200 && n < 64; i++) { const x = -54 + r() * 108, z = -40 + r() * 80; if (!inWorld(x, z, 0.96) || onWater(x, z, 1.6) || onPath(x, z, 1.5) || inPlot(x, z, 1.1) || blocked(x, z) || OPEN.some(([a, b, c, d]) => Math.abs(x - a) < c && Math.abs(z - b) < d)) continue; bushes[n % 3](x, z, { scale: 0.65 + r() * 0.45, sway: 0.5 }); V.obstacles.push([x, z, 0.7]); n++; }
-  for (let i = 0; i < 74; i++) { const x = -53 + (i + r() * 0.8) * 1.44, far = i % 3; if ((Math.abs(x + 5) < 2.8 && far) || Math.abs(x - BRIDGE.x) < 2.4) continue; reeds[i % 2](x, riverZ(x) + (far ? -(RIVER_HALF + 0.35 + r() * 0.3) : RIVER_HALF + 0.45 + r() * 0.6), { scale: 0.55 + r() * 0.4, sway: 1.4 }); }
+  const OPEN = [[-4, -17, 9, 8], [9.2, -5.8, 4.6, 2.6], [-21.5, -1.8, 4.6, 2.5], [22, -6, 6.5, 3.2], [-16.5, 15, 13, 3.6], [25, 15, 5, 3.4], [38, 15.6, 5, 3.4], [-38, 15.2, 5, 3.4], [42.4, -2, 4.6, 5.6], [-43.8, -10.8, 3, 2.4], [9.6, 24.5, 5.5, 2], [84, -31, 13, 9], [SCHOOL.x, SCHOOL.z - 1, 12, 8]];
+  let n = 0; for (let i = 0; i < 4200 && n < 104; i++) { const x = -54 + r() * 160, z = -50 + r() * 94; if (!inWorld(x, z, 0.96) || moundY(x, z) || onWater(x, z, 1.6) || onPath(x, z, 1.5) || inPlot(x, z, 1.1) || blocked(x, z) || OPEN.some(([a, b, c, d]) => Math.abs(x - a) < c && Math.abs(z - b) < d)) continue; bushes[n % 3](x, z, { scale: 0.65 + r() * 0.45, sway: 0.5 }); V.obstacles.push([x, z, 0.7]); n++; }
+  for (let i = 0; i < 110; i++) { const x = -53 + (i + r() * 0.8) * 1.44, far = i % 3; if ((Math.abs(x + 5) < 2.8 && far) || Math.abs(x - BRIDGE.x) < 2.4) continue; reeds[i % 2](x, riverZ(x) + (far ? -(RIVER_HALF + 0.35 + r() * 0.3) : RIVER_HALF + 0.45 + r() * 0.6), { scale: 0.55 + r() * 0.4, sway: 1.4 }); }
   for (let i = 0; i < 13; i++) { const a = i / 13 * 6.28 + 0.2, k = 1.1; reeds[i % 2](POND.x + Math.cos(a) * POND.rx * k, POND.z + Math.sin(a) * POND.rz * 1.18, { scale: 0.5 + r() * 0.25, sway: 1.3 }); }
   for (let i = 0; i < 12; i++) { const a = Math.PI * (0.75 + r() * 1.25), k = 0.5 + r() * 0.4; lotus[i % 3 ? 0 : 1](POND.x + Math.cos(a) * POND.rx * k, POND.z + Math.sin(a) * POND.rz * k, { scale: 0.75 + r() * 0.3, sway: 0.9 }); }
+  for (let i = 0, k = 0; i < 400 && k < 26; i++) { const x = 63 + r() * 45, z = -21.6 + r() * 19.6, y = moundY(x, z); if (y < 0.5 || y > MOUND.h * 0.9 || onPath(x, z, 1.8) || blocked(x, z)) continue; ride(bushes[k % 3](x, z, { scale: 0.6 + r() * 0.5, sway: 0.5 })); V.obstacles.push([x, z, 0.7]); k++; }
   // the far bank, across from the landing: the leaves at the first view's lower corners
   const big = [A.bush({ w: 5.2, h: 2.6, seed: 41, color: C.leafDark }), A.bush({ w: 4.6, h: 2.2, seed: 47, flower: C.pink })].map((p) => stamp(p, { res: 0.8 }));
-  [[-23.5, 9.2, 1.1], [-19, 9.8, 0.9], [22.5, 9.4, 1.1], [17.5, 10, 0.85], [-13.5, 10.2, 0.75], [13.2, 10, 0.7], [-33, 9.4, 1], [33, 9.6, 1]].forEach(([x, z, s], i) => big[i % 2](x, z, { scale: s, sway: 0.7 }));
-  for (const [x, s] of [[-25, 0.85], [26, 0.9]]) tree(ban(x, 8.8, { scale: s, sway: 1.2 }), 'Cây chuối', 'banana');
+  [[-23.5, 9.2, 1.1], [-19, 9.8, 0.9], [22.5, 9.4, 1.1], [17.5, 10, 0.85], [-13.5, 10.2, 0.75], [13.2, 10, 0.7], [-33, 9.4, 1], [33, 9.6, 1]].forEach(([x, z, s], i) => big[i % 2](x, z + 1.5, { scale: s, sway: 0.7 }));
+  for (const [x, s] of [[-25, 0.85], [26, 0.9]]) tree(ban(x, 10.8, { scale: s, sway: 1.2 }), 'Cây chuối', 'banana');
+
+  // ---- west of the school: the bamboo grove. Clumps stand apart; shoots push up round each foot; a hut in the clearing ------------
+  { const q = rng(303), clump = [1, 2, 3].map((s) => stamp(A.bambooClump({ seed: s * 5, h: 9 + s * 0.7, n: 8 + s }), { cross: true, res: 0.9 })), sh = stamp(A.shoot());
+    V.shoots = [];
+    CLUMPS.forEach(([x, z, s], i) => {
+      tree(clump[i % 3](x, z, { scale: s, sway: 1.8 }), 'Bụi tre', 'grove'); solid(x, z, 1.5);
+      for (let k = 0, m = 2 + (i % 2); k < m; k++) { const a = q() * 6.28, d = 2 + q() * 0.6, sx = x + Math.cos(a) * d, sz = z + Math.sin(a) * d * 0.8; if (onPath(sx, sz, 1)) continue; V.shoots.push({ h: sh(sx, sz, { scale: 0.8 + q() * 0.5, sway: 0.2 }), x: sx, z: sz, t: 0 }); }
+    });
+    const [hx, hz] = GROVE.hut; house('leu', { x: hx, z: hz, w: 3.8, d: 2.8, wallH: 2.1, roofH: 1.9, over: 0.6, yaw: 0.35, front: A.mudFront, gable: A.mudGable, roof: A.thatchRoof, roofColor: C.thatch, curl: 0.2 });
+    once(A.canePile(), hx + 4.6, hz + 1.6, { yaw: 0.3 }); solid(hx + 4.6, hz + 1.6, 2);
+    bask[1](hx - 1.4, hz + 2.4, { scale: 0.8 }); V.obstacles.push([hx - 1.4, hz + 2.4, 0.5]);
+    for (let i = 0; i < 14; i++) { const x = GROVE.x0 + q() * (GROVE.x1 - GROVE.x0), z = GROVE.z0 + q() * (GROVE.z1 - GROVE.z0); if (!inWorld(x, z, 0.94) || onPath(x, z, 1.5) || blocked(x, z)) continue; bushes[i % 3](x, z, { scale: 0.5 + q() * 0.3, sway: 0.5 }); V.obstacles.push([x, z, 0.6]); }   // ferns and saplings between the clumps
+    for (let i = 0; i < 26; i++) { const x = -82 + i * 1.12 + q() * 0.6, far = i % 3; reeds[i % 2](x, riverZ(x) + (far ? -(RIVER_HALF + 0.35 + q() * 0.3) : RIVER_HALF + 0.45 + q() * 0.6), { scale: 0.55 + q() * 0.4, sway: 1.4 }); }   // the reeds run on west
+  }
 
   // ---- the edge, on every side: the village's bamboo hedge, then folded paper hills all round -------------------------------------
   const hedge = [A.bamboo({ seed: 4, cut: 22 }), A.tree({ w: 7, h: 7.4, seed: 61, cut: 24, trunk: 0.8 }), A.bamboo({ seed: 8, cut: 22 }), A.areca({ h: 9.6, cut: 24 })].map((p) => stamp(p, { res: 0.6 }));
-  const NH = 58; for (let i = 0; i < NH; i++) {
-    const a = (i + (r() - 0.5) * 0.5) / NH * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), k = 1 / ((c / 57) ** 4 + (q / 45.5) ** 4) ** 0.25, x = c * k, z = -2 + q * k;
+  const NH = 84; for (let i = 0; i < NH; i++) {
+    const a = (i + (r() - 0.5) * 0.5) / NH * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), k = 1 / ((c / (WORLD.rx + 1)) ** 4 + (q / (WORLD.rz + 1.5)) ** 4) ** 0.25, x = WORLD.x + c * k, z = WORLD.z + q * k;
     if (RIVER.dist(x, z) < RIVER_HALF + 1.6 || (Math.abs(x - 11.5) < 2.6 && z > 30)) continue;      // the river and the road run on out
     tree(hedge[[0, 1, 2, 0, 3][i % 5]](x, z, { scale: 0.62 + r() * 0.3, sway: 1 }), ['Khóm tre', 'Cây xoài', 'Khóm tre', 'Khóm tre', 'Cây cau'][i % 5], 'bamboo');
   }
   const hill = (w, h, c, seed) => { const q = rng(seed), p = [[-w / 2, 0], [w / 2, 0]]; for (let i = 24; i >= 0; i--) { const t = i / 24; p.push([(t - 0.5) * w, 0.2 + h * Math.sin(t * Math.PI) ** 0.7 * (0.5 + 0.28 * Math.sin(t * 9 + seed) ** 2 + 0.22 * Math.sin(t * 5 + seed * 2) ** 2 + q() * 0.04)]); } return [p, (P) => { P.gradient(shade(c, 0.14), shade(c, -0.08), 0.1); P.felt(0.8); P.layer(p.map(([x, y]) => [x * 0.9, y * 0.62]), shade(c, -0.06), { lip: 0.8 }); }]; };
   const hills = [hill(40, 9, '#86ab9c', 1), hill(34, 7, '#93b08a', 5), hill(44, 11, '#7ba298', 9)].map((p) => stamp(p, { res: 0.35 }));
-  for (let i = 0; i < 18; i++) { const a = (i + 0.5) / 18 * Math.PI * 2, k = i % 2 ? 1 : 1.16; hills[i % 3](Math.cos(a) * 74 * k, -2 + Math.sin(a) * 63 * k, { yaw: Math.atan2(-Math.cos(a) * 74, -Math.sin(a) * 63), level: true, order: 1 + r() }).fixed = true; }
+  for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * Math.PI * 2, k = i % 2 ? 1 : 1.16; hills[i % 3](WORLD.x + Math.cos(a) * (WORLD.rx + 19) * k, WORLD.z + Math.sin(a) * 69 * k, { yaw: Math.atan2(-Math.cos(a) * (WORLD.rx + 19), -Math.sin(a) * 69), level: true, order: 1 + r() }).fixed = true; }
 
   // ---- the rice, one instanced tuft per clump -------------------------------------------------------------------------------------
-  V.rice = []; const K = [['green', A.rice({ color: C.riceA, seed: 2 })], ['gold', A.rice({ color: C.riceGold, ripe: true, seed: 5 })]];
+  V.rice = []; const K = [['green', A.rice({ color: C.riceA, seed: 2 })], ['gold', A.rice({ color: C.riceGold, ripe: true, seed: 5 })], ['grass', A.reed({ h: 1.15, seed: 12, color: '#7fb04e' })]];
   const driver = new Map();
   for (const [kind, [pts, paint]] of K) {
     const spots = [];
@@ -204,6 +289,8 @@ export function buildVillage(H) {
       if (!driver.has(pi)) driver.set(pi, H.popup(null, null, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, node: new THREE.Group(), height: 1 })), driver.get(pi).fixed = true;
       for (let z = z0 + 0.7, q = 0; z < z1 - 0.2; z += sz, q++) for (let x = x0 + 0.9 + (q % 2) * sx / 2; x < x1 - 0.6; x += sx) { const X = x + (r() - 0.5) * 0.4, Z = z + (r() - 0.5) * 0.25; if (!inWorld(X, Z, 0.98) || onPath(X, Z, 1)) continue; if (wet && pi === 0 && X < 22.5) continue; spots.push([X, Z, (wet ? 0.6 : 1) * (0.85 + r() * 0.3), (r() - 0.5) * 0.6, driver.get(pi), r()]); }
     });
+    // the grass of the dike is planted the same way, at the height of the ground under it (the 7th number)
+    if (kind === 'grass') for (let i = 0; i < 2400 && spots.length < 620; i++) { const x = 62 + r() * 47, z = -22.5 + r() * 21, y = moundY(x, z); if (y < 0.35 || onPath(x, z, 1.1)) continue; spots.push([x, z, 0.6 + r() * 0.7, (r() - 0.5) * 0.6, V.mound, r(), y]); }
     const m0 = makeCard(pts, { paint, paper: H.paper, thickness: 0.06, pxPerUnit: 52, back: false, seed: 77 }), im = new THREE.InstancedMesh(m0.geometry, m0.material, spots.length);
     im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; H.scene.add(im); V.rice.push({ im, spots });
   }

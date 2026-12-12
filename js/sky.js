@@ -20,6 +20,7 @@ const moodAt = (h) => { for (let i = 1; i < CLOCK.length; i++) if (h <= CLOCK[i]
 const overcast = (m, n) => ({ ...m, key: P2.mix(m.key, '#b9c6cf', 0.7), ki: m.ki * 0.5, fill: P2.mix(m.fill, '#aebccb', 0.5), fi: m.fi * 1.2, sky: P2.mix(m.sky, '#a9bac6', 0.7 * (1 - n)), si: m.si + 0.28 * (1 - n), leak: P2.mix(m.leak, '#3d5266', 0.6), glow: Math.max(m.glow, 0.95), lamp: Math.max(m.lamp, 2.2),
   post: { ...m.post, saturation: m.post.saturation * 0.84, exposure: m.post.exposure * 0.95, tint: m.post.tint.map((v, i) => v * [0.97, 1.0, 1.04][i]), haze: P2.mix(m.post.haze, '#8fa3ad', 0.7), hazeAmount: Math.min(0.85, m.post.hazeAmount + 0.25) } });
 
+const YARD = new THREE.Vector3(0, 1.5, -9);
 export const nightAt = (h) => 1 - smooth(4.9, 6.4, h) * (1 - smooth(17.8, 19.5, h));
 
 export function buildSky(H, V, env) {
@@ -38,9 +39,9 @@ export function buildSky(H, V, env) {
   life.reset(H.target);
 
   // ---- moving water: pale paper strokes that slide down the river, and rings where a drop or a fish breaks it ------------------
-  const N = 110, shape = new THREE.Shape(); shape.moveTo(-0.5, 0); shape.quadraticCurveTo(0, 0.09, 0.5, 0); shape.quadraticCurveTo(0, -0.02, -0.5, 0);
+  const N = 180, shape = new THREE.Shape(); shape.moveTo(-0.5, 0); shape.quadraticCurveTo(0, 0.09, 0.5, 0); shape.quadraticCurveTo(0, -0.02, -0.5, 0);
   const wm = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 8).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f5f2de', side: THREE.DoubleSide }), N); wm.frustumCulled = false; H.scene.add(wm);
-  const strokes = Array.from({ length: N }, () => ({ x: -62 + Math.random() * 124, o: (Math.random() - 0.5) * 2 * (RIVER_HALF - 0.35), l: 0.8 + Math.random() * 1.6, v: 0.5 + Math.random() * 0.6, p: Math.random() * 6 }));
+  const strokes = Array.from({ length: N }, () => ({ x: -62 + Math.random() * 180, o: (Math.random() - 0.5) * 2 * (RIVER_HALF - 0.35), l: 0.8 + Math.random() * 1.6, v: 0.5 + Math.random() * 0.6, p: Math.random() * 6 }));
   const RN = 60, rings = [], rm = new THREE.InstancedMesh(new THREE.RingGeometry(0.84, 1, 22).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f5f2de', side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false }), RN); rm.frustumCulled = false; H.scene.add(rm);
   const ripple = (x, z, R = 1) => { if (rings.length < RN) rings.push({ x, z, R, t: 0 }); };
   const _m = new THREE.Matrix4(), _o = new THREE.Object3D(), dry = new THREE.Color('#ffffff'), damped = new THREE.Color('#a9b4b4');
@@ -68,17 +69,17 @@ export function buildSky(H, V, env) {
     fly.day = 1 - rainy; clouds.day = (1 - rainy) * day; mist.day = Math.max(0.8 * (smooth(4.5, 5.6, env.hour) - smooth(6.6, 8, env.hour)), rainy * 0.5); mist.night = 0.4;
     const cook = Math.max(smooth(5.2, 6, env.hour) - smooth(7, 8.2, env.hour), smooth(15.6, 16.8, env.hour) - smooth(18.8, 20, env.hour), env.smoke > 0 ? 1 : 0); if (env.smoke > 0) env.smoke -= dt; smoke.day = smoke.night = env.folded ? 0 : cook * (1 - rainy * 0.7);
     H.wind.k = 0.35 + env.wind * 2.5; H.wind.lean = env.wind * 0.075 * (0.97 * Math.cos(H.cam.yaw) - 0.22 * Math.sin(H.cam.yaw));   // leaning as seen from here
-    life.update(dt, H.target);
+    life.update(dt, env.indoors ? YARD : H.target);   // indoors the rain and the birds stay out in the village
     V.sheet.material.color.copy(dry).lerp(damped, wet * 0.75);
     for (const { f, x } of V.flags) f.rotation.y = -0.1 + Math.sin(H.wind.time * 2.1 + x) * (0.12 + env.wind * 0.35), f.rotation.z = Math.sin(H.wind.time * 1.3 + x) * 0.05 - 0.25 * (1 - smooth(0, 0.4, env.wind));
     // the rice: a wave of wind across the paddies
     const wt = H.wind.time, amp = 0.05 + env.wind * 0.2;
     const seen = H.cam.dist * 0.62 + 16, [tx, tz] = H.cam.at; _o.rotation.order = 'YXZ';
-    for (const { im, spots } of V.rice) { let i = 0; for (const [x, z, s, yaw, d, r] of spots) { if (Math.hypot(x - tx, z - tz) > seen) continue; const p = clamp(d.p * 1.35 - r * 0.35, 0, 1.12), w = Math.sin(wt * 2.2 - x * 0.28 + z * 0.12) + 0.35 * Math.sin(wt * 5 + r * 6); _o.position.set(x, 0.03, z); _o.rotation.set(-Math.PI / 2 * (1 - p) + 0.02, yaw + H.cam.yaw, -H.wind.lean * 1.5 - w * amp); _o.scale.setScalar(s); _o.updateMatrix(); im.setMatrixAt(i++, _o.matrix); } im.count = i; im.instanceMatrix.needsUpdate = true; }
+    for (const { im, spots } of V.rice) { let i = 0; for (const [x, z, s, yaw, d, r, y = 0.03] of spots) { if (Math.hypot(x - tx, z - tz) > seen) continue; const p = clamp(d.p * 1.35 - r * 0.35, 0, 1.12), w = Math.sin(wt * 2.2 - x * 0.28 + z * 0.12) + 0.35 * Math.sin(wt * 5 + r * 6); _o.position.set(x, y * Math.min(1, d.p), z); _o.rotation.set(-Math.PI / 2 * (1 - p) + 0.02, yaw + H.cam.yaw, -H.wind.lean * 1.5 - w * amp); _o.scale.setScalar(s); _o.updateMatrix(); im.setMatrixAt(i++, _o.matrix); } im.count = i; im.instanceMatrix.needsUpdate = true; }
     // water
     const flow = 0.8 + env.rain * 0.9 + env.wind * 0.5;
-    strokes.forEach((s, i) => { s.x += s.v * flow * dt; if (s.x > 62) s.x -= 124; const k = 0.55 + 0.45 * Math.sin(t * 1.2 + s.p); _o.position.set(s.x, 0.05, riverZ(s.x) + s.o + Math.sin(t * 0.6 + s.p) * 0.08); _o.rotation.set(0, 0, 0); _o.scale.set(s.l * k, 1, 1); _o.updateMatrix(); wm.setMatrixAt(i, _o.matrix); }); wm.instanceMatrix.needsUpdate = true;
-    dripAcc += env.rain * 44 * dt; while (dripAcc > 1) { dripAcc--; if (Math.random() < 0.7) { const x = -46 + Math.random() * 92; ripple(x, riverZ(x) + (Math.random() - 0.5) * 3.6, 0.42); } else { const a = Math.random() * 6.28, k = Math.sqrt(Math.random()) * 0.85; ripple(POND.x + Math.cos(a) * POND.rx * k, POND.z + Math.sin(a) * POND.rz * k, 0.38); } }
+    strokes.forEach((s, i) => { s.x += s.v * flow * dt; if (s.x > 118) s.x -= 180; const k = 0.55 + 0.45 * Math.sin(t * 1.2 + s.p); _o.position.set(s.x, 0.05, riverZ(s.x) + s.o + Math.sin(t * 0.6 + s.p) * 0.08); _o.rotation.set(0, 0, 0); _o.scale.set(s.l * k, 1, 1); _o.updateMatrix(); wm.setMatrixAt(i, _o.matrix); }); wm.instanceMatrix.needsUpdate = true;
+    dripAcc += env.rain * 44 * dt; while (dripAcc > 1) { dripAcc--; if (Math.random() < 0.7) { const x = -46 + Math.random() * 152; ripple(x, riverZ(x) + (Math.random() - 0.5) * 2 * (RIVER_HALF - 0.3), 0.42); } else { const a = Math.random() * 6.28, k = Math.sqrt(Math.random()) * 0.85; ripple(POND.x + Math.cos(a) * POND.rx * k, POND.z + Math.sin(a) * POND.rz * k, 0.38); } }
     let shown = 0; for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.t += dt; if (q.t > 1) { rings.splice(i, 1); continue; } const s = q.R * (0.15 + 0.85 * q.t); _m.makeScale(s, 1, s).setPosition(q.x, 0.06, q.z); rm.setMatrixAt(shown++, _m); } rm.count = shown; rm.instanceMatrix.needsUpdate = true;
     // a rainbow stands up when a daytime rain clears, and lies down again
     peak = env.rain > 0.35 ? 1 : peak;

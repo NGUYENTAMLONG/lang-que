@@ -76,6 +76,8 @@ export const tools = {
   pole: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#b99a52'); D.rect(g, 0.06, 0.0, 0.1, 3.4, 0.05); }, { w: 0.6, h: 3.5, pin: [0.1, 1.2], z: 0.03, on: 'armF' }),
   flute: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#c9a24e'); fillLimb(g, 0.1, 1.72, 0.5, 1.8, 0.95, 1.9, 0.09, 0.09); }, { w: 2.1, h: 2.05, pin: [0, 1.62], z: 0.06 }),
   broom: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#a87d45'); fillLimb(g, 0.05, 1.5, 0.3, 0.9, 0.5, 0.45, 0.09, 0.08); g.fillStyle = ink('#c9a24e'); D.poly(g, [[0.42, 0.5], [0.6, 0.46], [0.95, 0.04], [0.4, 0.0]]); }, { w: 2.1, h: 1.6, pin: [0.1, 1.2], z: 0.03, on: 'armF' }),
+  rod: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#9c7c40'); fillLimb(g, 0.45, 1.2, 1.7, 2.15, 3.2, 2.55, 0.07, 0.035); g.fillStyle = ink('#f4efe0'); D.rect(g, 3.16, 0.12, 0.06, 2.42); g.fillStyle = ink(C.red); D.ell(g, 3.19, 0.14, 0.07, 0.1); }, { w: 7, h: 2.8, pin: [0, 1.62], z: 0.11 }),   // a fishing rod, held out over the water
+  dig: (P) => { tools.hoe(P); P.part('gui', (g, ink) => { g.fillStyle = ink('#b98445'); D.poly(g, [[-0.78, 1.72], [-0.3, 1.72], [-0.36, 0.95], [-0.68, 0.95]]); g.fillStyle = ink('#e3bd7c', 'print'); for (const y of [1.1, 1.3, 1.5]) D.rect(g, -0.74, y, 0.42, 0.035); g.fillStyle = ink('#6e4a2e'); D.poly(g, [[-0.66, 1.72], [-0.56, 1.98], [-0.46, 1.72]]); }, { w: 1.7, h: 2.1, pin: [0, 0.9], z: -0.1, on: 'body' }); },   // a hoe, and a basket of shoots on the back
   fan: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink(C.straw); D.ell(g, 0.22, 0.86, 0.3, 0.26); g.fillStyle = ink(C.red, 'print'); D.ell(g, 0.22, 0.86, 0.12, 0.1); }, { w: 1.1, h: 1.3, pin: [0.12, 1.0], z: 0.03, on: 'armF' }),
 };
 

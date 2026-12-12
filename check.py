@@ -13,13 +13,17 @@ with sync_playwright() as p:
     pg.wait_for_function('window.__game', timeout=90000)
     run = lambda s: pg.evaluate(f'window.__papercraft.step({s}, 30)')
     out = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => a.inside && !a.hidden).map(a => a.name); }''')
-    lost = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => !a.boat && !a.river && !a.swim && !a.hidden && (G.V.onWater(a.pos.x, a.pos.z) || Math.abs(a.pos.x) > 53 || a.pos.z > 41 || a.pos.z < -42)).map(a => [a.name, a.pos.x, a.pos.z]); }''')
+    lost = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => !a.boat && !a.river && !a.swim && !a.hidden && (G.V.onWater(a.pos.x, a.pos.z) || Math.abs(a.pos.x - 14) > 93 || a.pos.z > 44 || a.pos.z < -50)).map(a => [a.name, a.pos.x, a.pos.z]); }''')
     run(60); assert not lost(), lost(); assert len(out()) >= 12, out()
-    # look around: a drag turns the village (and is not taken for a touch), the wheel comes closer, a villager can be followed
+    assert pg.evaluate('__game.V.shoots.some(s => s.t > 0)'), 'nobody dug a shoot'
+    # look around: a drag flies over the village, so do the arrow keys, the right button turns it, the wheel comes closer, a villager can be followed
     want = lambda k: pg.evaluate(f'__game.cam.want.{k}')
-    pg.mouse.move(250, 300); pg.mouse.down(); pg.mouse.move(850, 310, steps=8); pg.mouse.up(); assert want('yaw') < -180, want('yaw')
+    x0 = want('x'); pg.mouse.move(250, 300); pg.mouse.down(); pg.mouse.move(850, 310, steps=8); pg.mouse.up(); assert want('x') < x0 - 20 and want('yaw') == 0, (want('x'), want('yaw'))
+    x0 = want('x'); pg.keyboard.down('ArrowRight'); run(2); pg.keyboard.up('ArrowRight'); assert want('x') > x0 + 30, want('x')
+    x0 = want('x'); run(1); assert want('x') == x0, 'flew on by itself'; pg.keyboard.down('ArrowRight'); run(9); pg.keyboard.up('ArrowRight'); assert 90 < want('x') < 110, want('x')
+    pg.mouse.move(250, 300); pg.mouse.down(button='right'); pg.mouse.move(850, 310, steps=8); pg.mouse.up(button='right'); assert want('yaw') < -180, want('yaw')
     pg.click('#left'); assert want('yaw') % 90 == 0, want('yaw'); pg.mouse.move(480, 300); pg.mouse.wheel(0, -400); assert want('dist') < 60
-    pg.click('#follow'); assert pg.evaluate('!!__game.cam.following'); pg.click('#wide'); assert want('dist') > 100 and not pg.evaluate('!!__game.cam.following')
+    pg.click('#follow'); assert pg.evaluate('!!__game.cam.following'); pg.click('#wide'); assert want('dist') > 100 and (run(3) or pg.evaluate('__game.H.camera.position.y') > 100) and not pg.evaluate('!!__game.cam.following')
     pg.click('#home'); assert want('dist') == 70 and want('yaw') % 360 == 0
     side = set()
     for _ in range(14): run(6); side.add(pg.evaluate("__game.actors.find(a => a.name === 'Bà đi chợ').pos.z > 10"))
@@ -29,17 +33,38 @@ with sync_playwright() as p:
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y + 160, steps=6); pg.mouse.up()
     assert pg.evaluate('__game.env.rainT') > 0.9
     run(45); assert not out(), ('still out in the rain', out()); assert not lost(), lost()
+    grove = lambda: pg.evaluate("__game.actors.filter(a => a.dig).map(a => [a.pos.x, a.pos.z, a.hidden])")
+    assert len(grove()) == 3 and all(hid and abs(x + 63) < 4 for x, z, hid in grove()), ('the shoot pickers are out in the rain', grove())
+    # the herd and the children of the dike wait in the great pagoda; they go out again when it clears
+    herd = lambda: pg.evaluate("__game.actors.filter(a => a.home === __game.V.doors.chualon).map(a => [a.pos.z, a.pos.y, a.hidden, !!a.guest])")
+    assert len(herd()) == 10; pg.evaluate("__game.rooms.enter('chualon')"); run(4); assert all(g and not hid and z > 500 for z, y, hid, g in herd()), herd()
+    pg.click('#leave'); run(1); assert all(hid and z < 0 and not g for z, y, hid, g in herd()), herd()
+    # the school runs into its classrooms, each to its own place in the room; the fishing boats are tied up at the bank, empty
+    school = lambda: pg.evaluate("__game.actors.filter(a => a.bed && !a.dig).map(a => [a.pos.x, a.pos.z, a.hidden, !!a.guest])")
+    assert len(school()) == 10 and all(hid and x < -24 for x, z, hid, g in school()), school()
+    pg.evaluate("__game.rooms.enter('L0')"); run(2); g = [(x, z) for x, z, hid, gg in school() if gg]
+    assert len(g) >= 3 and len(set((round(x), round(z)) for x, z in g)) == len(g), g
+    pg.click('#leave'); run(1)
+    assert pg.evaluate("__game.actors.filter(a => a.boat?.fish).every(a => !a.fisher.node.visible)"), 'fishermen out in the rain'
     pg.evaluate('__game.env.rainT = 0'); run(14); assert pg.evaluate('__game.V.rainbow.p') > 0.9, 'no rainbow'
     run(40); assert len(out()) >= 10, ('did not come out again', out())
+    assert all(not hid and y > 3 for z, y, hid, g in herd()), ('not back up on the dike', herd())
     # keyboard: the sun; night sends everyone home
     pg.focus('#sun'); [pg.keyboard.press('ArrowRight') for _ in range(26)]
     assert pg.evaluate('__game.env.night') == 0 or pg.evaluate('__game.env.hour') > 21; run(45)
     assert not out(), ('out at night', out())
+    assert all(hid and abs(x + 38) < 2 and z > -16 for x, z, hid, g in school()), ('the school did not go home', school())
     pg.evaluate('__game.env.hour = 8'); run(30)
     # touch one of everything
     kinds = pg.evaluate('''() => { const G = __game, seen = new Set(); for (const a of G.actors) { if (a.hidden || seen.has(a.kind)) continue; seen.add(a.kind); G.touch({ actor: a }); }
       G.touch({ tree: G.V.trees[0], at: [0, 5, -10] }); G.touch({ house: 'dinh', at: [0, 5, -10] }); G.touch({ house: 'A', at: [0, 5, -10] }); G.touch({ water: [0, 4] }); G.touch({ ground: [0, 0] }); return [...seen]; }''')
     run(5); assert len(kinds) >= 9, kinds
+    # into every house and out again
+    for k in pg.evaluate("Object.keys(__game.V.houses).filter(k => __game.rooms.has(k))"):
+        pg.evaluate(f"__game.touch({{ house: '{k}', at: [0, 5, -10] }})"); pg.click('#enter'); run(1); assert pg.evaluate('__game.rooms.on') == k
+        bad = pg.evaluate("(() => { const G = __game, r = [...G.rooms.things]; return r.length < 2 ? 'bare' : !G.rooms.free(0, 600 + 2) && !G.rooms.free(0, 600 + 4) && !G.rooms.free(0, 600 + 6) ? 'blocked' : ''; })()"); assert not bad, (k, bad)
+        pg.click('#leave') if k != 'A' else pg.keyboard.press('Escape'); run(0.5); assert not pg.evaluate('__game.rooms.on')
+    assert len(pg.evaluate("Object.keys(__game.V.houses).filter(k => __game.rooms.has(k))")) == 16
     pg.click('#fold'); run(12); assert pg.evaluate('Math.max(...__game.actors.map(a => a.h.p))') < 0.2, 'did not fold'
     pg.click('#fold'); run(16); run(300); assert not lost(), lost()
     # the story, from the first word to the festival: each view, the arrow keys, then Bờm is sent to wherever the mark is
@@ -49,6 +74,11 @@ with sync_playwright() as p:
     for key, view in (('1', 'high'), ('2', None), ('3', 'eyes')):
         pg.keyboard.press(key); run(2); assert [v for v in ('high', 'eyes') if pg.evaluate(f'__game.cam.{v}')] == [v for v in (view,) if v]
     pg.keyboard.press('2'); run(2); a = pos(); pg.keyboard.down('ArrowUp'); run(1); pg.keyboard.up('ArrowUp'); assert pos()[1] < a[1] - 3, (a, pos())
+    # Bờm goes home: in by the door, about the room, out by the same door; the dike is walked up, not through
+    pg.evaluate("__game.rooms.offer('C')"); pg.click('#enter'); run(0.5); assert pos()[1] > 500
+    pg.keyboard.down('ArrowUp'); run(3); pg.keyboard.up('ArrowUp'); assert pg.evaluate('__game.rooms.free(...' + str(pos()) + ')'), pos()
+    pg.click('#leave'); run(0.5); assert abs(pos()[0] + 21.8) < 2 and pos()[1] < 10, pos()
+    pg.evaluate('__game.quest.command({ ground: [80, -11] })'); run(40); assert pg.evaluate('__game.quest.hero.pos.y') > 3.5, pos()
     far_bank, wet = False, []
     for _ in range(400):
         if Q('at') >= 6: break
@@ -63,7 +93,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4500); run(60); assert not lost(), lost()
     # left half way: everything goes back to how it was
     pg.click('#play'); pg.click('#next'); pg.click('#next'); pg.click('#quit'); run(5)
-    assert not Q('on') and not pg.evaluate('__game.H.hinges.some(h => h.manual && !__game.actors.some(a => a.h === h) && h !== __game.V.rainbow)')
+    assert not Q('on') and not pg.evaluate('__game.H.hinges.some(h => h.manual && !__game.actors.some(a => a.h === h) && h !== __game.V.rainbow && !__game.V.shoots.some(s => s.h === h))')
     b.close()
 assert not errors, errors
 print('OK')
