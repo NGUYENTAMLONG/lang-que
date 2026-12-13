@@ -36,6 +36,14 @@ const face = (g, ink, x = 0.04, y = 2.02, r = 0.29) => {
   g.strokeStyle = ink(C.red, 'print'); g.lineWidth = 0.028; g.lineCap = 'round'; g.beginPath(); g.arc(x + 0.15, y - 0.1, 0.06, Math.PI * 1.15, Math.PI * 1.8); g.stroke();
 };
 const HATS = {
+  babi: (g, ink) => {     // ông Ba Bị: a grey-green face under wild hair, red eyes, fangs over a black grin
+    g.fillStyle = ink('#59604a'); D.ell(g, 0.04, 2.02, 0.32, 0.33);
+    g.fillStyle = ink('#2a2622'); D.poly(g, [[-0.34, 1.9], [-0.46, 2.3], [-0.3, 2.22], [-0.26, 2.5], [-0.1, 2.32], [0.02, 2.56], [0.1, 2.32], [0.26, 2.46], [0.24, 2.24], [0.4, 2.3], [0.3, 2.1], [0.1, 2.2], [-0.2, 2.1], [-0.3, 1.85]]);
+    g.fillStyle = ink('#ff2a10'); D.ell(g, 0.12, 2.06, 0.06, 0.05); D.ell(g, 0.25, 2.06, 0.05, 0.045);
+    g.fillStyle = ink('#14100e', 'print'); D.poly(g, [[0.04, 2.16], [0.2, 2.1], [0.2, 2.13]]); D.poly(g, [[0.2, 2.13], [0.32, 2.16], [0.3, 2.12]]); D.ell(g, 0.18, 1.86, 0.13, 0.06);
+    g.fillStyle = ink('#f4efe0', 'print'); D.poly(g, [[0.09, 1.9], [0.13, 1.9], [0.11, 1.78]]); D.poly(g, [[0.23, 1.9], [0.27, 1.9], [0.25, 1.78]]);
+    g.fillStyle = ink('#2a2622'); D.poly(g, [[-0.1, 1.82], [0.3, 1.78], [0.12, 1.6], [0.0, 1.66]]);   // a scraggly beard
+  },
   non: (g, ink) => { g.fillStyle = ink(C.ink); D.ell(g, -0.04, 2.1, 0.31, 0.26); g.fillStyle = ink(C.straw); D.poly(g, [[-0.68, 2.13], [0.74, 2.13], [0.05, 2.72], [0.0, 2.72]]); g.fillStyle = ink(shade(C.straw, -0.22), 'print'); for (const k of [0.25, 0.5, 0.75]) { const y = 2.13 + k * 0.56, w = (1 - k) * 0.69; D.rect(g, 0.03 - w, y, w * 2, 0.03); } },
   khan: (g, ink) => { g.fillStyle = ink('#f0ede2'); D.ell(g, -0.1, 2.02, 0.2, 0.26); g.fillStyle = ink('#3a2a3a'); D.ell(g, 0, 2.2, 0.34, 0.14); D.ell(g, -0.22, 2.13, 0.16, 0.16); },        // a headscarf
   bun: (g, ink) => { g.fillStyle = ink(C.ink); D.ell(g, -0.06, 2.2, 0.29, 0.16); D.ell(g, -0.24, 2.08, 0.13, 0.22); D.ell(g, -0.34, 2.14, 0.11, 0.11); },
@@ -77,6 +85,7 @@ export const tools = {
   flute: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#c9a24e'); fillLimb(g, 0.1, 1.72, 0.5, 1.8, 0.95, 1.9, 0.09, 0.09); }, { w: 2.1, h: 2.05, pin: [0, 1.62], z: 0.06 }),
   broom: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#a87d45'); fillLimb(g, 0.05, 1.5, 0.3, 0.9, 0.5, 0.45, 0.09, 0.08); g.fillStyle = ink('#c9a24e'); D.poly(g, [[0.42, 0.5], [0.6, 0.46], [0.95, 0.04], [0.4, 0.0]]); }, { w: 2.1, h: 1.6, pin: [0.1, 1.2], z: 0.03, on: 'armF' }),
   rod: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#9c7c40'); fillLimb(g, 0.45, 1.2, 1.7, 2.15, 3.2, 2.55, 0.07, 0.035); g.fillStyle = ink('#f4efe0'); D.rect(g, 3.16, 0.12, 0.06, 2.42); g.fillStyle = ink(C.red); D.ell(g, 3.19, 0.14, 0.07, 0.1); }, { w: 7, h: 2.8, pin: [0, 1.62], z: 0.11 }),   // a fishing rod, held out over the water
+  bao: (P) => P.part('bao', (g, ink) => { g.fillStyle = ink('#7d6c4c'); D.ell(g, -0.72, 1.2, 0.55, 0.62); D.poly(g, [[-0.9, 1.7], [-0.55, 1.7], [-0.62, 2.0], [-0.84, 2.0]]); g.fillStyle = ink('#5c4c32', 'print'); D.rect(g, -0.92, 1.68, 0.4, 0.07); D.rect(g, -1.0, 1.0, 0.28, 0.24, 0.04); g.fillStyle = ink('#a89470', 'print'); D.rect(g, -0.6, 1.3, 0.22, 0.2, 0.03); }, { w: 2.8, h: 2.2, pin: [0, 0.9], z: -0.12, on: 'body' }),   // the big sack on his back
   dig: (P) => { tools.hoe(P); P.part('gui', (g, ink) => { g.fillStyle = ink('#b98445'); D.poly(g, [[-0.78, 1.72], [-0.3, 1.72], [-0.36, 0.95], [-0.68, 0.95]]); g.fillStyle = ink('#e3bd7c', 'print'); for (const y of [1.1, 1.3, 1.5]) D.rect(g, -0.74, y, 0.42, 0.035); g.fillStyle = ink('#6e4a2e'); D.poly(g, [[-0.66, 1.72], [-0.56, 1.98], [-0.46, 1.72]]); }, { w: 1.7, h: 2.1, pin: [0, 0.9], z: -0.1, on: 'body' }); },   // a hoe, and a basket of shoots on the back
   fan: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink(C.straw); D.ell(g, 0.22, 0.86, 0.3, 0.26); g.fillStyle = ink(C.red, 'print'); D.ell(g, 0.22, 0.86, 0.12, 0.1); }, { w: 1.1, h: 1.3, pin: [0.12, 1.0], z: 0.03, on: 'armF' }),
 };
@@ -169,4 +178,12 @@ export function bike(H) {
   P.part('wB', wheel, { w: 1.4, h: 1.4, pin: [0, 0.6], z: -0.04, key: 'bike' }); P.j.wB.position.x = -0.95; P.part('wF', wheel, { w: 1.4, h: 1.4, pin: [0, 0.6], z: -0.04, key: 'bike' }); P.j.wF.position.x = 0.95;
   P.part('body', (g, ink) => { g.fillStyle = ink('#37597a'); for (const [a, b, c, d] of [[-0.95, 0.6, -0.2, 0.5], [-0.95, 0.6, -0.35, 1.3], [-0.35, 1.35, -0.18, 0.5], [-0.18, 0.5, 0.68, 1.3], [-0.35, 1.25, 0.7, 1.32], [0.95, 0.6, 0.64, 1.7]]) fillLimb(g, a, b, (a + c) / 2, (b + d) / 2, c, d, 0.13, 0.13); g.fillStyle = ink(C.ink); D.ell(g, -0.38, 1.42, 0.26, 0.09); fillLimb(g, 0.64, 1.68, 0.5, 1.8, 0.36, 1.74, 0.1, 0.1); g.fillStyle = ink('#c79a56'); D.rect(g, -1.15, 1.2, 0.6, 0.12); D.poly(g, [[-1.3, 1.7], [-0.6, 1.7], [-0.7, 1.28], [-1.2, 1.28]]); fillLimb(g, -0.95, 0.6, -0.9, 1, -0.85, 1.25, 0.08, 0.08); g.fillStyle = ink('#7fae4c'); D.ell(g, -0.95, 1.72, 0.32, 0.14); }, { w: 2.8, h: 2, pin: [0, 0] });
   P.kind = 'bike'; P.h = 3; return P;
+}
+
+/** Two red eyes that glow in the dark, pinned to a puppet's head. */
+let eyeM = null;
+export function redEyes(P) {
+  if (!eyeM) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.3, '#ff5030'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    eyeM = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: '#ff3a1a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); }
+  for (const x of [0.12, 0.25]) { const s = new THREE.Sprite(eyeM); s.scale.setScalar(0.3); s.position.set(x, 0.3, 0.1); P.j.head.add(s); }
 }

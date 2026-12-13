@@ -141,6 +141,10 @@ export function buildActors(H, V, env, fx) {
   const target = (a, x, z, mode) => { a.tx = x; a.tz = z; a.mode = mode; a.stuck = 0; a.homeT = 0; };
   const rest = (a, t) => { a.mode = 'idle'; a.t = t; };
   const fold = (a, up) => { if (a.hidden === !up) return; a.hidden = !up; a.h.manual = !up; H.fold(a.h, up, 0); };
+  // ---- for the night game (quest.js): Chú Cuội, and ông Ba Bị with his red eyes and his sack; both folded away till it starts -------
+  { const cuoi = label(add(child('cuoi', { shirt: '#3f6d5c', pants: '#2f2826', hat: 'trai' }), -55.5, -17.4, { story: true, says: ['Suỵt... đừng để ông Ba Bị nghe thấy!'] }), 'Chú Cuội');
+    const babi = label(add(man('babi', { shirt: '#3b3530', pants: '#1e1c1a', hat: 'babi', tool: K.tools.bao, scale: 1.4 }), 8, -12, { story: true, says: ['Đứa nào chưa đi ngủ đấy? Hà hà...'] }), 'Ông Ba Bị');
+    K.redEyes(babi.P); for (const a of [cuoi, babi]) { a.hidden = a.h.manual = a.inside = true; } }   // lying flat from the start: the opening unfolds nothing manual
   function move(a, dt, sp) {
     const p = a.pos, dx = a.tx - p.x, dz = a.tz - p.z, d = Math.hypot(dx, dz);
     if (d < 0.12) return true;
@@ -232,7 +236,7 @@ export function buildActors(H, V, env, fx) {
         const b = a.river; b.x += b.v * dt * (wet > 0.3 ? 1.5 : 1); if (b.x > 112) b.x = -56; a.pos.x = b.x; a.pos.z = riverZ(b.x) + b.z + Math.sin(a.life * 0.5) * 0.25; a.head = [1, 0];
       } else if (a.swim) {
         const b = a.swim, w = 0.22 * (wet > 0.3 ? 2 : 1); b.p += w * dt * (a.scare > 0 ? 6 : 1); if (a.scare > 0) a.scare -= dt; const x = POND.x + Math.cos(b.p) * POND.rx * b.k * 0.9, z = POND.z + Math.sin(b.p) * POND.rz * b.k; a.head = [x - a.pos.x || 0.01, z - a.pos.z]; a.pos.x = x; a.pos.z = z; if (Math.random() < dt * 0.08) a.dive = 1.2;
-      } else if (a.hidden && !a.frog) {
+      } else if (a.hidden && !a.frog && !a.story) {
         const plan = a.sched?.(env.hour), leave = a.bed && (night || plan === 'home') && wet < a.shelterAt * 0.6 && Math.hypot(a.pos.x - a.bed[0], a.pos.z - a.bed[1]) > 2;   // school's out: out of the classroom and away home by the gate
         if (stay || leave || (wet < a.shelterAt * 0.6 && !(a.nightHome && night) && (plan ?? 'out') === 'out')) { a.t -= dt; if (a.t <= 0) { fold(a, true); a.mode = 'idle'; a.t = 0.8; a.asleep = false; } } else a.t = Math.random() * 3;
       } else if (!a.hidden) {

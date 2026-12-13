@@ -186,7 +186,7 @@ export const canePile = () => drawnPiece((g, ink) => {
   for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++) { const y = 0.3 + row * 0.24, x0 = -2.4 + row * 0.12 + i * 0.05; g.fillStyle = ink(row % 2 ? '#b9a85a' : '#c9b86a'); D.rect(g, x0, y + i * 0.02, 4.8 - row * 0.24, 0.2, 0.08); }
   g.fillStyle = ink('#5d5a22', 'print'); for (let x = -2; x < 2.2; x += 0.7) D.rect(g, x, 0.3, 0.04, 0.95);
   g.fillStyle = ink('#efe3b0', 'print'); for (let row = 0; row < 4; row++) D.ell(g, 2.38 - row * 0.12, 0.4 + row * 0.24, 0.08, 0.09);
-}, { w: 5, h: 1.6, name: 'canePile' });
+}, { w: 5.4, h: 1.6, name: 'canePile' });
 
 // ---- low plants ------------------------------------------------------------------------------------------------------
 export function rice({ w = 1.9, h = 1.35, color = C.riceA, ripe = false, seed = 1 } = {}) {

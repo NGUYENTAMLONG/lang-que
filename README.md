@@ -24,6 +24,8 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 
 Bấm **Nhập vai: Đêm hội làng**. Bạn là Bờm, giúp cụ đồ chuẩn bị hội làng: sang chợ xin xôi, dắt gà con lạc về, gióng trống gọi cả làng. Chơi khoảng 3 đến 5 phút.
 
+Bấm **Trò chơi: Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội lạc trong rừng tre. Ông Ba Bị mắt đỏ rực, nanh nhọn, vác bị to đang đi tuần quanh làng bắt trẻ con. Lẻn sang chùa làng (hoặc chùa lớn sau đê) mà trốn đến sáng: nấp sau nhà, sau cây để ông ta không thấy; bị thấy thì màn hình viền đỏ, chạy thật nhanh. Bị bắt là thua.
+
 | Thao tác | Kết quả |
 |---|---|
 | Bấm xuống đất, vào người, nhà, cây | Bờm tự tìm đường đi tới (qua sông thì đi cầu) |
