@@ -35,6 +35,8 @@ export function buildSky(H, V, env) {
   const smoke = life.puffs({ at: V.smokes, perEmitter: 5, life: 5.5, rise: 0.42, size: [0.22, 0.6], day: 0, night: 0 });
   const mist = life.mist({ count: 9, size: [6, 9], y: 0.6, alpha: 0.16, day: 0, night: 0.5 });
   const burst = life.bursts({ capacity: 160, cut: 'leaf', size: [0.12, 0.2], gravity: 0.9, colors: [C.leafLight, C.leaf, C.gold] });
+  const bloom = life.bursts({ capacity: 60, cut: 'petal', size: [0.22, 0.3], gravity: 2.2, drag: 1.4, colors: ['#c8281a', '#e2402a', '#f2643a', '#9e2016'] });   // kapok flowers, falling whole
+  const heart = life.bursts({ capacity: 40, cut: () => { const p = []; for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2; p.push([0.032 * 16 * Math.sin(t) ** 3, 0.032 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); } return p; }, size: [0.2, 0.32], gravity: -0.6, drag: 1.2, colors: ['#e8467a', '#f27aa0', '#d81d4a'] });
   const drops = life.bursts({ capacity: 60, cut: 'disc', size: [0.06, 0.1], gravity: 3, colors: ['#e9f4f0', '#bfe0d8'] });
   life.reset(H.target);
 
@@ -87,5 +89,5 @@ export function buildSky(H, V, env) {
     { const g = V.rainbow.group; g.rotation.y = H.cam.yaw; const k = 24 * H.cam.dist / 70; g.position.x = tx - Math.sin(H.cam.yaw) * k; g.position.z = tz - Math.cos(H.cam.yaw) * k; }   // always across from the viewer, as rainbows are
     if (bowT > 0) { bowT -= dt; if (bowT <= 0 || env.rain > 0.3 || day < 0.4 || env.folded) { bowT = -1; fadeBow(false); } } if (bowT < 0 && V.rainbow.p < 0.04 && V.rainbow.group.visible && V.rainbow.spring.atRest) V.rainbow.group.visible = false;
   }
-  return { step, ripple, life, leaves: (x, y, z, o) => burst.spawn([x, y, z], { count: 26, speed: [0.7, 1.5], life: [1.4, 2.6], ...o }), spray: (x, z) => drops.spawn([x, 0.3, z], { count: 12, speed: [0.5, 1], life: [0.5, 0.9] }) };
+  return { step, ripple, life, leaves: (x, y, z, o) => burst.spawn([x, y, z], { count: 26, speed: [0.7, 1.5], life: [1.4, 2.6], ...o }), bloom: (x, y, z, o) => bloom.spawn([x, y, z], { count: 2, speed: [0.1, 0.4], life: [5, 7], ...o }), hearts: (x, y, z) => heart.spawn([x, y, z], { count: 9, speed: [0.4, 1], life: [2, 3] }), spray: (x, z) => drops.spawn([x, 0.3, z], { count: 12, speed: [0.5, 1], life: [0.5, 0.9] }) };
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createHarness } from './harness.js';
 import { C } from './art.js';
-import { buildVillage, deckY, moundY, MOUND, POND, RIVER, RIVER_HALF } from './village.js';
+import { buildVillage, deckY, moundY, MOUND, HILL, POND, RIVER, RIVER_HALF } from './village.js';
 import { buildActors } from './actors.js';
 import { buildSky } from './sky.js';
 import { buildCamera, cameraState, HOME } from './camera.js';
@@ -24,12 +24,14 @@ async function main() {
   });
   H.cam = cameraState();
   const V = buildVillage(H);
-  let sky, quest, rooms, birds, rescale = 0; const fx = { ripple: (...a) => sky.ripple(...a),
+  let sky, quest, rooms, birds, rescale = 0; const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s * 0.8 + 0.3, a.pos.z];
+  const fx = { ripple: (...a) => sky.ripple(...a), hearts: (a) => sky.hearts(...above(a)), say: (t, a) => { if (!a.hidden) say(t, () => above(a)); },
     drum: () => { const d = V.schoolDrum.spring; d.v += 2; d.atRest = false; d.locked = true; if (Math.hypot(cam.want.x + 38, cam.want.z + 20) < 50 && !rooms?.on) say('Tùng! Tùng! Tùng!', () => V.houses.trongtruong.mid); } };   // the school drum strikes itself (actors.js)
   const cast = buildActors(H, V, env, fx);
   H.renderer.shadowMap.autoUpdate = false; let frame = 0;
   H.onStep((t, dt) => { if (rescale) { H.setRenderScale(rescale); rescale = 0; }   // here, before the frame is drawn: resizing clears the canvas
-    if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!sky) return; sky.step(t, dt); quest?.step(dt); rooms?.step(t, dt); cast.step(t, dt); birds?.step(dt); ui(dt); });
+    if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!sky) return; sky.step(t, dt); quest?.step(dt); rooms?.step(t, dt); cast.step(t, dt); birds?.step(dt); petals(dt); ui(dt); });
+  let fall = 1; const petals = (dt) => { if ((fall -= dt) > 0) return; fall = (1.2 + Math.random() * 3) / (1 + env.wind + env.rain); if (env.indoors || env.folded) return; const [x, z] = V.gao; sky.bloom(x + (Math.random() - 0.5) * 11, moundY(x, z) + 8 + Math.random() * 8, z + (Math.random() - 0.5) * 3, { count: 1 }); };   // now and then the old kapok drops a flower
   H.start();
   sky = buildSky(H, V, env); birds = buildBirds(H, env, (...a) => say(...a));
   const { actors } = cast;
@@ -74,18 +76,18 @@ async function main() {
   // ---- touching the picture: the nearest thing under the pointer answers ------------------------------------------------------------
   const canvas = H.renderer.domElement, _v = new THREE.Vector3(), bubbles = new Set();
   const project = ([x, y, z]) => { _v.set(x, y, z).project(H.camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight }; };
-  const houses = [['dinh', 'Đình làng', 5], ['A', 'Nhà ngói ba gian', 3.4], ['B', 'Nhà tranh', 3.2], ['C', 'Nhà tranh', 3.2], ['D', 'Nhà ngói bên sông', 3.4], ['E', 'Nhà tranh', 3.2], ['F', 'Nhà tranh', 3.2], ['chua', 'Chùa làng', 4], ['gate', 'Cổng làng', 3.4], ['mieu', 'Miếu nhỏ', 2], ['trong', 'Trống hội', 1.3], ['S0', 'Hàng hoa quả', 2.4], ['S1', 'Hàng rau', 2.4], ['S2', 'Hàng bánh', 2.4], ['chualon', 'Chùa lớn', 7], ['L0', 'Lớp vỡ lòng', 3.2], ['L1', 'Lớp học chữ', 3.2], ['L2', 'Lớp học tính', 3.2], ['trongtruong', 'Trống trường', 1.3], ['leu', 'Lều coi măng', 2.4]];
+  const houses = [['dinh', 'Đình làng', 5], ['A', 'Nhà ngói ba gian', 3.4], ['B', 'Nhà tranh', 3.2], ['C', 'Nhà tranh', 3.2], ['D', 'Nhà ngói bên sông', 3.4], ['E', 'Nhà tranh', 3.2], ['F', 'Nhà tranh', 3.2], ['chua', 'Chùa làng', 4], ['gate', 'Cổng làng', 3.4], ['mieu', 'Miếu nhỏ', 2], ['trong', 'Trống hội', 1.3], ['S0', 'Hàng hoa quả', 2.4], ['S1', 'Hàng rau', 2.4], ['S2', 'Hàng bánh', 2.4], ['chualon', 'Chùa lớn', 7], ['L0', 'Lớp vỡ lòng', 3.2], ['L1', 'Lớp học chữ', 3.2], ['L2', 'Lớp học tính', 3.2], ['trongtruong', 'Trống trường', 1.3], ['leu', 'Lều coi măng', 2.4], ['doi', 'Nhà trên đồi', 3]];
   function hit(mx, my) {
     let best = null, bd = 1; const u0 = innerHeight / (2 * Math.tan(H.camera.fov * Math.PI / 360)), dir = H.camera.getWorldDirection(new THREE.Vector3());
     const near = (x, y, z, rad, o) => { const far = _v.set(x, y, z).sub(H.camera.position).dot(dir); if (far < 0.5) return; const p = project([x, y, z]), d = Math.hypot(p.x - mx, p.y - my) / Math.max(22, rad * u0 / far); if (d < bd) { bd = d; best = o; } };
     for (const a of actors) if (a.h.group.visible && a.h.p > 0.5 && !(quest?.on && a.hero)) near(a.pos.x, a.pos.y + a.P.h * a.s * 0.5 + a.hop, a.pos.z, Math.max(0.8, a.P.h * a.s * 0.5), { name: a.name, actor: a });
     if (best) return best;
     if (rooms.on) { for (const t of rooms.things) near(...t.at, t.rad, { name: t.name, thing: t, at: t.at }); const g = !best && H.groundAt(mx / innerWidth * 2 - 1, 1 - my / innerHeight * 2); return g ? { ground: [g.x, g.z] } : best; }
-    for (const t of V.trees) { const top = t.h.group.position.y + { banyan: 8, areca: 7.5, bamboo: 5, grove: 7, banana: 3, tree: 4.4, kapok: 7.5 }[t.kind] * (t.h.pivot.children[0].scale.x || 1); near(t.h.x, top, t.h.z, { banyan: 4.6, areca: 1.8, bamboo: 3, grove: 2.6, banana: 2, tree: 2.5, kapok: 4 }[t.kind], { name: t.name, tree: t, at: [t.h.x, top, t.h.z] }); }
+    for (const t of V.trees) { const top = t.h.group.position.y + { banyan: 8, areca: 7.5, bamboo: 5, grove: 7, gao: 13, banana: 3, tree: 4.4, kapok: 7.5 }[t.kind] * (t.h.pivot.children[0].scale.x || 1); near(t.h.x, top, t.h.z, { banyan: 4.6, areca: 1.8, bamboo: 3, grove: 2.6, gao: 5, banana: 2, tree: 2.5, kapok: 4 }[t.kind], { name: t.name, tree: t, at: [t.h.x, top, t.h.z] }); }
     for (const [k, name, rad] of houses) { const [x, y, z] = V.houses[k].mid; near(x, y * 0.85, z, rad, { name, house: k, at: [x, y * 1.5, z], tip: rooms.has(k) ? `${name} · bấm để vào` : name }); }
     if (best) return best;
     let g = H.groundAt(mx / innerWidth * 2 - 1, 1 - my / innerHeight * 2); if (!g) return null;
-    { const c = H.camera.position, q = _v; for (let y = Math.min(MOUND.h, c.y); y > 0; y -= 0.1) { q.lerpVectors(c, g, (c.y - y) / c.y); if (moundY(q.x, q.z) >= y) { g = q.clone(); break; } } }   // the dike stands in the way of the page
+    { const c = H.camera.position, q = _v; for (let y = Math.min(Math.max(MOUND.h, HILL.h), c.y); y > 0; y -= 0.1) { q.lerpVectors(c, g, (c.y - y) / c.y); if (moundY(q.x, q.z) >= y) { g = q.clone(); break; } } }   // the dike stands in the way of the page
     if (deckY(g.x, g.z)) return { name: 'Cầu tre', bridge: [g.x, g.z] };
     if (RIVER.dist(g.x, g.z) < RIVER_HALF || ((g.x - POND.x) / POND.rx) ** 2 + ((g.z - POND.z) / POND.rz) ** 2 < 0.9) return { name: RIVER.dist(g.x, g.z) < RIVER_HALF ? 'Sông' : 'Ao sen', water: [g.x, g.z] };
     return Math.hypot(g.x + 10, g.z + 4.6) < 1.8 ? { name: 'Giếng làng', well: true, at: [-10, 2.6, -4.6] } : { ground: [g.x, g.z] };
@@ -97,6 +99,7 @@ async function main() {
     if (o.house && rooms.has(o.house)) rooms.offer(o.house);
     if (o.thing) say(o.thing.says, () => o.at);
     else if (o.actor) { const a = o.actor; say(cast.poke(a), () => [a.pos.x, a.pos.y + a.P.h * a.s + a.hop + 0.3, a.pos.z]); }
+    else if (o.tree?.kind === 'gao') { const [x, y, z] = o.at; for (let i = 0; i < 8; i++) sky.bloom(x + (Math.random() - 0.5) * 12, y - 2 - Math.random() * 5, z + (Math.random() - 0.5) * 4, { count: 3 }); const s = o.tree.h.spring; s.v += 1.4; s.atRest = false; s.locked = true; cast.scareBirds(); say(['Hoa gạo rơi đỏ cả một góc đồi...', 'Tháng ba hoa gạo nở đỏ trời!'][Math.floor(Math.random() * 2)], () => o.at); }
     else if (o.tree?.kind === 'grove') { const [x, y, z] = o.at; for (const k of [0, 1, 2]) sky.leaves(x + (Math.random() - 0.5) * 3, y + 2 + k * 1.5, z + (Math.random() - 0.5) * 2, { count: 22, life: [3, 4.6], colors: ['#a5bd5a', '#86a246', '#c7b45a', '#d8c68a'] }); const s = o.tree.h.spring; s.v += 3.2; s.atRest = false; s.locked = true; birds.scare(); cast.scareBirds(); say(['Rì rào... rì rào...', 'Kẽo kẹt...', 'Lá tre rụng lả tả!'][Math.floor(Math.random() * 3)], () => o.at); }
     else if (o.tree) { sky.leaves(...o.at); o.tree.h.spring.v += 2.2; o.tree.h.spring.atRest = false; o.tree.h.spring.locked = true; cast.scareBirds(); say('Xào xạc...', () => o.at); }
     else if (o.house === 'dinh') { say('Tùng! Tùng! Tùng!', () => o.at); sky.leaves(-4, 8, -15, { count: 40, colors: [C.red, C.gold, C.pink, C.indigo] }); for (const a of actors) if (a.kind === 'person' && !a.hidden) { a.jump = 1; a.wave = 2; } }

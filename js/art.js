@@ -173,6 +173,49 @@ export function bambooClump({ h = 13, n = 9, seed = 1, cut = 56 } = {}) {
   }];
 }
 const lerp2 = (a, b, t) => a + (b - a) * t;
+/** An old kapok (cây gạo) in flower: a tall grey trunk on buttress roots, branches in level tiers as the kapok grows them,
+ *  bare of leaves in its season and crowded with fat red five-petalled flowers. */
+export function kapokOld({ h = 19, seed = 7 } = {}) {
+  const r0 = rng(seed), top = h * 0.9, W = h * 1.2, lean = 0.35;
+  const tx = (y) => lean * (y / top) ** 2;                                         // the trunk's centre line, a slight lean
+  const tw = (y) => lerp2(1.5, 0.3, (y / top) ** 0.8);                              // and its width
+  const tiers = [0.3, 0.41, 0.52, 0.62, 0.71, 0.79, 0.87, 0.94].map((k, i) => k * top);
+  const limbs = [];                                                                  // [x0, y0, cx, cy, x1, y1, w0]
+  tiers.forEach((y, i) => { for (const s of [-1, 1]) { if (i < 2 && r0() < 0.25) continue; const L = W * 0.5 * (1.08 - (y / top) * 0.7) * (0.82 + r0() * 0.28), x0 = tx(y);
+    limbs.push([x0, y, x0 + s * L * 0.5, y + 0.1 + r0() * 0.4, x0 + s * L, y + L * (0.1 + r0() * 0.14), tw(y) * 0.5]); } });
+  const twigs = [], blooms = [];                                                     // twigs: [x0, y0, x1, y1]; blooms: [x, y, R, layer]
+  for (const [x0, y0, cx, cy, x1, y1] of limbs) for (let t = 0.3; t <= 1.001; t += 0.12) {
+    const [x, y] = limbPoint(x0, y0, cx, cy, x1, y1, t), a = Math.PI / 2 + (r0() - 0.5) * 1.5, l = 0.6 + r0() * 0.9, ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l;
+    twigs.push([x, y, ex, ey]);
+    for (let k = 0, m = 2 + Math.floor(r0() * 3); k < m; k++) blooms.push([lerp2(x, ex, 0.4 + r0() * 0.7) + (r0() - 0.5) * 0.3, lerp2(y, ey, 0.4 + r0() * 0.7) + (r0() - 0.5) * 0.25, 0.2 + r0() * 0.12, Math.floor(r0() * 3)]);
+  }
+  for (let y = top * 0.9; y < top + 0.6; y += 0.35) blooms.push([tx(y) + (r0() - 0.5) * 1.2, y + r0() * 0.4, 0.22 + r0() * 0.1, Math.floor(r0() * 3)]);   // a knot of flowers at the leader
+  const trunk = (g) => {
+    g.beginPath(); for (let y = 0; y <= top; y += 0.25) g.lineTo(tx(y) - tw(y) / 2, y); for (let y = top; y >= 0; y -= 0.25) g.lineTo(tx(y) + tw(y) / 2, y); g.closePath(); g.fill();
+    for (const [s, w, hgt] of [[-1, 2.6, 2.8], [1, 2.4, 3.2], [-1, 1.5, 1.6], [1, 1.7, 1.9]]) D.poly(g, [[s * 0.35, hgt], [s * (0.7 + w * 0.25), hgt * 0.35], [s * (0.75 + w), 0.02], [s * 0.3, -0.05]]);   // buttress roots
+  };
+  const branches = (g) => { for (const [x0, y0, cx, cy, x1, y1, w0] of limbs) fillLimb(g, x0, y0, cx, cy, x1, y1, w0, 0.09); for (const [x0, y0, x1, y1] of twigs) fillLimb(g, x0, y0, (x0 + x1) / 2, (y0 + y1) / 2, x1, y1, 0.08, 0.04); };
+  const flowers = (g, L, grow = 1) => { for (const [x, y, R, k] of blooms) if (L === undefined || k === L) for (let p = 0; p < 5; p++) { const a = p / 5 * TAU + x; D.ell(g, x + Math.cos(a) * R * 0.5, y + Math.sin(a) * R * 0.5, R * 0.55 * grow, R * 0.34 * grow, a); } };
+  const pts = fromDrawing((g) => { trunk(g); branches(g); flowers(g, undefined, 1.1); }, { w: W * 1.15, h: h * 1.08, res: 14, simplify: 1, name: 'kapokOld' + seed });
+  return [pts, (P) => {
+    P.gradient('#8a7a66', '#5d5044', 0.5); P.felt(0.9);
+    P.layer(branches, '#6d5e50', { lip: 0.7 });
+    P.layer(trunk, '#7d6d5c', { lip: 1 });
+    P.draw((g) => {
+      const q = rng(seed * 13);
+      for (let i = 0; i < 26; i++) { const off = (q() - 0.5) * 0.9; g.strokeStyle = rgba(q() < 0.5 ? '#3e342b' : '#4c4036', 0.55); g.lineWidth = 0.05 + q() * 0.05; g.beginPath(); for (let y = q() * 2; y < top * (0.45 + q() * 0.5); y += 0.3) g.lineTo(tx(y) + off * tw(y) + Math.sin(y * 3 + i) * 0.05, y); g.stroke(); }   // the furrowed bark
+      g.strokeStyle = rgba('#c9bca8', 0.4); g.lineWidth = 0.14; g.beginPath(); for (let y = 0.5; y < top * 0.8; y += 0.3) g.lineTo(tx(y) - tw(y) * 0.32, y); g.stroke();   // light down the sunny side
+      g.fillStyle = rgba('#3a3028', 0.85); for (let i = 0; i < 40; i++) { const y = 2 + q() * (top - 3), s = q() < 0.5 ? -1 : 1, x = tx(y) + s * tw(y) * 0.5; D.poly(g, [[x, y - 0.08], [x + s * 0.16, y], [x, y + 0.08]]); }   // the kapok's thorns
+      g.fillStyle = rgba('#6f8a4a', 0.5); for (let i = 0; i < 14; i++) D.ell(g, (q() - 0.5) * 1.6, q() * 1.6, 0.25 + q() * 0.25, 0.12 + q() * 0.1);   // moss at the foot
+      g.fillStyle = rgba('#5a3a2a', 0.6); for (const [x, y] of twigs) D.ell(g, x, y, 0.07, 0.07);
+    });
+    P.layer((g) => flowers(g, undefined, 1.12), '#8e1c14', { lip: 0.5 });
+    P.layer((g) => flowers(g, 0), '#c8281a', { lip: 0.5, depth: 0.7 });
+    P.layer((g) => flowers(g, 1), '#e2402a', { lip: 0.5, depth: 0.7 });
+    P.layer((g) => flowers(g, 2), '#f2643a', { lip: 0.5, depth: 0.6 });
+    P.draw((g) => { for (const [x, y, R] of blooms) { g.fillStyle = '#f6c64e'; D.ell(g, x, y, R * 0.22, R * 0.22); g.fillStyle = rgba('#fff0c0', 0.7); D.ell(g, x - R * 0.2, y + R * 0.25, R * 0.12, R * 0.08); } });   // stamens and a glint
+  }];
+}
 /** A bamboo shoot pushing up through the litter, wrapped in brown sheaths. */
 export const shoot = () => drawnPiece((g, ink) => {
   g.fillStyle = ink('#6e4a2e'); D.poly(g, [[-0.32, 0], [0.32, 0], [0.12, 0.7], [0.02, 1.15], [-0.08, 0.7]]);

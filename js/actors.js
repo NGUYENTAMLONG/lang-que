@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as K from './cast.js';
 import { C, boatHull, boatRoof, kite, fish, castNet } from './art.js';
-import { BRIDGE, GROVE, POND, RIVER_HALF, SCHOOL, landY, riverZ, schoolAt } from './village.js';
+import { BRIDGE, GROVE, HILL, POND, RIVER_HALF, SCHOOL, landY, riverZ, schoolAt } from './village.js';
 import { ART } from './furniture.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 
@@ -110,6 +110,16 @@ export function buildActors(H, V, env, fx) {
       .forEach(([n, looks, name, says, kid], i) => { const s0 = V.shoots[(i * 11) % V.shoots.length]; label(add((kid ? child : man)(n, { ...looks, tool: K.tools.dig }), s0.x + 1, s0.z, { area: [x0 + 2, x1 - 2, z0 + 2, z1 - 2], dig: true, home: D.leu, bed: exit, sched: day, inside: true, speed: kid ? 1.8 : 1.2, act: 'dig', says }), name); });
     for (const s of V.shoots) s.h.fixed = true; }   // the game folds the shoots itself: picked, and grown again
 
+  // ---- on the hill: two sweethearts sit under the old kapok and watch the sky (the stars, after dark); late at night or in the rain they go in ----
+  { const [kx, kz] = HILL.tree, late = (h) => (h >= 22.5 || h < 5 ? 'home' : 'out'), love = { home: D.doi, inside: true, nightHome: false, sched: late, speed: 1.1, act: 'gaze', love: true };
+    const anh = label(add(man('anh', { shirt: '#f4efe0', pants: '#37597a', hat: 'trai' }), kx + 1.6, kz + 2.2, { ...love, area: [kx + 1.6, kx + 1.6, kz + 2.2, kz + 2.2], look: 1,
+      says: [['Em có biết vì sao hoa gạo đỏ thế không? Vì nó ghen với đôi má em đấy.', 'Anh chỉ khéo nói...'], ['Từ ngày gặp em, trời làng mình xanh hơn hẳn.', 'Thế thì ngày nào anh cũng phải ngồi đây ngắm trời với em nhé.'], ['Mùa hoa gạo sau, anh mang trầu cau sang nhà em, em chịu không?', 'Em... em chịu!']],
+      night: [['Trên trời bao nhiêu sao, anh thương em bấy nhiêu.', 'Thế thì đếm cả đời cũng không hết đâu anh ạ.'], ['Ngôi sao sáng nhất kia, anh đặt tên là em đấy.', 'Còn ngôi sao bên cạnh là anh, để em không lẻ loi.']] }), 'Chàng trai');
+    const em = label(add(man('em', { shirt: '#e98aa1', pants: '#2f2826', skirt: true, hat: 'bun', scale: 1.08 }), kx + 2.9, kz + 2.3, { ...love, area: [kx + 2.9, kx + 2.9, kz + 2.3, kz + 2.3], look: -1,
+      says: [['Hoa gạo rụng trúng tóc em rồi này, anh gỡ giúp em với.', 'Để anh cài lên tóc em luôn, đẹp lắm.'], ['Anh có thương em thật lòng không?', 'Thương em như đồi này thương cây gạo, trăm năm vẫn đứng đây.'], ['Mai anh lại lên đồi với em nhé.', 'Ngày nào anh cũng lên, mưa cũng lên.']],
+      night: [['Sao đêm nay sáng quá anh nhỉ.', 'Không sáng bằng mắt em đâu.'], ['Có sao băng kìa! Anh ước gì đi.', 'Anh ước được ngồi bên em mãi thế này.']] }), 'Cô gái');
+    anh.partner = em; em.partner = anh; }
+
   // ---- the kite, high over the court, and its string --------------------------------------------------------------------------
   const [kp, kpaint] = kite(), km = makeCard(kp, { paint: kpaint, paper: H.paper, thickness: 0.05, pxPerUnit: 48, back: false, contact: null, folds: [] }), strN = 16;
   const kites = [be1, ...kids.slice(0, 3)].map((a, i) => {
@@ -176,6 +186,7 @@ export function buildActors(H, V, env, fx) {
         else if (a.act === 'fan') { aF = 1.0 + Math.sin(t * 5) * 0.35; }
         else if (a.act === 'fish') { a.bite -= dt; const jerk = a.bite < 0.7 ? Math.sin(a.bite / 0.7 * Math.PI) : 0; if (a.bite <= 0) { a.bite = 7 + Math.random() * 9; if (Math.random() < 0.6) { const [bx, bz] = netAt(a, 3.2 * a.s); leap(bx, bz + a.wet * 1.1); } } aF = 0.85 + jerk * 0.7 + Math.sin(t * 0.7) * 0.04; aB = 0.75 + jerk * 0.5; sit = true; }
         else if (a.act === 'dig') { const k = Math.max(0, Math.sin(t * 3.2)); tilt = -0.32 - 0.18 * k; aF = 0.5 + 1.5 * k; aB = 0.7 + 0.4 * k; }
+        else if (a.act === 'gaze') { a.head = [a.look, 0]; aF = 0.75 + Math.sin(t * 0.5) * 0.05; aB = -0.5; head = 0.22 + Math.sin(t * 0.4 + a.look) * 0.05; sit = true; }   // sitting close, leaning back on one hand, eyes on the sky
         else if (a.act === 'play') { aF = 1.6 + Math.sin(t * 7) * 0.5; aB = 1.6 - Math.sin(t * 7) * 0.5; y = Math.abs(Math.sin(t * 4.5)) * 0.35; }
       }
       if (a.wave > 0) { a.wave -= dt; aF = 2.5 + Math.sin(t * 11) * 0.4; }
@@ -243,7 +254,8 @@ export function buildActors(H, V, env, fx) {
         const plan = a.sched?.(env.hour), goHome = a.home && !stay && (wet > a.shelterAt || (a.nightHome && night) || (plan && plan !== 'out'));
         if (goHome && a.mode !== 'home' && a.mode !== 'in' && a.mode !== 'flee') { const k = a.inside ? 0.8 : 0.5, to = a.bed && (night || plan === 'home') ? a.bed : a.home; target(a, to[0] + (Math.random() - 0.5) * k, to[1], 'home'); }   // bed: where one goes at night (the school folk go home)
         if (a.mode === 'in') { a.asleep = night; if (!goHome) { a.asleep = false; rest(a, 0.5 + Math.random() * 2); } }
-        else if (a.mode === 'home') { if (!goHome) rest(a, 1); else if (move(a, dt, a.run || a.speed * 2.1) || (a.homeT += dt) > 14) { a.mode = 'in'; if (a.inside) { fold(a, false); a.t = Math.random() * 3; } else if (a.stuck > 2.5) { a.pos.x = a.tx; a.pos.z = a.tz; } } }
+        // home: indoors at the door, even if a bush held them up on the way
+        else if (a.mode === 'home') { if (!goHome) rest(a, 1); else if (move(a, dt, a.run || a.speed * 2.1) || (a.homeT += dt) > 14) { a.mode = 'in'; if (a.inside) { a.pos.x = a.tx; a.pos.z = a.tz; fold(a, false); a.t = Math.random() * 3; } else if (a.stuck > 2.5) { a.pos.x = a.tx; a.pos.z = a.tz; } } }
         else if (a.mode === 'flee') { if (move(a, dt, a.speed * 2.4)) rest(a, 1 + Math.random()); }
         else if (a.mode === 'walk') { const sp = a.speed * (a.kind === 'person' && env.wind > 0.7 ? 0.8 : 1); if (move(a, dt, sp)) rest(a, a.route ? 0.6 + Math.random() * 2.5 : a.act === 'peck' ? 0.8 + Math.random() * 2.5 : 2 + Math.random() * 5); }
         else if (a.egret && a.fly) { a.hop = damp(a.hop, 5, 1.2, dt); a.way ??= a.face; a.pos.x += a.way * 5 * dt; a.head = [a.way, 0]; if (Math.abs(a.pos.x - a.home0[0]) > 26) { a.way = -a.way; a.fly--; if (a.fly <= 1) a.fly = 0; } }
@@ -278,6 +290,7 @@ export function buildActors(H, V, env, fx) {
 
   /** Touch an actor: it speaks and reacts. Returns the words. */
   function poke(a) {
+    if (a.love) { const list = env.night > 0.5 && a.night ? a.night : a.says, [line, reply] = list[(a.si = ((a.si ?? -1) + 1)) % list.length]; fx.hearts?.(a); setTimeout(() => fx.say?.(reply, a.partner), 2200); return line; }   // a sweet word, and the answer
     const say = a.says[(a.si = ((a.si ?? -1) + 1)) % a.says.length];
     a.jump = a.kind === 'boat' || a.kind === 'buffalo' ? 0 : 1; a.wave = 1.6;
     if (a.boat?.fish) { a.boat.goal = a.boat.x; if (a.boat.cast > 6.4 || a.boat.cast < 0.01) a.boat.cast = 0.01; } else if (a.boat) a.boost = 3;

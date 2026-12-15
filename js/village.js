@@ -7,19 +7,20 @@ import * as A from './art.js';
 
 const { C } = A, { shade, mix, rgba, rng, draw2: D } = P2;
 
-export const RIVER_HALF = 3.4, RIVER = P2.pathLine([[-86, 2.6], [-60, 3.6], [-44, 4.2], [-28, 5.0], [-14, 4.0], [0, 4.9], [13, 4.1], [27, 5.2], [44, 4.3], [60, 4.8], [78, 4.0], [94, 4.9], [112, 4.2], [130, 4.6]].map(([x, z]) => [x, z + RIVER_HALF - 2]));   // widened toward the far bank
+export const RIVER_HALF = 3.4, RIVER = P2.pathLine([[-112, 2.0], [-98, 2.8], [-86, 2.6], [-60, 3.6], [-44, 4.2], [-28, 5.0], [-14, 4.0], [0, 4.9], [13, 4.1], [27, 5.2], [44, 4.3], [60, 4.8], [78, 4.0], [94, 4.9], [112, 4.2], [130, 4.6]].map(([x, z]) => [x, z + RIVER_HALF - 2]));   // widened toward the far bank
 export const POND = { x: 16.2, z: -2.0, rx: 5.2, rz: 2.35 };
 const GROVE_PATH = P2.pathLine([[-43.6, -11], [-50, -14.2], [-55.5, -17.4], [-60.5, -21], [-64, -22.4], [-68.6, -26.4], [-73, -31.6]]);
 export const PATHS = [
-  P2.pathLine([[-84, -1.4], [-70, -1], [-56, -0.6], [-40, 0.2], [-26, 0.9], [-14, 0.2], [-5, 0.9], [4, 0.6], [12, 1.2], [26, 0.9], [44, 0.4], [58, 0.8], [74, 0.2], [92, 0.6], [112, 0.2]]),       // along the bank
+  P2.pathLine([[-108, -2.2], [-96, -1.6], [-84, -1.4], [-70, -1], [-56, -0.6], [-40, 0.2], [-26, 0.9], [-14, 0.2], [-5, 0.9], [4, 0.6], [12, 1.2], [26, 0.9], [44, 0.4], [58, 0.8], [74, 0.2], [92, 0.6], [112, 0.2]]),       // along the bank
   P2.pathLine([[-5, 2.2], [-5.6, -2], [-4.6, -6], [-4, -11]]),                                                      // landing stage to the court
   P2.pathLine([[-4.8, -3], [1, -3.4], [6, -3.6], [9, -6]]), P2.pathLine([[-4.8, -3.4], [-10, -2.6], [-16, -1.6], [-21, -2.4]]),
   P2.pathLine([[9, -4.5], [13, -6.2], [18, -6.4], [22, -7.2]]), P2.pathLine([[4, -12], [12, -14.6], [17, -18], [18, -28], [21, -40], [22, -56]]), P2.pathLine([[-9, -13], [-13, -8], [-16, -5]]),
   P2.pathLine([[9, 0.8], [9, 8], [9, 13], [9.6, 22], [10.4, 30], [12, 46], [12.4, 54]]),                                       // over the bamboo bridge, through the gate
-  P2.pathLine([[-84, 12.6], [-70, 13.2], [-56, 13], [-38, 12.4], [-22, 13], [-6, 12.4], [9, 12.8], [24, 12.4], [38, 13], [58, 12.2], [76, 12.9], [94, 12.3], [112, 12.8]]),      // along the far bank
+  P2.pathLine([[-108, 12.2], [-96, 12.8], [-84, 12.6], [-70, 13.2], [-56, 13], [-38, 12.4], [-22, 13], [-6, 12.4], [9, 12.8], [24, 12.4], [38, 13], [58, 12.2], [76, 12.9], [94, 12.3], [112, 12.8]]),      // along the far bank
   P2.pathLine([[34, 0.9], [38, -1.4], [43, -1.6]]), P2.pathLine([[-38, 0.3], [-42, -5], [-43.6, -11]]),             // to the pagoda; to the shrine
   P2.pathLine([[59, 0.8], [62.5, -2.4], [63.6, -7.4], [66.4, -11], [72, -12.4], [78, -11.8], [88, -12.6], [99, -11.9]]),      // up on to the dike and along the top of it
   P2.pathLine([[-43.6, -11], [-40.4, -12.6], [-38, -15]]), P2.pathLine([[-29.6, -16], [-22, -15.6], [-14, -15.9], [-11.2, -16.2]]),   // to the school, from the shrine and from the communal house
+  P2.pathLine([[-80, -1.3], [-82.6, -5.6], [-85.4, -10.4], [-88.4, -15.2], [-89.6, -18.6]]),   // up the hill to the white house
   GROVE_PATH,   // into the bamboo grove, past the shoot-watcher's hut
   P2.pathLine([[84, -12.4], [84.4, -18], [84, -24]]), P2.pathLine([[63.6, -7.4], [62.4, -16], [64.5, -24.6], [73, -25.6]]),         // down to the great pagoda: over the dike, or round it
 ];
@@ -28,10 +29,14 @@ export const BRIDGE = { x: 9, z: 5.8, w: 1.5, len: 10.6, arch: 1.5 };
 export const deckY = (x, z) => { const u = (z - BRIDGE.z) / BRIDGE.len; return Math.abs(x - BRIDGE.x) < BRIDGE.w && Math.abs(u) < 0.5 ? BRIDGE.arch * Math.cos(u * Math.PI) + 0.08 : 0; };
 /** The old dike east of the village: an earth bank, flat and grassy on top, running along `line`. */
 export const MOUND = { line: P2.pathLine([[71, -12.6], [78, -11.8], [88, -12.6], [99, -11.9]]), flat: 4.4, foot: 10, h: 4.4 };
-export const moundY = (x, z) => { if (x < 60 || x > 110 || z < -23.5 || z > -1) return 0; const t = Math.min(1, Math.max(0, (MOUND.foot - MOUND.line.dist(x, z)) / (MOUND.foot - MOUND.flat))); return MOUND.h * t * t * (3 - 2 * t); };
+export const dikeY = (x, z) => { if (x < 60 || x > 110 || z < -23.5 || z > -1) return 0; const t = Math.min(1, Math.max(0, (MOUND.foot - MOUND.line.dist(x, z)) / (MOUND.foot - MOUND.flat))); return MOUND.h * t * t * (3 - 2 * t); };
 /** How high one stands at (x, z): on the bridge, on the dike, or on the page. */
+/** The hill west of the bamboo grove: a broad grassy dome, a lime-washed house and an old kapok on its crown. */
+export const HILL = { x: -89, z: -21, rx: 15, rz: 13.5, flat: 0.32, h: 5.6, house: [-91.6, -23.4], tree: [-85.2, -23.6] };
+export const hillY = (x, z) => { const d = Math.hypot((x - HILL.x) / HILL.rx, (z - HILL.z) / HILL.rz); if (d >= 1) return 0; const t = Math.min(1, (1 - d) / (1 - HILL.flat)); return HILL.h * t * t * (3 - 2 * t) * (1 + 0.04 * Math.sin(x * 0.7) * Math.sin(z * 0.6)); };
+export const moundY = (x, z) => dikeY(x, z) || hillY(x, z);
 export const landY = (x, z) => deckY(x, z) || moundY(x, z);
-export const WORLD = { x: 14, z: -3, rx: 96, rz: 50 };
+export const WORLD = { x: 3, z: -3, rx: 107, rz: 50 };
 /** Inside the hedge that closes the village on every side (m < 1: further in). */
 export const inWorld = (x, z, m = 1) => ((x - WORLD.x) / (WORLD.rx * m)) ** 4 + ((z - WORLD.z) / (WORLD.rz * m)) ** 4 < 1;
 export const riverZ = (x) => { let b = 0, bd = 1e9; for (const [px, pz] of RIVER.pts) { const d = Math.abs(px - x); if (d < bd) { bd = d; b = pz; } } return b; };
@@ -43,7 +48,7 @@ export const PLOTS = [
   [-50, -31, 25, 32, 'gold'], [-29.8, -14, 24.4, 31.6, 'green'], [-12.8, 5.6, 25.4, 32.2, 'water'], [15, 29, 25, 31.6, 'green'], [30.2, 50, 24.6, 32, 'gold'],
   [-44, -26, 33, 39.6, 'green'], [-24.6, -6, 32.8, 40, 'gold'], [15.6, 33, 32.8, 39.6, 'water'], [34.4, 46, 33.2, 39, 'green'],
   [55, 60.6, -21.6, -13.4, 'green'], [54.4, 68, -34, -26.4, 'gold'], [56, 70, -44.6, -35.6, 'green'], [99.5, 107, -38, -27, 'gold'], [30, 52, -49, -41, 'green'], [-4, 16, -49, -41, 'gold'],
-  [-74, -56, 20, 28, 'green'], [-70, -54, 29.5, 35.5, 'gold'], [56, 71, 17, 24, 'green'], [73, 88, 17, 24, 'gold'], [90, 103, 16.6, 23, 'water'], [54, 70, 26, 33.6, 'water'], [72, 92, 26, 33.6, 'green'], [48, 68, 35.4, 42, 'gold'], [70, 88, 35.4, 41, 'green'],
+  [-98, -78, 18.6, 26, 'gold'], [-74, -56, 20, 28, 'green'], [-70, -54, 29.5, 35.5, 'gold'], [56, 71, 17, 24, 'green'], [73, 88, 17, 24, 'gold'], [90, 103, 16.6, 23, 'water'], [54, 70, 26, 33.6, 'water'], [72, 92, 26, 33.6, 'green'], [48, 68, 35.4, 42, 'gold'], [70, 88, 35.4, 41, 'green'],
 ];
 /** The village school, left of the communal house: three thatched classrooms round a yard with the flag in the middle. */
 export const SCHOOL = { x: -38, z: -20.6, x0: -47, x1: -29.4, z0: -26.4, z1: -15.2, gate: [-38, -14.2] };
@@ -224,6 +229,29 @@ export function buildVillage(H) {
     g.userData.follow = (q) => { m.scale.y = Math.max(0.001, q); for (const [o, y] of V.riders) o.position.y = y * q + 0.03; };
     V.mound = H.popup(null, null, { x: cx, z: cz, yaw: 0, node: g, height: 4, self: true }); V.mound.fixed = true; }
   const ride = (h, y = moundY(h.x, h.z)) => { V.riders.push([h.group, y]); return h; };
+  // ---- west of the bamboo grove: the hill, another sheet pushed up from below; a lime-washed house and an old kapok on its crown -----
+  V.hillRiders = []; const rideHill = (h, y = hillY(h.x, h.z)) => { V.hillRiders.push([h.group, y]); return h; };
+  { const W = 2 * HILL.rx + 2, D2 = 2 * HILL.rz + 2, cx = HILL.x, cz = HILL.z, X = (x) => x - cx, Y = (z) => cz + D2 / 2 - z, [kx, kz] = HILL.tree, q = rng(515);
+    const [face] = H.printed(P2.shape.rect(W, D2), (P) => {
+      P.fill(mix(C.wash, C.leaf, 0.45)); P.felt(0.9);
+      for (const [k, c] of [[0.99, shade(C.leaf, -0.12)], [0.8, shade(C.leaf, -0.03)], [0.6, mix(C.leaf, C.leafLight, 0.28)], [0.4, mix(C.leaf, C.leafLight, 0.5)]]) P.layer((g) => D.ell(g, 0, D2 / 2, HILL.rx * k, HILL.rz * k), c, { lip: 0.8 });   // the slope in cut-paper terraces, light on top
+      P.draw((g) => { for (let i = 0; i < 160; i++) { g.fillStyle = rgba([C.leafLight, C.leaf, C.leafDark, C.washWarm][i % 4], 0.18); D.ell(g, (q() - 0.5) * W * 0.9, q() * D2, 0.5 + q() * 1.4, 0.3 + q() * 0.6, q()); } });
+      P.layer((g) => { g.lineCap = g.lineJoin = 'round'; g.strokeStyle = C.path; g.lineWidth = 1.5; for (const p of PATHS) { g.beginPath(); p.pts.forEach(([x, z], i) => (i ? g.lineTo : g.moveTo).call(g, X(x), Y(z))); g.stroke(); } }, C.path, { lip: 0.5 });
+      P.draw((g) => { for (let i = 0; i < 2200; i++) { const x = (q() - 0.5) * W, y = q() * D2; if (onPath(x + cx, cz + D2 / 2 - y, 0.9)) continue; g.strokeStyle = rgba(i % 2 ? C.leafDark : '#8fb956', 0.5); g.lineWidth = 0.045; g.beginPath(); for (const k of [-1, 0, 1]) { g.moveTo(x + k * 0.07, y); g.lineTo(x + k * 0.12, y + 0.18 + q() * 0.12); } g.stroke(); if (i % 18 === 0) { g.fillStyle = [C.gold, '#fbf3df', '#c9a0d8'][i % 3]; D.ell(g, x, y, 0.09, 0.09); } } });   // short grass, and wild flowers
+      P.draw((g) => { for (let i = 0; i < 150; i++) { const a = q() * 6.28, d = Math.sqrt(q()) * 5.5; g.fillStyle = ['#c8281a', '#e2402a', '#9e2016', '#f2643a'][i % 4]; for (let p = 0; p < 5; p++) { const b = p / 5 * 6.28 + a; D.ell(g, X(kx) + Math.cos(a) * d + Math.cos(b) * 0.1, Y(kz) + Math.sin(a) * d * 0.8 + Math.sin(b) * 0.1, 0.11, 0.07, b); } } });   // fallen kapok flowers round the foot of the tree
+    }, { res: 0.9 });
+    const geo = new THREE.PlaneGeometry(W, D2, 72, 64).rotateX(-Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv, keep = [];
+    for (let i = 0; i < p.count; i++) { uv.setXY(i, p.getX(i), D2 / 2 - p.getZ(i)); p.setY(i, hillY(p.getX(i) + cx, p.getZ(i) + cz)); }
+    const id = geo.index.array; for (let i = 0; i < id.length; i += 3) if ([0, 1, 2].some((k) => p.getY(id[i + k]) > 0.02)) keep.push(id[i], id[i + 1], id[i + 2]);
+    geo.setIndex(keep); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, face), g = new THREE.Group(); m.castShadow = m.receiveShadow = true; g.add(m);
+    g.userData.follow = (k) => { m.scale.y = Math.max(0.001, k); for (const [o, y] of V.hillRiders) o.position.y = y * k + 0.03; };
+    V.hill = H.popup(null, null, { x: cx, z: cz, yaw: 0, node: g, height: 5, self: true }); V.hill.fixed = true;
+    const [hx, hz] = HILL.house, lime = '#f3efe4', hy = hillY(hx, hz);
+    rideHill(house('doi', { x: hx, z: hz, w: 5.6, d: 3.6, wallH: 2.7, roofH: 2.3, over: 0.65, yaw: 0.12, front: A.brickFront(lime), gable: A.brickGable(lime), roof: A.tileRoof('#c4472c', 6), roofColor: '#b8422a', curl: 0.25 }), hy); V.houses.doi.mid[1] += hy;
+    tree(rideHill(once(A.kapokOld(), kx, kz, { cross: true, sway: 0.15, res: 0.9 })), 'Cây gạo cổ thụ', 'gao'); solid(kx, kz, 1.7); V.gao = [kx, kz];
+    H.lamp(hx, hy + 2.2, hz + 2.2, 0.9, 9);
+  }
   house('chualon', { x: 84, z: -31.6, w: 19, d: 7.5, wallH: 4.4, roofH: 4.4, over: 1.5, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roof, 10), roofColor: C.roof, curl: 1.8 });
   { const n = V.obstacles.length; ride(house('chuatren', { x: 84, z: -33, w: 10.5, d: 4.7, wallH: 2.5, roofH: 3, over: 1.2, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roof, 7), roofColor: C.roof, curl: 1.5, ridge: A.ridgeDragons(9) }), 6.1); V.obstacles.length = n; }   // its upper roof
   H.lamp(84, 3.2, -28.6, 1.3, 15);
@@ -290,6 +318,7 @@ export function buildVillage(H) {
       for (let z = z0 + 0.7, q = 0; z < z1 - 0.2; z += sz, q++) for (let x = x0 + 0.9 + (q % 2) * sx / 2; x < x1 - 0.6; x += sx) { const X = x + (r() - 0.5) * 0.4, Z = z + (r() - 0.5) * 0.25; if (!inWorld(X, Z, 0.98) || onPath(X, Z, 1)) continue; if (wet && pi === 0 && X < 22.5) continue; spots.push([X, Z, (wet ? 0.6 : 1) * (0.85 + r() * 0.3), (r() - 0.5) * 0.6, driver.get(pi), r()]); }
     });
     // the grass of the dike is planted the same way, at the height of the ground under it (the 7th number)
+    if (kind === 'grass') { const q = rng(616); for (let i = 0, n = 0; i < 2000 && n < 340; i++) { const x = HILL.x + (q() - 0.5) * 2 * HILL.rx, z = HILL.z + (q() - 0.5) * 2 * HILL.rz, y = hillY(x, z); if (y < 0.25 || onPath(x, z, 1) || Math.hypot(x - HILL.house[0], z - HILL.house[1]) < 4 || Math.hypot(x - HILL.tree[0], z - HILL.tree[1]) < 2.4) continue; spots.push([x, z, 0.38 + q() * 0.3, (q() - 0.5) * 0.6, V.hill, q(), y]); n++; } }   // the hill's grass, kept short
     if (kind === 'grass') for (let i = 0; i < 2400 && spots.length < 620; i++) { const x = 62 + r() * 47, z = -22.5 + r() * 21, y = moundY(x, z); if (y < 0.35 || onPath(x, z, 1.1)) continue; spots.push([x, z, 0.6 + r() * 0.7, (r() - 0.5) * 0.6, V.mound, r(), y]); }
     const m0 = makeCard(pts, { paint, paper: H.paper, thickness: 0.06, pxPerUnit: 52, back: false, seed: 77 }), im = new THREE.InstancedMesh(m0.geometry, m0.material, spots.length);
     im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; H.scene.add(im); V.rice.push({ im, spots });

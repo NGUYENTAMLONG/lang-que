@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.wait_for_function('window.__game', timeout=90000)
     run = lambda s: pg.evaluate(f'window.__papercraft.step({s}, 30)')
     out = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => a.inside && !a.hidden).map(a => a.name); }''')
-    lost = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => !a.boat && !a.river && !a.swim && !a.hidden && (G.V.onWater(a.pos.x, a.pos.z) || Math.abs(a.pos.x - 14) > 93 || a.pos.z > 44 || a.pos.z < -50)).map(a => [a.name, a.pos.x, a.pos.z]); }''')
+    lost = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => !a.boat && !a.river && !a.swim && !a.hidden && (G.V.onWater(a.pos.x, a.pos.z) || Math.abs(a.pos.x - 3) > 104 || a.pos.z > 44 || a.pos.z < -50)).map(a => [a.name, a.pos.x, a.pos.z]); }''')
     run(60); assert not lost(), lost(); assert len(out()) >= 12, out()
     assert pg.evaluate('__game.V.shoots.some(s => s.t > 0)'), 'nobody dug a shoot'
     # look around: a drag flies over the village, so do the arrow keys, the right button turns it, the wheel comes closer, a villager can be followed
@@ -52,7 +52,8 @@ with sync_playwright() as p:
     # keyboard: the sun; night sends everyone home
     pg.focus('#sun'); [pg.keyboard.press('ArrowRight') for _ in range(26)]
     assert pg.evaluate('__game.env.night') == 0 or pg.evaluate('__game.env.hour') > 21; run(45)
-    assert not out(), ('out at night', out())
+    assert set(out()) <= {'Chàng trai', 'Cô gái'}, ('out at night', out())   # the sweethearts watch the stars till half past ten
+    h0 = pg.evaluate('__game.env.hour'); pg.evaluate('__game.env.hour = 23'); run(30); assert not out(), ('out late at night', out()); pg.evaluate(f'__game.env.hour = {h0}')
     assert all(hid and abs(x + 38) < 2 and z > -16 for x, z, hid, g in school()), ('the school did not go home', school())
     pg.evaluate('__game.env.hour = 8'); run(30)
     # touch one of everything

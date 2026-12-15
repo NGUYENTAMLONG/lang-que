@@ -1,6 +1,6 @@
 # Khung tranh làng quê
 
-Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng bên kia; phía đông là con đê cỏ xanh với đàn trâu, trẻ thả diều và ngôi chùa lớn; bên trái đình là trường làng ba lớp mái rơm quanh sân cờ, xa hơn về phía tây là rừng tre có người hái măng và chim én chao lượn (bấm vào bụi tre cho lá rụng). Trên sông rộng có thuyền quăng chài, hai bờ có người ngồi câu. Vào được trong từng nhà, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
+Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng bên kia; phía đông là con đê cỏ xanh với đàn trâu, trẻ thả diều và ngôi chùa lớn; bên trái đình là trường làng ba lớp mái rơm quanh sân cờ, xa hơn về phía tây là rừng tre có người hái măng và chim én chao lượn (bấm vào bụi tre cho lá rụng). Cạnh rừng tre là một ngọn đồi cỏ với ngôi nhà vôi trắng mái ngói đỏ và cây gạo cổ thụ đang mùa hoa, dưới gốc có đôi bạn trẻ ngồi ngắm trời, ngắm sao (bấm vào họ để nghe lời tỏ tình). Trên sông rộng có thuyền quăng chài, hai bờ có người ngồi câu. Vào được trong từng nhà, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
 
 **Chơi ngay:** https://nguyentamlong.github.io/lang-que/
 

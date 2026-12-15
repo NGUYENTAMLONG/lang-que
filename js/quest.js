@@ -222,7 +222,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
 
   // ---- every frame --------------------------------------------------------------------------------------------------------------------
-  const REACH = { banyan: [5, 12], bamboo: [2.2, 7.5], grove: [2.4, 10], banana: [1.6, 4.4], tree: [2.6, 6.5], kapok: [3.6, 11] }, _v = new THREE.Vector3(); let tidy = 0, wasGoal = '';
+  const REACH = { banyan: [5, 12], bamboo: [2.2, 7.5], grove: [2.4, 10], gao: [5, 18], banana: [1.6, 4.4], tree: [2.6, 6.5], kapok: [3.6, 11] }, _v = new THREE.Vector3(); let tidy = 0, wasGoal = '';
   const cards = H.hinges.filter((h) => !h.fixed && h !== V.rainbow && !actors.some((a) => a.h === h)).map((h) => ({ h, R: REACH[V.trees.find((t) => t.h === h)?.kind] }));
   function unveil() {            // a tree between you and the hero folds down while it is in the way, and so does anything right against the lens
     const c = H.camera.position, hx = hero.pos.x, hz = hero.pos.z, dx = c.x - hx, dz = c.z - hz, d = Math.hypot(dx, dz) || 1;
