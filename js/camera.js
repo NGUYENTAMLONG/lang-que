@@ -5,8 +5,6 @@ import { WORLD } from './village.js';
 
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const HOME = { yaw: 0, pitch: 40, dist: 70, x: 0, z: -9, y: 1.5, lens: 1 };   // y: the height looked at; lens: how much wider than the usual lens
-const WIDE = { pitch: 47, dist: 185, x: WORLD.x, z: -5 };
-const LIMIT = { x: WORLD.rx - 8, z: WORLD.rz - 8 };
 // where to stand with the hero of a story. From high up, any steeper than 54 and paper people become lines
 const VIEWS = {
   top: { start: { pitch: 42, dist: 48, y: 1.5, lens: 1 }, pitch: [34, 54], dist: [20, 190] },
@@ -18,7 +16,8 @@ const VIEWS = {
 /** H.cam is what the rest of the game reads: { yaw (radians), dist, at: [x, z], turning }. Make it before they start. */
 export const cameraState = () => ({ yaw: 0, dist: HOME.dist, at: [HOME.x, HOME.z], turning: false });
 
-export function buildCamera(H, V, { actors, onFollow }) {
+export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pitch: 47, dist: 185, x: WORLD.x, z: -5 } }) {   // world: where the view may fly (the village's, unless the scene says); wide: the whole-picture view
+  const WIDE = wide, LIMIT = { x: world.rx - 8, z: world.rz - 8 };
   const want = { ...HOME }, now = { ...HOME }, canvas = H.renderer.domElement;
   const turning = H.hinges.filter((h) => !h.fixed).map((h) => [h.group, h.group.rotation.y]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +50,7 @@ export function buildCamera(H, V, { actors, onFollow }) {
   const turn = (dx, dy) => { want.yaw -= dx * 0.32; want.pitch = clamp(want.pitch + dy * 0.12, ...view.pitch); };
   const zoom = (k) => { want.dist = clamp(want.dist * k, ...view.dist); };
   const inside = () => { if (den) { want.x = clamp(want.x, den.x - den.w / 2, den.x + den.w / 2); want.z = clamp(want.z, den.z - den.d / 2, den.z + den.d / 2); return; }
-    const m = Math.hypot((want.x - WORLD.x) / LIMIT.x, (want.z - WORLD.z) / LIMIT.z); if (m > 1) { want.x = WORLD.x + (want.x - WORLD.x) / m; want.z = WORLD.z + (want.z - WORLD.z) / m; } };
+    const m = Math.hypot((want.x - world.x) / LIMIT.x, (want.z - world.z) / LIMIT.z); if (m > 1) { want.x = world.x + (want.x - world.x) / m; want.z = world.z + (want.z - world.z) / m; } };
   const slide = (dx, dy) => {   // in screen pixels: the ground stays under the finger
     if (!slides()) return; stop(); away = true; const u = innerHeight / (2 * now.dist * Math.tan(H.camera.fov * D / 2)), a = -dx / u, b = dy / u / Math.sin(now.pitch * D), y = now.yaw * D;
     want.x += a * Math.cos(y) - b * Math.sin(y); want.z += -a * Math.sin(y) - b * Math.cos(y); inside();

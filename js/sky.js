@@ -42,7 +42,7 @@ export function buildSky(H, V, env) {
 
   // ---- moving water: pale paper strokes that slide down the river, and rings where a drop or a fish breaks it ------------------
   const N = 180, shape = new THREE.Shape(); shape.moveTo(-0.5, 0); shape.quadraticCurveTo(0, 0.09, 0.5, 0); shape.quadraticCurveTo(0, -0.02, -0.5, 0);
-  const wm = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 8).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f5f2de', side: THREE.DoubleSide }), N); wm.frustumCulled = false; H.scene.add(wm);
+  const wm = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 8).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f5f2de', side: THREE.DoubleSide }), N); wm.name = 'river'; wm.frustumCulled = false; H.scene.add(wm);
   const strokes = Array.from({ length: N }, () => ({ x: -62 + Math.random() * 180, o: (Math.random() - 0.5) * 2 * (RIVER_HALF - 0.35), l: 0.8 + Math.random() * 1.6, v: 0.5 + Math.random() * 0.6, p: Math.random() * 6 }));
   const RN = 60, rings = [], rm = new THREE.InstancedMesh(new THREE.RingGeometry(0.84, 1, 22).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f5f2de', side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false }), RN); rm.frustumCulled = false; H.scene.add(rm);
   const ripple = (x, z, R = 1) => { if (rings.length < RN) rings.push({ x, z, R, t: 0 }); };

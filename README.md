@@ -34,6 +34,15 @@ Bấm **Trò chơi: Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội l�
 | Tới gần dấu chấm than vàng | Nói chuyện, nhận việc tiếp theo |
 | Nút Gióng trống hoặc phím cách | Đánh trống khi đứng cạnh trống |
 
+## Thành phố bên hồ
+
+Bấm **Lên phố chơi** (hoặc mở `city.html`) để sang cảnh thành phố, bấm **Về làng** để quay lại. Hồ có Tháp Rùa và cầu son ở giữa, quanh hồ là phố thấp, nhà cao tầng lùi ra sau. Mọi thao tác giống ở làng: giờ giấc, mưa, gió, xoay 360 độ, đi theo, gấp tranh, chạm vào mọi thứ.
+
+- Xe buýt, taxi, xe cứu thương, xe máy, xe đạp, tàu trên cao. Xe dừng đèn đỏ và nhường người đi bộ; chạm vào đèn giao thông để đổi đèn
+- Cư dân đủ nghề: bác sĩ, cô giáo, cảnh sát giao thông, thợ xây, shipper, gánh hàng rong, nhạc công, cô dâu chú rể... Trời mưa thì bật ô, khuya thì về nhà
+- Nhà cao nào đứng chắn tầm nhìn thì tự gập xuống
+- Nhiệm vụ **Bờm lên phố**: mang cốm cho bác sĩ, tìm ba quả bóng bay, gạt cầu dao thắp sáng đêm hội
+
 ## Bàn phím
 
 Phím Tab tới mặt trời, mây, chong chóng rồi dùng phím mũi tên. Khi không chọn gì: mũi tên hoặc W A S D để bay, Q và E để xoay, + và - để phóng.
@@ -57,4 +66,6 @@ Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhá
 - `js/camera.js` góc nhìn: xoay, phóng, trượt, đi theo. `js/main.js` nút bấm và chạm. `js/harness.js`, `lib/` lấy từ papercraft, có chỉnh để chạy mượt
 - `js/rooms.js` không gian trong nhà (bảng `ROOMS`), `js/furniture.js` hình in đồ nội thất
 - `js/quest.js` nhiệm vụ: lời thoại và các bước (mảng `STEPS`), tìm đường, đêm hội
-- `check.py` bài tự kiểm tra (cần Playwright và Chrome)
+- `city.html`, `city.css`, `js/city/` cảnh thành phố, tách riêng khỏi làng (chỉ dùng chung góc nhìn, thời tiết và bộ dựng giấy): `map.js` bố cục, `traffic.js` xe cộ và đèn, `actors.js` cư dân, `cast.js` hình người và xe máy, `art.js` hình in, `quest.js` nhiệm vụ, `show.js` đèn và pháo hoa, `batch.js` vẽ cả phố trong một lượt cho mượt
+- `js/travel.js` nút qua lại giữa làng và phố
+- `check.py` bài tự kiểm tra của làng, `check_city.py` của thành phố (cần Playwright và Chrome)

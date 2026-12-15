@@ -187,16 +187,16 @@ export function kapokOld({ h = 19, seed = 7 } = {}) {
   for (const [x0, y0, cx, cy, x1, y1] of limbs) for (let t = 0.3; t <= 1.001; t += 0.12) {
     const [x, y] = limbPoint(x0, y0, cx, cy, x1, y1, t), a = Math.PI / 2 + (r0() - 0.5) * 1.5, l = 0.6 + r0() * 0.9, ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l;
     twigs.push([x, y, ex, ey]);
-    for (let k = 0, m = 2 + Math.floor(r0() * 3); k < m; k++) blooms.push([lerp2(x, ex, 0.4 + r0() * 0.7) + (r0() - 0.5) * 0.3, lerp2(y, ey, 0.4 + r0() * 0.7) + (r0() - 0.5) * 0.25, 0.2 + r0() * 0.12, Math.floor(r0() * 3)]);
+    for (let k = 0, m = 2 + Math.floor(r0() * 3); k < m; k++) { const u = 0.45 + r0() * 0.55; blooms.push([lerp2(x, ex, u), lerp2(y, ey, u), 0.2 + r0() * 0.12, Math.floor(r0() * 3)]); }   // each flower sits on its twig
   }
-  for (let y = top * 0.9; y < top + 0.6; y += 0.35) blooms.push([tx(y) + (r0() - 0.5) * 1.2, y + r0() * 0.4, 0.22 + r0() * 0.1, Math.floor(r0() * 3)]);   // a knot of flowers at the leader
+  for (let y = top * 0.9; y < top; y += 0.35) blooms.push([tx(y) + (r0() - 0.5) * 0.4, y, 0.22 + r0() * 0.1, Math.floor(r0() * 3)]);   // a knot of flowers at the leader
   const trunk = (g) => {
     g.beginPath(); for (let y = 0; y <= top; y += 0.25) g.lineTo(tx(y) - tw(y) / 2, y); for (let y = top; y >= 0; y -= 0.25) g.lineTo(tx(y) + tw(y) / 2, y); g.closePath(); g.fill();
     for (const [s, w, hgt] of [[-1, 2.6, 2.8], [1, 2.4, 3.2], [-1, 1.5, 1.6], [1, 1.7, 1.9]]) D.poly(g, [[s * 0.35, hgt], [s * (0.7 + w * 0.25), hgt * 0.35], [s * (0.75 + w), 0.02], [s * 0.3, -0.05]]);   // buttress roots
   };
-  const branches = (g) => { for (const [x0, y0, cx, cy, x1, y1, w0] of limbs) fillLimb(g, x0, y0, cx, cy, x1, y1, w0, 0.09); for (const [x0, y0, x1, y1] of twigs) fillLimb(g, x0, y0, (x0 + x1) / 2, (y0 + y1) / 2, x1, y1, 0.08, 0.04); };
+  const branches = (g, k = 1) => { for (const [x0, y0, cx, cy, x1, y1, w0] of limbs) fillLimb(g, x0, y0, cx, cy, x1, y1, w0, 0.09 * k); for (const [x0, y0, x1, y1] of twigs) fillLimb(g, x0, y0, (x0 + x1) / 2, (y0 + y1) / 2, x1, y1, 0.08 * k, 0.04 * k); };
   const flowers = (g, L, grow = 1) => { for (const [x, y, R, k] of blooms) if (L === undefined || k === L) for (let p = 0; p < 5; p++) { const a = p / 5 * TAU + x; D.ell(g, x + Math.cos(a) * R * 0.5, y + Math.sin(a) * R * 0.5, R * 0.55 * grow, R * 0.34 * grow, a); } };
-  const pts = fromDrawing((g) => { trunk(g); branches(g); flowers(g, undefined, 1.1); }, { w: W * 1.15, h: h * 1.08, res: 14, simplify: 1, name: 'kapokOld' + seed });
+  const pts = fromDrawing((g) => { trunk(g); branches(g, 2.5); flowers(g, undefined, 1.1); }, { w: W * 1.15, h: h * 1.08, res: 18, simplify: 1, name: 'kapokOld' + seed });
   return [pts, (P) => {
     P.gradient('#8a7a66', '#5d5044', 0.5); P.felt(0.9);
     P.layer(branches, '#6d5e50', { lip: 0.7 });
