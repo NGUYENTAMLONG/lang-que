@@ -33,6 +33,7 @@
 
 <div id="plate"><button id="auto" aria-pressed="true" title="Cho giờ tự trôi hoặc dừng lại"></button><div><strong>Làng quê Bắc Bộ</strong><span id="status" aria-live="off"></span></div><button id="fold" title="Gấp bức tranh lại hoặc mở ra">Gấp tranh</button></div>
 <div id="quest" role="group" aria-label="Nhiệm vụ">
+  <a id="travel" href="city.html">Lên phố chơi</a>
   <button id="play">Nhập vai: Đêm hội làng</button>
   <div id="task"><small>Nhiệm vụ</small><b id="goal" aria-live="polite"></b>
     <div id="views" role="group" aria-label="Kiểu nhìn"><button data-view="top">Trên cao</button><button data-view="back">Theo sau</button><button data-view="eyes">Mắt Bờm</button><button id="quit" title="Thôi nhiệm vụ, về ngắm làng">Thoát</button></div></div>
@@ -54,6 +55,7 @@
 <div id="hint"><em>Kéo tranh</em> để xoay quanh làng, <em>lăn chuột</em> để lại gần hay ra xa. Kéo <em>mặt trời</em> sang ngang, kéo <em>đám mây</em> và <em>chong chóng</em> xuống. Chạm vào mọi thứ xem sao nhé!</div>
 
 <div id="loading"><div><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 62h104" stroke="#8a2a1c" stroke-width="3" stroke-linecap="round"/><g class="pop a"><path d="M22 62V40l22-18 22 18v22z" fill="#efdfb3"/><path d="M16 42l28-24 28 24z" fill="#b9542f"/></g><g class="pop b"><path d="M84 62V42" stroke="#7a5236" stroke-width="5"/><circle cx="84" cy="32" r="16" fill="#5f9450"/></g></svg><p>Đang dựng làng…</p></div></div>
+<script type="module" src="js/travel.js"></script>
 <script type="module" src="js/main.js" onerror="document.querySelector('#loading p').textContent='Không tải được trò chơi. Kiểm tra mạng rồi tải lại trang nhé.'"></script>
 </body>
 </html>

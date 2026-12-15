@@ -1,0 +1,6 @@
+/* The city hangs in a teal frame; everything else about the page is the village's (style.css). */
+:root { --lacquer: #235a5e; --deep: #123a3d; }
+html, body, #loading { background: #cfdcd2; }
+#frame { border-image: linear-gradient(135deg, #2f757a, #1d4c50 30%, #2a686c 55%, #143a3d) 1; box-shadow: inset 0 0 0 1px #0a2224; }
+button:hover { background: #2f757a; }
+#travel { background: #8a2a1c; } #travel:hover { background: #a5371f; }
