@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "wrangler dev --port 8750",
+    "wifi": "wrangler dev --port 8750 --ip 0.0.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
+  }
+}

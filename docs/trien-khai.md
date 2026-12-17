@@ -1,0 +1,107 @@
+# Sổ triển khai
+
+Ghi lại đã làm gì, nằm ở đâu, vì sao làm thế, và còn phải làm gì. Cách chơi và cách chạy nằm ở [README](../README.md). Cập nhật lần cuối: 17/12/2026.
+
+## Đã làm
+
+| Phần | Ngày | Tìm ở đâu |
+|---|---|---|
+| Làng giấy 3D, xoay 360 độ | 11/12 | `9d6fa75` |
+| Nhiệm vụ Đêm hội làng, ba góc nhìn | 11/12 | `7c0c384` |
+| Sông rộng, trường làng, rừng tre | 12/12 | `7d5c426` |
+| Trốn ông Ba Bị | 13/12 | `9b4634c` |
+| Thành phố bên hồ | 15/12 | nhánh `thanh-pho`, gộp ở `8c90978` |
+| Võ đường, nhà trọ, dinh thự, âm thanh, sổ tay, Tết, điện thoại | 17/12 | nhánh `vo-duong-dinh-thu`, gộp ở `4445773` |
+| Radar, nút Ba Bị dò tìm, vật cản chớp mờ | 17/12 | nhánh `phong-chung` |
+| Phòng chung, bước 1 của bản online | 17/12 | nhánh `phong-chung` |
+
+Xem một phần đã đổi những gì: `git show <mã>`. Xem lịch sử một file: `git log -p -- js/quest.js`.
+
+## Radar, dò tìm, vật cản chớp mờ
+
+- `js/radar.js` vẽ bản đồ tròn. `js/quest.js`: `switches()` là hai nút bật tắt, `stalk()` là ông Ba Bị mỗi khung hình, `smell()` là lúc ông đánh hơi.
+- Vật cản: `cards`, `unveil()` quyết định cái nào đang che, `blink()` và `ghost()` làm nó chớp rồi mờ. Nhà có `fixed`, tháp và hòn non bộ có `big`, hai loại này không bao giờ mờ.
+
+## Phòng chung
+
+### Hai đầu
+
+| Đầu | File | Việc |
+|---|---|---|
+| Người chơi | `js/online.js` | Hộp đặt tên, link mời, hình bạn bè, bảng tên, gửi và nhận tin, nối lại |
+| Máy chủ | `server/worker.js` | Mỗi phòng một Durable Object: kiểm tra tin, nhớ ai đang ở đâu, phát cho người khác |
+
+Chỗ nối vào game cũ:
+
+- `js/quest.js`: `visit()` cho đi dạo không nhiệm vụ, `bound()` cho biết đang đi tới đâu, `along()` đi theo một đường, `route()` tìm đường
+- `js/main.js`: gọi `online.step()` mỗi khung hình, `online.weather()` khi ai kéo mặt trời, mây, chong chóng, `online.wave()` khi chạm vào bạn bè
+- `js/camera.js`: người thêm vào sau cũng xoay theo người xem
+
+### Tin nhắn
+
+Nối tới `/phong/<mã 16 ký tự>` bằng WebSocket, mỗi tin là một JSON có `t` là loại.
+
+| `t` | Chiều | Nội dung |
+|---|---|---|
+| `join` | lên | `key` (mã bí mật của trang, để nối lại), `name`, `look`, chỗ đứng, `sky` |
+| `room` | xuống | `you`, `name`, `sky`, `all`: mọi người đang có |
+| `join` | xuống | Một người vừa vào |
+| `left` | xuống | `id` vừa rời |
+| `go` | cả hai | `x, z` đang đứng, `tx, tz` muốn tới, `place` đang trong nhà nào (rỗng là ngoài trời) |
+| `hi` | cả hai | `i`: câu chào thứ mấy, 0 là vẫy tay |
+| `sky` | cả hai | `hour, rain, wind, auto` |
+| `ping` / `pong` | | 25 giây một lần, Cloudflare tự trả lời, phòng không phải thức dậy |
+
+Mã đóng: `1008` tin sai hoặc gửi quá 20 tin/giây, `4000` im lặng quá 150 giây, `4001` đã vào lại ở đường dây khác, `4002` phòng đủ 20 người.
+
+### Vì sao làm thế
+
+- **Gửi đích đến, không gửi vị trí.** Các máy tự tìm ra cùng một đường, nên tốn rất ít tin. Lệch quá 4 đơn vị thì đặt lại đúng chỗ.
+- **Máy chủ không chạy đồng hồ.** Phòng không ai động đậy thì ngủ và không tính tiền. Vì vậy thứ gì cần nhớ phải nằm trong `serializeAttachment` (người) hoặc `storage` (trời), đừng để trong biến của `Room`.
+- **Không chat tự do,** vì cần người kiểm duyệt.
+- **Tìm đường nhớ lại ô đi được** (`known`, `open()` trong `js/quest.js`). Trước đó mỗi lần tìm mất 120 ms, 20 người cùng đi làm game còn 5 hình/giây.
+
+### Sửa chỗ nào
+
+| Muốn | Sửa |
+|---|---|
+| Đổi số người mỗi phòng | `MOST` trong `server/worker.js`, và câu "đủ 20 người" trong `js/online.js` |
+| Thêm câu chào | `LINES` ở **cả hai** file: danh sách trong `js/online.js`, số lượng trong `server/worker.js` |
+| Thêm trang phục | `LOOKS` ở **cả hai** file, như trên |
+| Đổi tốc độ giờ trôi | `secondsPerHour` trong `js/main.js` và `SECONDS_PER_HOUR` trong `server/worker.js` |
+| Mở rộng làng | Giới hạn toạ độ trong `way()` của `server/worker.js` |
+
+### Giới hạn đang có
+
+- Dân làng, con vật, Tết do mỗi máy tự chạy, không giống hệt nhau.
+- Máy chủ tin vị trí người chơi báo, chỉ kiểm tra còn nằm trong làng. Bước 2 có thắng thua nên phải kiểm tra thêm tốc độ và khoảng cách.
+- Ai có địa chỉ máy chủ đều mở được phòng mới, chưa giới hạn số lần.
+- Chưa thử trên điện thoại thật, chưa thử giữa hai máy khác nhau.
+
+## Kiểm tra
+
+Cần Playwright và Chrome. Làng: `python3 -m http.server 8741`. Phòng chung: `cd server && npm start`.
+
+| Bài | Kiểm tra |
+|---|---|
+| `check.py` | Làng, dân làng, nhà cửa, đêm hội, ông Ba Bị |
+| `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
+| `check_city.py` | Thành phố |
+| `check_online.py` | Vào phòng, đi lại, nhà cửa, chào, thời tiết chung, nối lại, tin lạ, phòng đầy |
+
+Đo ngày 17/12 (Intel UHD 630, 1280×720): một mình 50 hình/giây, 20 người đứng yên 47, 20 người cùng đi 41.
+
+## Làm tiếp
+
+- [x] **Bước 1.** Phòng chung, chạy trên máy
+- [ ] **Bước 1b.** Đưa máy chủ lên Cloudflare
+  - [ ] Giới hạn số lần nối từ mỗi địa chỉ, trong `fetch` của `server/worker.js`
+  - [ ] Tạo tài khoản Cloudflare, gói miễn phí
+  - [ ] `cd server`, rồi `npx wrangler login`, `npx wrangler deploy`
+  - [ ] Chạy `python3 check_online.py https://<địa chỉ>/`, rồi thử bằng hai điện thoại, hai mạng khác nhau
+  - [ ] Tuỳ chọn: điền địa chỉ `wss://` vào `SERVER` trong `js/online.js` để nút hiện cả trên trang GitHub Pages. Không điền thì chơi thẳng ở địa chỉ Cloudflare, nơi đó phát luôn cả game
+- [ ] **Bước 2.** Trốn ông Ba Bị nhiều người: một người làm Ba Bị, ít người thì máy làm; máy chủ quyết định ai bị bắt
+- [ ] **Bước 3.** Thử tải 20 đến 100 người giả, so với mức miễn phí
+- [ ] **Bước 4.** Nhiệm vụ chung, lưu tiến độ, tài khoản (chỉ khi mở rộng)
+
+Đã chạy `npx wrangler deploy --dry-run` ngày 17/12: đóng gói được, phần máy chủ nặng 5,7 KB.

@@ -94,7 +94,7 @@ export function buildEstates({ H, V, house, once, stamp, tree, solid, card, part
   house('congphu', { x, z: MANOR.z1, w: 6.8, d: 1.6, wallH: 4.3, roofH: 1.2, over: 0.5, front: A.gateFront, gable: A.brickGable('#f1e6c8'), roof: A.tileRoof('#a8452a', 4), roofColor: '#a8452a', curl: 0.9, holes: { front: [A.archHole()] }, posts: [-2.6, 2.6] });
   { const piece = stamp(A.wallPiece(4.02, 1.5)), run = (px, pz, yaw) => { fix(piece(px, pz, { yaw, level: true })); for (const t of [-1.4, 0, 1.4]) solid(px + t * Math.cos(yaw), pz + t * Math.sin(yaw), 0.7); };
     for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) run(x + s * (5.4 + i * 4), MANOR.z1, 0); for (let i = 0; i < 8; i++) run(s < 0 ? MANOR.x0 : MANOR.x1, MANOR.z1 - 2 - i * 4, PI / 2); } }
-  once(ART.nonbo(), x, -17.4, { cross: 'half' }); solid(x, -17.4, 1.7); once(ART.chimcau(), 147.2, -14.4, {}); solid(147.2, -14.4, 0.5); once(ART.phoilua(), 150.4, -27.2, { yaw: 0.1 });
+  once(ART.nonbo(), x, -17.4, { cross: 'half' }).big = true; solid(x, -17.4, 1.7); once(ART.chimcau(), 147.2, -14.4, {}); solid(147.2, -14.4, 0.5); once(ART.phoilua(), 150.4, -27.2, { yaw: 0.1 });
   for (const [px, pz] of [[132.6, -29], [135.4, -29.4], [140.6, -29.4], [143.4, -29], [133.2, -13.8], [142.8, -13.8]]) pot(px, pz, 0.5);
   for (const s of [-1, 1]) { post(x + s * 3.6, -12.8); post(x + s * 8.4, -29.6); }
   logs(130.2, -14.2, 1); prop('thot')(132.4, -15.2, 0.5); for (const [px, pz, s] of [[128.6, -25.8, 1.2], [129.6, -26.3, 1], [128.2, -26.9, 0.85]]) { jar(px, pz, { scale: s }); solid(px, pz, 0.6); }

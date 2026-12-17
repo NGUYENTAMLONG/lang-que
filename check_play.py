@@ -48,6 +48,22 @@ with sync_playwright() as p:
     while Q('talking'): pg.click('#next')
     run(4); pg.click('#quit'); run(3); assert not Q('on') and not Q('dojo.busy') and pg.locator('#rhythm').is_hidden()
 
+    # the night game's two switches, and what stands in the way blinks to a ghost but still stops you; nothing folds, and a tower never blinks
+    pg.click('#games summary'); pg.click('#hunt')
+    while Q('talking'): pg.click('#next')
+    put = lambda who, x, z, hx=1, hz=0: pg.evaluate("([n, x, z, a, b]) => { const p = __game.actors.find((q) => q.name === n); p.pos.x = x; p.pos.z = z; p.head = [a, b]; }", [who, x, z, hx, hz])
+    run(0.5); assert pg.locator('#radar').is_visible(); put('Ông Ba Bị', -14, 0.3); put('Chú Cuội', -5, 0.4); run(0.2); assert pg.text_content('#radar b').startswith('Ba Bị: 1'), pg.text_content('#radar b')
+    assert Q('night.seen') > 0, 'he did not see Cuội'; pg.click('#seek'); run(0.2); assert not Q('night.seen') > 0 and pg.get_attribute('#seek', 'aria-pressed') == 'false'
+    pg.click('#scan'); assert pg.locator('#radar').is_hidden(); pg.click('#scan'); assert pg.locator('#radar').is_visible(); put('Ông Ba Bị', 30, -4)
+    worn = "(() => { const V = __game.V, h = __game.quest.hero, m = []; for (const q of __game.H.hinges) if (Math.hypot(q.x - h.pos.x, q.z - h.pos.z) < 3) q.group.traverse((o) => o.isMesh && m.push([].concat(o.material)[0].transparent)); return m.some(Boolean); })()"
+    for key in '23':
+        bush = pg.evaluate("__game.V.obstacles.find(([x, z, r], i) => r === 0.7 && x > 20 && __game.H.hinges.some((h) => h.x === x && h.z === z && !h.fixed) && __game.quest.free(x, z + 2) && __game.quest.free(x, z + 1.2))"); pg.keyboard.press(key); put('Chú Cuội', bush[0], bush[1] + 2); pg.evaluate('__game.cam.want.yaw = 0'); run(2)
+        pg.keyboard.down('ArrowUp'); run(1.5); pg.keyboard.up('ArrowUp'); z = pg.evaluate('__game.quest.hero.pos.z'); assert z > bush[1] + 0.7, ('walked through a bush', key, z, bush); assert pg.evaluate(worn), ('the bush did not blink', key)
+    put('Chú Cuội', 44.6, -10.6); run(1); assert pg.evaluate("__game.H.hinges.filter((h) => h.big).length") == 4
+    solid = "__game.H.hinges.filter((h) => h.big || h.fixed).every((h) => { let ok = true; h.group.traverse((o) => { if (o.userData.whole) ok = false; }); return ok; })"; assert pg.evaluate(solid), 'a tower or a house blinked'
+    assert pg.evaluate("__game.H.hinges.filter((h) => h.manual && !h.big && !__game.actors.some((a) => a.h === h) && !__game.V.shoots.some((s) => s.h === h) && h !== __game.V.rainbow).every((h) => !h.group.visible)"), 'something folded'
+    pg.click('#seek'); pg.click('#quit'); run(1); assert pg.locator('#radar').is_hidden() and pg.evaluate("(() => { let n = 0; for (const h of __game.H.hinges) h.group.traverse((o) => { if (o.userData.whole && o.userData.whole !== o.material) n++; }); return n; })()") == 0, 'ghosts left behind'
+
     # Tết put out: the season's people are there, the scholar writes a character, midnight brings fireworks; then all of it goes away again
     pg.click('#tet'); pg.wait_for_function('__game.tet.on', timeout=30000); pg.evaluate('__game.env.hour = 9; __game.env.rainT = 0'); run(20)
     assert pg.evaluate('__game.tet.people.length > 5 && __game.tet.people.every((a) => !a.hidden)'), 'nobody came for Tết'

@@ -204,7 +204,7 @@ export function buildVillage(H) {
 
   const kapok = A.tree({ w: 9.6, h: 11.5, trunk: 1.2, crown: 0.42, seed: 51, leaf: '#d4573a', dark: '#a03a2a', light: '#f08a5a' });
   tree(once(kapok, -47, -5, { cross: true, sway: 0.4, res: 0.8 }), 'Cây gạo', 'kapok'); solid(-47, -5, 1.2);
-  H.popup(...A.tower(), { x: 44.6, z: -12.4, cross: true }); solid(44.6, -12.4, 1.4);
+  H.popup(...A.tower(), { x: 44.6, z: -12.4, cross: true }).big = true; solid(44.6, -12.4, 1.4, true);   // big: never blinks out of the way (quest.js)
   for (const [f, x, z, s2, n2] of [[mango, 18.4, 17.6, 1, 'Cây xoài'], [longan, 31.6, 18.4, 1.1, 'Cây nhãn'], [flame, 1.4, 17, 1.1, 'Cây phượng'], [mango, -30.6, 18.6, 1.15, 'Cây xoài'], [longan, -45.4, 18.6, 1.1, 'Cây nhãn'], [longan, 40.4, 11.4, 1, 'Cây nhãn'], [mango, 38.6, -9, 1, 'Cây xoài'], [flame, 49, 10.4, 1.1, 'Cây phượng'], [mango, -50, 9.6, 1.1, 'Cây xoài'], [flame, 15.6, 21.8, 0.9, 'Cây phượng']]) { tree(f(x, z, { scale: s2, sway: 0.8 }), n2, 'tree'); solid(x, z, 1); }
   for (const [x, z, s2] of [[20, 19.6, 1], [29.6, 15.4, 0.95], [-33.4, 16.8, 1], [-2.6, 18.6, 1.05], [39.8, 3.2 - 5.6, 1], [42.6, -7.6, 1.05], [-41.2, -9.6, 0.95]]) { tree(areca(x, z, { scale: s2, sway: 1.1 }), 'Cây cau', 'areca'); solid(x, z, 0.5); }
   for (const [f, x, z, s2] of [[ban, 33.8, 16, 0.95], [ban2, 42.8, 18.4, 1], [ban, -43, 17.2, 0.95], [ban2, 20.6, 15.2, 0.8]]) { tree(f(x, z, { scale: s2, sway: 1.2 }), 'Cây chuối', 'banana'); solid(x, z, 0.6); }
@@ -260,7 +260,7 @@ export function buildVillage(H) {
   house('chualon', { x: 84, z: -31.6, w: 19, d: 7.5, wallH: 4.4, roofH: 4.4, over: 1.5, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roof, 10), roofColor: C.roof, curl: 1.8 });
   { const n = V.obstacles.length; ride(house('chuatren', { x: 84, z: -33, w: 10.5, d: 4.7, wallH: 2.5, roofH: 3, over: 1.2, front: A.dinhFront, gable: A.brickGable('#c48a55'), roof: A.tileRoof(C.roof, 7), roofColor: C.roof, curl: 1.5, ridge: A.ridgeDragons(9) }), 6.1); V.obstacles.length = n; }   // its upper roof
   H.lamp(84, 3.2, -28.6, 1.3, 15);
-  for (const x of [71.2, 96.8]) { H.popup(...A.tower(), { x, z: -33.4, cross: true, scale: 1.15 }); solid(x, -33.4, 1.6); }
+  for (const x of [71.2, 96.8]) { H.popup(...A.tower(), { x, z: -33.4, cross: true, scale: 1.15 }).big = true; solid(x, -33.4, 1.6, true); }
   for (const x of [75.4, 92.6]) { const q = once(A.lanternPaint(A.lantern()), x, -25, {}); H.glowing(q.group); }
   for (const x of [71.6, 96.4]) wall(x, -24.4, { yaw: 0, level: true }).fixed = true;
   for (const [f, x, z, s, n] of [[flame, 70.4, -27.8, 1.2, 'Cây phượng'], [mango, 71.6, -41.6, 1.1, 'Cây xoài'], [longan, 96.4, -41.6, 1.1, 'Cây nhãn'], [mango, 58, 11, 1.1, 'Cây xoài'], [longan, 74, 11.2, 1.1, 'Cây nhãn'], [flame, 95, 11.4, 1.1, 'Cây phượng'], [flame, 105.5, -2.4, 1.1, 'Cây phượng']]) { tree(f(x, z, { scale: s, sway: 0.8 }), n, 'tree'); solid(x, z, 1); }

@@ -47,11 +47,15 @@
   <details id="games"><summary>Chơi nhiệm vụ</summary>
     <button id="play">Đêm hội làng<small>Giúp cả làng chuẩn bị hội</small></button>
     <button id="dojo">Một ngày ở võ đường<small>Học quyền, chạy thóc, lùa trâu</small></button>
-    <button id="hunt">Trốn ông Ba Bị<small>Đêm khuya, lẻn vào chùa</small></button></details>
+    <button id="hunt">Trốn ông Ba Bị<small>Đêm khuya, lẻn vào chùa</small></button>
+    <button id="friends" hidden>Chơi cùng bạn bè<small>Mở phòng, gửi link mời</small></button></details>
   <div id="bar" role="group" aria-label="Tiện ích"><button id="book" title="Sổ tay làng quê" aria-label="Sổ tay làng quê"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.6 6.5 4.6 4 5.4v13c2.5-.8 5.500-.8 8 1.100 2.500-1.900 5.500-1.900 8-1.100v-13c-2.500-.8-5.500-.8-8 1.100zM12 6.500v13"/></svg></button><button id="photo" title="Chụp ảnh" aria-label="Chụp ảnh"><svg viewBox="0 0 24 24"><path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg></button><button id="sound" title="Âm thanh" aria-label="Âm thanh"><svg viewBox="0 0 24 24"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/><path class="no" d="M3 3l18 18"/></svg></button><button id="tet" title="Đón Tết" aria-label="Đón Tết" aria-pressed="false"><svg viewBox="0 0 24 24"><g><circle cx="12" cy="6.600" r="3"/><circle cx="17.200" cy="10.400" r="3"/><circle cx="15.200" cy="16.500" r="3"/><circle cx="8.800" cy="16.500" r="3"/><circle cx="6.800" cy="10.400" r="3"/><circle cx="12" cy="12" r="1"/></g></svg></button></div>
-  <div id="task"><small>Nhiệm vụ</small><b id="goal" aria-live="polite"></b>
-    <div id="views" role="group" aria-label="Kiểu nhìn"><button data-view="top">Trên cao</button><button data-view="back">Theo sau</button><button data-view="eyes">Mắt Bờm</button><button id="quit" title="Thôi nhiệm vụ, về ngắm làng">Thoát</button></div></div>
+  <div id="task"><small id="sort">Nhiệm vụ</small><b id="goal" aria-live="polite"></b>
+    <div id="views" role="group" aria-label="Kiểu nhìn"><button data-view="top">Trên cao</button><button data-view="back">Theo sau</button><button data-view="eyes">Mắt Bờm</button><button id="quit" title="Thôi nhiệm vụ, về ngắm làng">Thoát</button></div>
+    <div id="hunting" role="group" aria-label="Độ khó" hidden><button id="seek" title="Bật: ông Ba Bị đánh hơi, nhìn thấy và đuổi theo bạn. Tắt: ông chỉ đi dạo, không để ý tới bạn"></button><button id="scan" title="Bản đồ nhỏ cho biết ông Ba Bị đang ở đâu. Tắt đi cho hồi hộp"></button></div>
+    <div id="greet" role="group" aria-label="Bạn bè"><details id="chat"><summary>Nói</summary><div id="lines"></div></details><button id="invite">Chép link mời</button></div></div>
 </div>
+<div id="radar" hidden><canvas width="300" height="300" aria-hidden="true"></canvas><b></b></div>
 <button id="act" hidden>Gióng trống</button>
 <button id="enter" hidden></button>
 <button id="leave">Ra ngoài</button>
@@ -67,6 +71,7 @@
   <button id="wide" class="txt">Toàn cảnh</button>
   <button id="follow" class="txt" aria-pressed="false"><span id="followname">Đi theo</span></button>
 </div>
+<div id="names" aria-hidden="true"></div>
 <div id="bubbles" aria-live="polite"></div>
 <div id="tip" aria-hidden="true"></div>
 <div id="hint"><em>Kéo tranh</em> hoặc giữ <em>phím mũi tên</em> để bay khắp làng, <em>kéo chuột phải</em> để xoay, <em>lăn chuột</em> để lại gần. Bấm vào <em>ngôi nhà</em> để vào trong. Kéo <em>mặt trời</em> sang ngang, kéo <em>đám mây</em> và <em>chong chóng</em> xuống. Chạm vào mọi thứ xem sao nhé!</div>

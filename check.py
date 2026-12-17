@@ -107,7 +107,7 @@ with sync_playwright() as p:
     (pg.click('#games summary'), pg.click('#hunt')); [pg.click('#next') for _ in range(3)]
     pg.evaluate("(() => { const G = __game, a = G.actors.find(a => a.name === 'Ông Ba Bị'), h = G.quest.hero; [a.pos.x, a.pos.z, h.pos.x, h.pos.z] = [-14, 0.3, -8, 0.4]; a.head = [1, 0]; })()")
     run(4); pg.wait_for_timeout(1600); run(0.5); pg.click('#next'); assert pg.text_content('#who') == 'GAME OVER', pg.text_content('#who')
-    pg.click('#again'); [pg.click('#next') for _ in range(3)]
+    pg.click('#again'); [pg.click('#next') for _ in range(3)]; pg.click('#seek')   # he only strolls: the way to the pagoda is walked the same every time
     pg.evaluate("(() => { const G = __game, a = G.actors.find(a => a.name === 'Ông Ba Bị'); a.pos.x = -40; a.pos.z = 20; G.quest.command({ house: 'chua', at: [45, 3, -2] }); })()")
     for _ in range(40):
         run(1); pg.wait_for_timeout(300)

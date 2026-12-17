@@ -20,7 +20,7 @@ export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pi
   VIEWS.top.dist[1] = Math.max(190, wide.dist + 5);
   const WIDE = wide, LIMIT = { x: world.rx - 8, z: world.rz - 8 };
   const want = { ...HOME }, now = { ...HOME }, canvas = H.renderer.domElement;
-  const turning = H.hinges.filter((h) => !h.fixed).map((h) => [h.group, h.group.rotation.y]);
+  const turning = H.hinges.filter((h) => !h.fixed).map((h) => [h.group, h.group.rotation.y]); let met = actors.length;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let follow = null, hero = null, view = VIEWS.top, away = false, room = 999, fillDir = null, shadowX = 1e9, shadowZ = 0, den = null, kept = null;   // den: the room looked into (rooms.js); kept: the view to come back to
   const flying = new Set(), FLY = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
@@ -41,6 +41,7 @@ export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pi
     c.camera.position.set(now.x + s * r, now.y + lift + Math.sin(pit) * dist, now.z + o * r); c.camera.lookAt(c.camera.position.x - s * Math.cos(pit), c.camera.position.y - Math.sin(pit), c.camera.position.z - o * Math.cos(pit));
     const fov = Math.min(74, H.frame.fovY * now.lens), near = clamp(dist * 0.06, 0.3, 5); if (Math.abs(fov - c.camera.fov) > 0.01 || near !== c.camera.near) { c.camera.fov = fov; c.camera.near = near; c.camera.updateProjectionMatrix(); }
     Object.assign(H.cam, { yaw, dist: den ? 70 : hero && view !== VIEWS.top ? 60 : now.dist, turning: Math.abs(now.yaw - y0) > 0.02 }); if (!den) { H.cam.at[0] = now.x; H.cam.at[1] = now.z; }
+    for (; met < actors.length; met++) turning.push([actors[met].h.group, 0]);   // whoever came later: friends (online.js), the people of Tết
     for (const [g, y] of turning) g.rotation.y = y + yaw;
     // the lamp that fills the shadows comes round too (the sky module turns the sun), and the shadow map follows the view
     fillDir ??= c.lights.fill.position.clone().sub(c.lights.fill.target.position);

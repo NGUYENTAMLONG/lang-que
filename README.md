@@ -24,7 +24,7 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 | Nút nốt nhạc | Bật cả nhạc và tiếng làng, chỉ tiếng làng, hoặc tắt hết |
 | Nút hoa đào | Đón Tết hoặc cất Tết đi |
 
-Sổ tay, số sao, đai vàng và các lựa chọn được nhớ ngay trong trình duyệt, không gửi đi đâu.
+Sổ tay, số sao, đai vàng và các lựa chọn được nhớ ngay trong trình duyệt, không gửi đi đâu. Chỉ khi vào phòng chung thì tên, trang phục và chỗ bạn đứng mới được gửi cho những người cùng phòng.
 
 ## Âm thanh
 
@@ -38,6 +38,13 @@ Chọn **Một ngày ở võ đường**. Bờm xin vào học võ: quét sân, 
 
 Chọn **Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội lạc trong rừng tre. Ông Ba Bị mắt đỏ rực, nanh nhọn, vác bị to đang đi tuần quanh làng bắt trẻ con. Lẻn sang chùa làng (hoặc chùa lớn sau đê) mà trốn đến sáng: nấp sau nhà, sau cây để ông ta không thấy; bị thấy thì màn hình viền đỏ, chạy thật nhanh. Bị bắt là thua.
 
+Trong lúc chơi có hai nút bật tắt, máy nhớ lựa chọn cho lần sau:
+
+- **Ba Bị dò tìm**: bật thì ông đi tuần, thỉnh thoảng đánh hơi lần về phía bạn, thấy là đuổi. Tắt thì ông chỉ đi dạo, không để ý tới bạn (nhưng đâm sầm vào ông thì vẫn bị tóm).
+- **Radar**: bản đồ tròn ở góc phải, quay theo hướng nhìn: mũi tên trắng là bạn, chấm đỏ là ông Ba Bị, chấm vàng là chùa gần nhất, kèm số bước giữa hai người. Tắt đi thì khó và hồi hộp hơn.
+
+Trong mọi nhiệm vụ, cây cối và đồ vật che tầm nhìn hoặc bị đụng phải sẽ chớp rồi mờ đi, nhưng vẫn chặn đường. Nhà cửa, tường, tháp và hòn non bộ thì luôn đứng nguyên.
+
 | Thao tác | Kết quả |
 |---|---|
 | Bấm xuống đất, vào người, nhà, cây | Bờm tự tìm đường đi tới (qua sông thì đi cầu) |
@@ -45,6 +52,26 @@ Chọn **Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội lạc trong r
 | Nút Trên cao, Theo sau, Mắt Bờm (phím 1, 2, 3) | Nhìn từ trên xuống ra lệnh, đi theo sau lưng, hoặc nhìn qua mắt Bờm |
 | Tới gần dấu chấm than vàng | Nói chuyện, nhận việc tiếp theo |
 | Nút Gióng trống hoặc phím cách | Đánh trống khi đứng cạnh trống |
+
+## Chơi cùng bạn bè
+
+Đang thử trên máy, chưa có trên trang web. Bật máy chủ phòng chung (cần Node 22.19 trở lên):
+
+```bash
+cd server
+npm install     # chỉ lần đầu
+npm start       # rồi mở http://localhost:8750
+```
+
+Mở **Chơi nhiệm vụ**, chọn **Chơi cùng bạn bè**, đặt tên, chọn trang phục, rồi bấm **Chép link mời** và gửi cho bạn bè. Không có link thì không vào được. Mỗi phòng tối đa 20 người.
+
+- Đi lại như trong nhiệm vụ. Bấm vào bạn bè để tới vẫy tay, nút **Nói** có sẵn bảy câu chào (không có chat tự do)
+- Cả phòng chung giờ, mưa và gió: ai kéo thì mọi người cùng thấy
+- Vào nhà thì chỉ người trong cùng nhà thấy nhau
+- Dân làng, con vật, Tết thì mỗi máy tự chạy, không giống hệt nhau
+- Rớt mạng thì tự nối lại vào đúng phòng
+
+Muốn máy khác trong cùng Wi-Fi vào được thì chạy `npm run wifi` thay cho `npm start`, rồi mở game bằng địa chỉ của máy này, ví dụ `http://192.168.1.5:8750`, trước khi chép link. Chỉ dùng trên mạng tin cậy.
 
 ## Tết
 
@@ -77,15 +104,18 @@ Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhá
 
 ## Mã nguồn
 
+Đã làm gì, vì sao, sửa ở đâu, làm gì tiếp: [docs/trien-khai.md](docs/trien-khai.md).
+
 - `js/art.js` hình in cây, nhà, đồ vật. `js/cast.js` người và con vật
 - `js/village.js` bố cục làng. `js/actors.js` hành vi. `js/sky.js` giờ giấc, thời tiết, nước
 - `js/camera.js` góc nhìn: xoay, phóng, trượt, đi theo. `js/main.js` nút bấm và chạm. `js/harness.js`, `lib/` lấy từ papercraft, có chỉnh để chạy mượt
 - `js/estates.js` võ đường, nhà trọ, dinh thự phú ông: bố cục, nhân vật, lời thoại, động tác (`MOVES`). `js/estate-rooms.js` bên trong các nhà đó, kèm chỗ ngồi ăn và chỗ ngủ (`seats`)
 - `js/rooms.js` không gian trong nhà (bảng `ROOMS`), `js/furniture.js` hình in đồ nội thất
-- `js/quest.js` nhiệm vụ: lời thoại và các bước (mảng `STEPS`), tìm đường, đêm hội
+- `js/quest.js` nhiệm vụ: lời thoại và các bước (mảng `STEPS`), tìm đường, đêm hội, ông Ba Bị; `js/radar.js` bản đồ radar
 - `city.html`, `city.css`, `js/city/` cảnh thành phố, tách riêng khỏi làng (chỉ dùng chung góc nhìn, thời tiết và bộ dựng giấy): `map.js` bố cục, `traffic.js` xe cộ và đèn, `actors.js` cư dân, `cast.js` hình người và xe máy, `art.js` hình in, `quest.js` nhiệm vụ, `show.js` đèn và pháo hoa, `batch.js` vẽ cả phố trong một lượt cho mượt
 - `js/sound.js` các giọng và lớp tiếng nền. `js/share.js` hộp thoại, thông báo, chụp ảnh. `js/book.js` sổ tay. `js/tet.js` Tết. `js/device.js` chỉnh nhẹ cho điện thoại (thử trên máy tính: `?phone=1`) và chỗ nhớ trong trình duyệt
 - `js/dojo.js` nhiệm vụ võ đường, `js/rhythm.js` phần bấm theo nhịp
+- `js/online.js` phòng chung phía người chơi. `server/` máy chủ phòng chung (Cloudflare Worker và Durable Object): `worker.js` kiểm tra rồi chuyển tin, không chạy đồng hồ nên phòng vắng thì ngủ. `.assetsignore` những file máy chủ không phát ra
 - `og.jpg` ảnh hiện ra khi chia sẻ link
 - `js/travel.js` nút qua lại giữa làng và phố
-- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố (cần Playwright và Chrome)
+- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố, `check_online.py` của phòng chung (cần Playwright và Chrome)
