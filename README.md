@@ -24,7 +24,7 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 | Nút nốt nhạc | Bật cả nhạc và tiếng làng, chỉ tiếng làng, hoặc tắt hết |
 | Nút hoa đào | Đón Tết hoặc cất Tết đi |
 
-Sổ tay, số sao, đai vàng và các lựa chọn được nhớ ngay trong trình duyệt, không gửi đi đâu. Chỉ khi vào phòng chung thì tên, trang phục và chỗ bạn đứng mới được gửi cho những người cùng phòng.
+Sổ tay, số sao, đai vàng và các lựa chọn được nhớ ngay trong trình duyệt, không gửi đi đâu. Chỉ khi vào phòng chung thì tên, trang phục, chỗ bạn đứng và lời bạn nhắn mới được gửi cho những người cùng phòng; máy chủ không lưu lời nhắn.
 
 ## Âm thanh
 
@@ -47,7 +47,9 @@ Trong mọi nhiệm vụ, cây cối và đồ vật che tầm nhìn hoặc bị
 
 | Thao tác | Kết quả |
 |---|---|
-| Bấm xuống đất, vào người, nhà, cây | Bờm tự tìm đường đi tới (qua sông thì đi cầu) |
+| Bấm xuống đất, vào người, nhà, cây | Bờm tự tìm đường đi tới, qua sông thì đi cầu hay bơi tuỳ đường nào gần |
+| Bấm xuống sông, ao sen, hoặc cứ đi thẳng xuống nước | Bơi, chậm hơn đi bộ. Ông Ba Bị không biết bơi, phải vòng ra cầu |
+| Nút Tốc độ | Thong thả, Thường, Nhanh, Rất nhanh; có ở làng, võ đường, phòng chung và thành phố. Ông Ba Bị, gà con, trâu nhanh chậm theo |
 | Phím mũi tên hoặc W A S D | Tự tay điều khiển Bờm |
 | Nút Trên cao, Theo sau, Mắt Bờm (phím 1, 2, 3) | Nhìn từ trên xuống ra lệnh, đi theo sau lưng, hoặc nhìn qua mắt Bờm |
 | Tới gần dấu chấm than vàng | Nói chuyện, nhận việc tiếp theo |
@@ -55,7 +57,7 @@ Trong mọi nhiệm vụ, cây cối và đồ vật che tầm nhìn hoặc bị
 
 ## Chơi cùng bạn bè
 
-Đang thử trên máy, chưa có trên trang web. Bật máy chủ phòng chung (cần Node 22.19 trở lên):
+Máy chủ thật chạy trên Cloudflare, chỉ mở cho bạn bè có link; trang GitHub Pages chưa có nút này. Chạy thử trên máy (cần Node 22.19 trở lên):
 
 ```bash
 cd server
@@ -63,9 +65,11 @@ npm install     # chỉ lần đầu
 npm start       # rồi mở http://localhost:8750
 ```
 
-Mở **Chơi nhiệm vụ**, chọn **Chơi cùng bạn bè**, đặt tên, chọn trang phục, rồi bấm **Chép link mời** và gửi cho bạn bè. Không có link thì không vào được. Mỗi phòng tối đa 20 người.
+Mở **Chơi nhiệm vụ**, chọn **Chơi cùng bạn bè**, đặt tên, chọn trang phục, rồi bấm **Mời bạn** để chép link và gửi cho bạn bè. Không có link thì không vào được. Mỗi phòng tối đa 20 người.
 
-- Đi lại như trong nhiệm vụ. Bấm vào bạn bè để tới vẫy tay, nút **Nói** có sẵn bảy câu chào (không có chat tự do)
+- Đi lại như trong nhiệm vụ. Bấm vào bạn bè để tới vẫy tay
+- **Trò chuyện**: gõ tự do tối đa 120 chữ, hoặc chọn câu có sẵn. Lời nói hiện trên đầu nhân vật, và trong khung ghi lại từ lúc bạn vào phòng. Phím Enter để gõ, Esc để thôi. Không có người kiểm duyệt, nên chỉ gửi link cho người quen
+- **Bám theo**: chọn một người, nhân vật tự đi theo, cả khi họ bơi qua sông hay vào nhà. Tự đi là thôi bám
 - Cả phòng chung giờ, mưa và gió: ai kéo thì mọi người cùng thấy
 - Vào nhà thì chỉ người trong cùng nhà thấy nhau
 - Dân làng, con vật, Tết thì mỗi máy tự chạy, không giống hệt nhau

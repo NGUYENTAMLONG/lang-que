@@ -13,7 +13,7 @@ import { buildQuest } from './quest.js';
 import { oneDraw } from './batch.js';
 import { PHONE, lighter } from '../device.js';
 import { buildSound } from '../sound.js';
-import { buildBar, buildPhoto } from '../share.js';
+import { buildBar, buildPhoto, pace } from '../share.js';
 
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const HOME = { yaw: 0, pitch: 31, dist: 112, x: 0, z: -9, y: 2.5, lens: 1.2 };
@@ -58,7 +58,7 @@ async function main() {
   H.start();
   const before = new Set(H.scene.children); sky = buildSky(H, V, env); for (const o of H.scene.children) if (!before.has(o) && o.name === 'river') o.visible = false;   // the village river's ripples
   sound = buildSound({ H, env, actors, land: { town: true, water: (x, z) => Math.max(0, Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz) - 1) * LAKE.rx } });
-  let feet = 0, foot = 0; const walk = (dt) => { if (quest.on && quest.hero.mode === 'walk' && (feet -= dt) <= 0) { feet = 0.27; sound.foot(foot++, env.rain > 0.3 ? 'water' : 'path'); } };
+  let feet = 0, foot = 0; const walk = (dt) => { if (quest.on && quest.hero.mode === 'walk' && (feet -= dt) <= 0) { feet = 0.27 / pace(); sound.foot(foot++, env.rain > 0.3 ? 'water' : 'path'); } };
   addEventListener('click', (e) => { if (e.target.closest?.('button, summary, a')) sound.play('thunk', { k: 0.12 }); });
   show = buildShow(H, (name, x, z) => sound.play(name, { at: [x, z], k: name === 'boom' ? 0.4 : 0.3, reach: 70 }));
   const FRIENDS = ['Xe buýt số 9', 'Cô chạy bộ', 'Cô hàng rong', 'Anh giao hàng', 'Khách du lịch', 'Cô dắt chó', 'Anh phát bưu phẩm', 'Cô chở hoa', 'Thuyền thiên nga'];

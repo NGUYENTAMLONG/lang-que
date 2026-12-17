@@ -2,7 +2,7 @@
 // they are, only where they are bound: every machine finds the same way there by itself (quest.js), so little goes over the line.
 import * as THREE from 'three';
 import { person, tools } from './cast.js';
-import { kept, keep } from './device.js';
+import { PHONE, kept, keep } from './device.js';
 import { SPEED } from './quest.js';
 import { dialog, toast } from './share.js';
 
@@ -19,11 +19,11 @@ const HOME = [-5, 0.4], OFTEN = 0.25;   // OFTEN: s between two messages about t
 const $ = (id) => document.getElementById(id), make = (tag, o) => Object.assign(document.createElement(tag), o);
 const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('');
 
-export function buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock }) {
+export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, clock }) {
   const key = secret(), friends = new Map(), dolls = [], url = new URL(location.href);   // key: who this page is, known to the server alone, so that a broken line can be taken up again
   let room = null, ws = null, me = null, sky = null, tries = 0, again = 0, beat = 0, heard = true, sent = null, wait = 0, skyWait = 0, skyNew = false;
   const now = () => performance.now() / 1000, place = () => rooms.on || '', tell = (m) => { if (me && ws?.readyState === 1) ws.send(JSON.stringify(m)); };
-  const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s + 0.3, a.pos.z];
+  const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s + 0.3 - (a.deep || 0) * 1.1, a.pos.z];
 
   // ---- the paper dolls: cut the first time somebody wears that costume, and kept for the next one -------------------------------
   function doll(look) {
@@ -31,47 +31,83 @@ export function buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock
     const P = person(H, 'ban' + look, LOOKS[look][1]); P.scale = 0.86; a = cast.add(P, ...HOME, { story: true, inside: true, nightHome: false, says: ['...'] });
     a.hidden = a.h.manual = true; H.fold(a.h, false, 0); a.look = look; a.tag = $('names').appendChild(make('b', { hidden: true })); dolls.push(a); return a;
   }
-  function dress(p, look, called) { const a = doll(LOOKS[look] ? look : 0); a.player = p; a.name = a.tag.textContent = called; a.mode = 'idle'; return a; }
+  function dress(p, look, called) { const a = doll(LOOKS[look] ? look : 0); a.player = p; a.name = a.tag.textContent = called; a.mode = 'idle'; a.afloat = false; return a; }
   function away(a) { a.player = a.drive = null; a.tag.hidden = true; cast.fold(a, false); }
 
   // ---- friends --------------------------------------------------------------------------------------------------------------------
   /** Put a friend where the server last heard of them, and as far along their way as they have come since. */
   function catchUp(f) {
     const p = f.a.pos; p.x = f.x; p.z = f.z; f.way = quest.route(f.tx, f.tz, p);
-    for (let left = (now() - f.since) * SPEED; left > 0 && f.way.length;) { const [x, z] = f.way[0], l = Math.hypot(x - p.x, z - p.z); if (l <= left) { p.x = x; p.z = z; f.way.shift(); } else { p.x += (x - p.x) / l * left; p.z += (z - p.z) / l * left; } left -= l; }
+    for (let left = now() - f.since; left > 0 && f.way.length; left -= 0.1) quest.along(f.a, f.way, SPEED * f.v, 0.1);   // in strides: in the water they are slower
   }
   function walk(f, dt) {
     const here = f.place === place(); if (here !== f.here) { f.here = here; if (here) catchUp(f); cast.fold(f.a, here); }   // in another house, or out of doors while you are in: not to be seen
-    f.a.mode = here && quest.along(f.a, f.way, SPEED, dt) ? 'walk' : 'idle';
+    f.a.mode = here && quest.along(f.a, f.way, SPEED * f.v, dt) ? 'walk' : 'idle';
   }
-  function meet(m) { const f = { ...m, since: now() - m.age, way: [], here: null }; f.a = dress(f, m.look, m.name); f.a.drive = (dt) => walk(f, dt); friends.set(m.id, f); }
+  function meet(m) { const f = { ...m, since: now() - m.age, way: [], here: null }; f.a = dress(f, m.look, m.name); f.a.drive = (dt) => walk(f, dt); f.a.pace = m.v; friends.set(m.id, f); }
   function part(id) { const f = friends.get(id); if (f) { away(f.a); friends.delete(id); } }
   function bound(f, m) {
-    Object.assign(f, m, { since: now() }); if (!f.here || f.place !== place()) return;
+    Object.assign(f, m, { since: now() }); f.a.pace = m.v; if (!f.here || f.place !== place()) return;
     if (Math.hypot(f.a.pos.x - f.x, f.a.pos.z - f.z) > 4) catchUp(f); else f.way = quest.route(f.tx, f.tz, f.a.pos);   // a step or two out is made good on the way
   }
-  const greet = (a, i) => { a.wave = 1.6; a.jump = 1; sound.play('chime', { k: 0.08 }); if (i) say(LINES[i], () => above(a)); };
+  /** Words over somebody's head, the last ones gone; longer words stay longer. */
+  const speak = (a, text) => { if (a.words) a.words.t = 0; a.words = say(text, () => (a.hidden || env.folded ? null : above(a)), 2.4 + text.length * 0.065); };
+  const greet = (a, i) => { a.wave = 1.6; a.jump = 1; sound.play('chime', { k: 0.08 }); if (i) speak(a, LINES[i]); };
+
+  // ---- the chat: what has been said since you came in. It is written down here and nowhere else, and gone when you leave ------------
+  let unread = 0, spoke = []; const log = $('log'), box = $('chat'), words = box.querySelector('input');
+  const clear = () => { log.replaceChildren(); unread = 0; badge(); }, badge = () => { const b = $('chatter').lastChild; b.hidden = !unread; b.textContent = unread > 99 ? '99+' : unread; };
+  /** One more line: p is whoever said it, or null for what merely happened. */
+  function note(p, text) {
+    const end = log.scrollHeight - log.scrollTop - log.clientHeight < 30, l = make('p'), t = make('time', { textContent: new Date().toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' }) }); l.append(t);
+    if (p) { const i = make('i'); i.style.background = LOOKS[p.look]?.[1].shirt; l.append(i, make('b', { textContent: p === me ? `${me.a.name} (bạn)` : p.name }), ' '); if (box.hidden && p !== me) { unread++; badge(); } } else l.className = 'event';
+    l.append(text); log.append(l); if (log.childElementCount > 200) log.firstChild.remove(); if (end || p === me) log.scrollTop = log.scrollHeight;
+  }
+  function open(yes) { box.hidden = !yes; $('chatter').setAttribute('aria-expanded', yes); if (yes) { unread = 0; badge(); log.scrollTop = log.scrollHeight; } }
+  const tooFast = () => { spoke = spoke.filter((t) => now() - t < 10); if (spoke.length >= 5) { toast('Nói từ từ thôi nhé!'); return true; } spoke.push(now()); };   // the server lets through one more than this
+  box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') e.target.blur(); });   // what is typed here does not steer
+  box.querySelector('form').onsubmit = (e) => {
+    e.preventDefault(); const s = words.value.trim(); if (!s) return words.blur();
+    if (ws?.readyState !== 1) return toast('Đang mất kết nối, chờ một chút nhé.'); if (tooFast()) return;
+    tell({ t: 'chat', s }); words.value = ''; if (!PHONE) words.blur();   // the keys walk again; Enter comes back here
+  };
+  words.placeholder = PHONE ? 'Nhắn cả phòng...' : 'Enter để trò chuyện'; $('chatter').onclick = () => { open(box.hidden); if (!box.hidden) words.focus(); }; $('shut').onclick = () => { open(false); $('chatter').focus(); };
+  addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !me?.a || e.isComposing || e.target.closest('button, a, summary, select, input, dialog, [role=slider]')) return; e.preventDefault(); open(true); words.focus(); });
+
+  addEventListener('click', (e) => { const b = e.target.closest?.('#quest button, #cam button, #plate button, #lines button'); if (me && e.detail && b && b === document.activeElement) b.blur(); });   // pressed with the mouse: or Enter would press it again
+
+  // ---- following a friend, through doors too -------------------------------------------------------------------------------------------
+  let tail = null, tailT = 0; const whom = $('tail').querySelector('select'), tailed = () => { const f = friends.get(tail); whom.replaceChildren(make('option', { value: '', textContent: 'không ai' }), ...[...friends.values()].map((q) => make('option', { value: q.id, textContent: q.name }))); whom.value = f ? tail : ''; $('tail').classList.toggle('on', !!f); $('tail').hidden = !friends.size; };
+  function follow(id) { const f = friends.get(id); tail = f ? id : null; tailT = 0; quest.follow(f?.a ?? null); tailed(); if (f) toast(`Đang bám theo ${f.name}. Tự đi là thôi bám.`); }
+  $('tail').addEventListener('keydown', (e) => e.stopPropagation()); whom.onchange = () => { follow(+whom.value); whom.blur(); };
+  function pursue(dt) {
+    const f = friends.get(tail); if (!f) return; if (!quest.led) { tail = null; tailed(); return; }   // the player has gone their own way
+    if (f.place === place() || (tailT -= dt) > 0) return; tailT = 0.5;
+    if (place()) return rooms.leave(); const [x, z] = V.doors[f.place] ?? [], p = me.a.pos; if (x === undefined) return;
+    if (Math.hypot(x - p.x, z - p.z) < 2.2) rooms.enter(f.place); else quest.go(x, z);
+  }
 
   // ---- the line ----------------------------------------------------------------------------------------------------------------------
   const skyNow = () => ({ hour: env.hour % 24, rain: env.rainT, wind: env.windT, auto: env.auto });
   function setSky(s) { sky = { hour: s.hour, t: now() }; env.rainT = s.rain; env.windT = s.wind; clock(s.auto); }
-  const roll = () => { const all = [...friends.values()].map((f) => f.name); $('goal').textContent = all.length ? `${all.length + 1} người: bạn, ${all.slice(0, 4).join(', ')}${all.length > 4 ? '...' : ''}` : 'Mới có mình bạn. Gửi link mời bạn bè nhé!'; };
+  const roll = () => { const all = [...friends.values()].map((f) => f.name); $('goal').textContent = all.length ? `${all.length + 1} người: bạn, ${all.slice(0, 4).join(', ')}${all.length > 4 ? '...' : ''}` : 'Mới có mình bạn. Gửi link mời bạn bè nhé!'; tailed(); };
   const HEAR = {
     room(m) {
-      const back = !!me; tries = 0; me = { id: m.you }; for (const id of [...friends.keys()]) part(id);
-      if (back) me.a = quest.hero; else { me.a = dress(me, kept.look ?? 0, m.name); $('sort').textContent = 'Phòng chung'; document.body.classList.add('together'); quest.visit(me.a, start(), leave); }
-      m.all.forEach(meet); setSky(m.sky); sent = null; roll(); if (back) toast('Đã nối lại với phòng.');
+      const back = !!me, was = tail; tries = 0; me = { id: m.you, look: kept.look ?? 0 }; for (const id of [...friends.keys()]) part(id);
+      if (back) me.a = quest.hero; else { me.a = dress(me, kept.look ?? 0, m.name); $('sort').textContent = 'Phòng chung'; document.body.classList.add('together'); clear(); open(!PHONE); quest.visit(me.a, start(), leave); }
+      m.all.forEach(meet); setSky(m.sky); sent = null; tail = friends.has(was) ? was : null; if (tail) quest.follow(friends.get(tail).a); else if (quest.led) quest.follow(null); roll(); note(null, back ? 'Đã nối lại với phòng.' : 'Bạn vào phòng.'); if (back) toast('Đã nối lại với phòng.');
     },
-    join(m) { meet(m); roll(); toast(`${m.name} vừa vào phòng.`); },
-    left(m) { const f = friends.get(m.id); if (!f) return; toast(`${f.name} đã rời phòng.`); part(m.id); roll(); },
+    join(m) { meet(m); roll(); toast(`${m.name} vừa vào phòng.`); note(null, `${m.name} vào phòng.`); },
+    left(m) { const f = friends.get(m.id); if (!f) return; toast(`${f.name} đã rời phòng.`); note(null, `${f.name} rời phòng.`); part(m.id); if (tail === m.id) quest.follow(tail = null); roll(); },
     go(m) { const f = friends.get(m.id); if (f) bound(f, m); },
-    hi(m) { const f = friends.get(m.id); if (f?.here && LINES[m.i]) greet(f.a, m.i); },
+    hi(m) { const f = friends.get(m.id); if (!f || !LINES[m.i]) return; note(f, m.i ? LINES[m.i] : 'vẫy tay'); if (f.here) greet(f.a, m.i); },
+    chat(m) { const p = m.id === me.id ? me : friends.get(m.id); if (!p) return; note(p, m.s); if (p !== me) sound.play('chime', { k: 0.05 }); if (p === me || p.here) { p.a.wave = Math.max(p.a.wave || 0, 0.7); speak(p.a, m.s); } },
     sky(m) { setSky(m.sky); },
   };
   const start = () => { for (let i = 0; i < 20; i++) { const u = Math.random() * 6.28, x = HOME[0] + Math.cos(u) * 1.8, z = HOME[1] + Math.sin(u) * 1.2; if (quest.free(x, z)) return [x, z]; } return HOME; };
   function connect() {
     clearTimeout(again); const s = ws = new WebSocket(`${SERVER}/phong/${room}`); heard = true;
-    s.onopen = () => { const a = me?.a, [x, z] = a ? [a.pos.x, a.pos.z] : HOME; s.send(JSON.stringify({ t: 'join', key, name: kept.name ?? '', look: kept.look ?? 0, x, z, tx: x, tz: z, place: a ? place() : '', sky: skyNow() })); };
+    s.onopen = () => { const a = me?.a, [x, z] = a ? [a.pos.x, a.pos.z] : HOME; s.send(JSON.stringify({ t: 'join', key, name: kept.name ?? '', look: kept.look ?? 0, x, z, tx: x, tz: z, place: a ? place() : '', v: quest.pace, sky: skyNow() })); };
     s.onmessage = (e) => { if (s !== ws) return; heard = true; if (e.data !== 'pong') { const m = JSON.parse(e.data); HEAR[m.t]?.(m); } };
     s.onclose = (e) => {
       if (s !== ws) return; ws = null;
@@ -83,7 +119,7 @@ export function buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock
   const over = (why) => { if (me) quest.stop(); else leave(); toast(why); };
   /** Out of the room, and the village is your own again. */
   function leave() {
-    clearTimeout(again); const s = ws; ws = null; s?.close(); for (const id of [...friends.keys()]) part(id); if (me?.a) away(me.a); me = room = sky = null; tries = 0;
+    clearTimeout(again); const s = ws; ws = null; s?.close(); for (const id of [...friends.keys()]) part(id); if (me?.a) away(me.a); me = room = sky = tail = null; tries = 0; spoke = []; clear(); open(false); words.value = '';
     document.body.classList.remove('together'); $('sort').textContent = 'Nhiệm vụ'; url.searchParams.delete('phong'); history.replaceState(null, '', url);
   }
   setInterval(() => { if (ws?.readyState !== 1) return; if (!heard) { const s = ws; s.onclose({ code: 0 }); s.close(); return; } heard = false; ws.send('ping'); }, 25000);   // no answer since the last one: the line is dead, whatever the browser thinks
@@ -91,7 +127,7 @@ export function buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock
   // ---- at the door: a name, a costume; and the link to pass on ---------------------------------------------------------------------------
   let door = null; function ask(code) {
     if (!door) {
-      door = dialog('door', '<form method="dialog"><h2></h2><label>Tên của bạn<input name="name" maxlength="16" autocomplete="nickname" placeholder="Khách"></label><fieldset><legend>Trang phục</legend></fieldset><p>Ai có link mời mới vào được phòng. Mọi người trong phòng thấy tên và chỗ bạn đứng.</p><div><button type="submit" class="go"></button><button type="button" data-close>Để sau</button></div></form>');
+      door = dialog('door', '<form method="dialog"><h2></h2><label>Tên của bạn<input name="name" maxlength="16" autocomplete="nickname" placeholder="Khách"></label><fieldset><legend>Trang phục</legend></fieldset><p>Ai có link mời mới vào được phòng. Mọi người trong phòng thấy tên, chỗ bạn đứng và lời bạn nhắn.</p><div><button type="submit" class="go"></button><button type="button" data-close>Để sau</button></div></form>');
       LOOKS.forEach(([title, o], i) => { const l = make('label', { title }), c = make('i'), r = make('input', { type: 'radio', name: 'look', value: i }); c.style.background = `linear-gradient(${o.shirt} 58%, ${o.pants} 58%)`; l.append(r, c, title); door.querySelector('fieldset').append(l); });
       door.querySelector('form').onsubmit = (e) => { const d = new FormData(e.target); keep({ name: d.get('name').trim(), look: +d.get('look') }); room = door.code; url.searchParams.set('phong', room); history.replaceState(null, '', url); toast('Đang vào phòng...'); connect(); };
     }
@@ -104,7 +140,7 @@ export function buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock
   }
   $('friends').hidden = !SERVER; $('friends').onclick = () => ask(); $('invite').onclick = invite;
   LINES.forEach((text, i) => { const b = make('button', { textContent: text }); b.onclick = () => wave(i); i ? $('lines').append(b) : $('greet').prepend(b); });
-  function wave(i = 0) { if (!me?.a || wave.t > now()) return; wave.t = now() + 0.8; greet(me.a, i); tell({ t: 'hi', i }); $('chat').open = false; }
+  function wave(i = 0) { if (!me?.a || wave.t > now()) return; wave.t = now() + 0.8; greet(me.a, i); note(me, i ? LINES[i] : 'vẫy tay'); tell({ t: 'hi', i }); }
   { const code = url.searchParams.get('phong'); if (SERVER && code) { if (/^[a-z0-9]{16}$/.test(code)) ask(code); else toast('Link mời này không đúng.'); } }
 
   // ---- every frame ---------------------------------------------------------------------------------------------------------------------------
@@ -116,20 +152,20 @@ export function buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock
   /** Tell the others where you are bound, once it is no longer what they were told. */
   function report(dt) {
     if ((wait -= dt) > 0) return; const p = me.a.pos, [tx, tz] = quest.bound(), here = place();
-    if (sent && sent.place === here) {
+    if (sent && sent.place === here && sent.v === quest.pace) {
       const ax = tx - p.x, az = tz - p.z, l = Math.hypot(ax, az), sx = sent.tx - p.x, sz = sent.tz - p.z;
       if (Math.hypot(tx - sent.tx, tz - sent.tz) < 0.5) return;
-      if (quest.steering && l > 0.5) { const along = (sx * ax + sz * az) / l, off = Math.abs(sx * az - sz * ax) / l; if (along > Math.min(2.5, l - 0.6) && off < 0.5 + along * 0.1) return; }   // keys: still straight on
+      if (quest.steering && l > 0.5) { const along = (sx * ax + sz * az) / l, off = Math.abs(sx * az - sz * ax) / l; if (along > Math.min(2.5 * sent.v, l - 0.6) && off < 0.5 + along * 0.1) return; }   // keys: still straight on
     }
-    wait = OFTEN; sent = { x: p.x, z: p.z, tx, tz, place: here }; tell({ t: 'go', ...sent });
+    wait = OFTEN; sent = { x: p.x, z: p.z, tx, tz, place: here, v: quest.pace }; tell({ t: 'go', ...sent });
   }
   function step(dt) {
     if (!me?.a) return;
     if (sky) env.hour = (sky.hour + (env.auto ? (now() - sky.t) / env.secondsPerHour : 0)) % 24;
     skyWait -= dt; if (skyNew && skyWait <= 0) { skyNew = false; skyWait = OFTEN; tell({ t: 'sky', sky: skyNow() }); }
-    report(dt); tag(me.a); for (const f of friends.values()) tag(f.a);
+    pursue(dt); report(dt); tag(me.a); for (const f of friends.values()) tag(f.a);
   }
   /** Somebody here has pulled at the sun, the cloud or the pinwheel: the whole room gets it. */
   const weather = () => { if (me) { sky = { hour: env.hour, t: now() }; skyNew = true; } };
-  return { step, weather, wave, ask, get on() { return !!me; }, get room() { return room; }, get friends() { return friends; }, get line() { return ws; } };
+  return { step, weather, wave, ask, follow, get on() { return !!me; }, get room() { return room; }, get friends() { return friends; }, get line() { return ws; } };
 }

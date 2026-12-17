@@ -6,5 +6,6 @@
   "send_metrics": false,
   "assets": { "directory": "..", "run_worker_first": ["/phong/*"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "8750", "simple": { "limit": 60, "period": 60 } }],   // knocks a minute from one address; a whole class may share one
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
 }

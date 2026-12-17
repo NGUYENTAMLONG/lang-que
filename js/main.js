@@ -33,7 +33,7 @@ async function main() {
   const photo = buildPhoto({ H, sound: { play: (...a) => sound.play(...a) } });
   const V = buildVillage(H);
   let sky, quest, rooms, birds, book, tet, online, rescale = 0; const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s * 0.8 + 0.3 + (a.up || 0), a.pos.z];
-  const fx = { ripple: (...a) => sky.ripple(...a), hearts: (a) => sky.hearts(...above(a)), say: (t, a) => { if (!a.hidden) say(t, () => above(a)); }, chat: (t, a) => { if (quest && !quest.on) fx.say(t, a); },
+  const fx = { ripple: (...a) => sky.ripple(...a), plunge: ({ pos: { x, z } }) => { sky.spray(x, z); sound.play('splash', { at: [x, z], k: 0.2 }); }, hearts: (a) => sky.hearts(...above(a)), say: (t, a) => { if (!a.hidden) say(t, () => above(a)); }, chat: (t, a) => { if (quest && !quest.on) fx.say(t, a); },
     drum: () => { const d = V.schoolDrum.spring; d.v += 2; d.atRest = false; d.locked = true; drums([-38, -20]); if (Math.hypot(cam.want.x + 38, cam.want.z + 20) < 50 && !rooms?.on) say('Tùng! Tùng! Tùng!', () => V.houses.trongtruong.mid); } };   // the school drum strikes itself (actors.js)
   const cast = buildActors(H, V, env, fx);
   const near = (k) => [V.houses[k].mid[0], V.houses[k].mid[2]], sound = buildSound({ H, env, actors: cast.actors, land: { water: (x, z) => RIVER.dist(x, z), pond: [POND.x, POND.z], bells: [near('chua'), near('chualon')] } });
@@ -48,7 +48,7 @@ async function main() {
   let inside = null, feet = 0, foot = 0, tick = 0; const YARD = [84, -51];
   function heard(dt) {
     if (!rooms) return; if (rooms.on !== inside) { inside = rooms.on; sound.play('thunk', { k: 0.3 }); sound.flap(!!inside, 0.8); }
-    if (quest?.on && quest.hero.mode === 'walk' && (feet -= dt) <= 0) { feet = 0.27; const { x, z } = quest.hero.pos; sound.foot(foot++, rooms.on || deckY(x, z) ? 'wood' : env.rain > 0.3 ? 'water' : 'grass'); }
+    if (quest?.on && quest.hero.mode === 'walk' && (feet -= dt) <= 0) { const { pos: { x, z }, afloat } = quest.hero; feet = afloat ? 0.48 : 0.27 / quest.pace; sound.foot(foot++, rooms.on || deckY(x, z) ? 'wood' : afloat || env.rain > 0.3 ? 'water' : 'grass'); }
     if (quest?.night?.seen > 0 && !quest.night.over) { const n = Math.floor(performance.now() / 430); if (n !== tick) { tick = n; sound.play('drum', { k: 0.3, f: 62 }); } return; }
     env.quiet = !!quest?.dojo.busy; if (env.quiet) return;
     const n = Math.floor(cast.beat / 0.8); if (n !== tick) { tick = n; if (!rooms.on && H.cam.dist < 110 && Math.hypot(H.target.x - YARD[0], H.target.z - YARD[1]) < 45 && actors.some((a) => a.act === 'quyen' && !a.hidden && a.mode === 'idle')) sound.play(n % 4 ? 'whoosh' : 'drum', { at: YARD, k: n % 4 ? 0.07 : 0.2 }); }
@@ -87,7 +87,7 @@ async function main() {
     const u = env.hour / 24, w = $('wire').clientWidth, s = $('sun').style; s.left = u * w + 'px'; s.top = 5 + 25 * 4 * u * (1 - u) * 0.98 - 12 + 'px';
     $('sunart').style.opacity = env.night > 0.5 ? 0 : 1; $('moonart').style.opacity = env.night > 0.5 ? 1 : 0;
     $('wind').style.setProperty('--pull', env.windT); $('rain').style.setProperty('--pull', env.rainT); $('drips').style.opacity = clamp(env.rainT * 3, 0, 1);
-    for (const b of [...bubbles]) { b.t -= dt; const p = project(b.at()); b.el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-120%)`; if (b.t <= 0) { b.el.remove(); bubbles.delete(b); } }
+    for (const b of [...bubbles]) { b.t -= dt; const q = b.at(), p = q && project(q); b.el.hidden = !p || p.behind; if (p) b.el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-120%)`; if (b.t <= 0) { b.el.remove(); bubbles.delete(b); } }
     if ((uiT -= dt) > 0) return; uiT = 0.25;
     const hh = Math.floor(env.hour), mm = Math.floor((env.hour - hh) * 6) * 10, clock = `${hh}:${String(mm).padStart(2, '0')}`; $('clock').textContent = clock;
     const sk = env.rainT > 0.75 ? 'mưa rào' : env.rainT > 0.35 ? 'mưa' : env.rainT > 0.08 ? 'mưa phùn' : env.night > 0.5 ? 'trời quang' : 'nắng', wi = env.windT > 0.75 ? 'gió to' : env.windT > 0.4 ? 'gió lộng' : env.windT > 0.12 ? 'gió nhẹ' : 'lặng gió';
@@ -97,7 +97,7 @@ async function main() {
 
   // ---- touching the picture: the nearest thing under the pointer answers ------------------------------------------------------------
   const canvas = H.renderer.domElement, _v = new THREE.Vector3(), bubbles = new Set();
-  const project = ([x, y, z]) => { _v.set(x, y, z).project(H.camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight }; };
+  const project = ([x, y, z]) => { _v.set(x, y, z).project(H.camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, behind: _v.z > 1 }; };
   const houses = [['dinh', 'Đình làng', 5], ['A', 'Nhà ngói ba gian', 3.4], ['B', 'Nhà tranh', 3.2], ['C', 'Nhà tranh', 3.2], ['D', 'Nhà ngói bên sông', 3.4], ['E', 'Nhà tranh', 3.2], ['F', 'Nhà tranh', 3.2], ['chua', 'Chùa làng', 4], ['gate', 'Cổng làng', 3.4], ['mieu', 'Miếu nhỏ', 2], ['trong', 'Trống hội', 1.3], ['S0', 'Hàng hoa quả', 2.4], ['S1', 'Hàng rau', 2.4], ['S2', 'Hàng bánh', 2.4], ['chualon', 'Chùa lớn', 7], ['L0', 'Lớp vỡ lòng', 3.2], ['L1', 'Lớp học chữ', 3.2], ['L2', 'Lớp học tính', 3.2], ['trongtruong', 'Trống trường', 1.3], ['leu', 'Lều coi măng', 2.4], ['doi', 'Nhà trên đồi', 3], ...ESTATE_HOUSES];
   function hit(mx, my) {
     let best = null, bd = 1; const u0 = innerHeight / (2 * Math.tan(H.camera.fov * Math.PI / 360)), dir = H.camera.getWorldDirection(new THREE.Vector3());
@@ -114,7 +114,7 @@ async function main() {
     if (RIVER.dist(g.x, g.z) < RIVER_HALF || ((g.x - POND.x) / POND.rx) ** 2 + ((g.z - POND.z) / POND.rz) ** 2 < 0.9) return { name: RIVER.dist(g.x, g.z) < RIVER_HALF ? 'Sông' : 'Ao sen', water: [g.x, g.z] };
     return Math.hypot(g.x + 10, g.z + 4.6) < 1.8 ? { name: 'Giếng làng', well: true, at: [-10, 2.6, -4.6] } : { ground: [g.x, g.z] };
   }
-  const say = (text, at) => { const el = document.createElement('div'); el.innerHTML = '<span></span>'; el.firstChild.textContent = text; $('bubbles').append(el); bubbles.add({ el, at, t: 2.1 }); };
+  const say = (text, at, t = 2.1) => { const el = document.createElement('div'); el.innerHTML = '<span></span>'; el.firstChild.textContent = text; $('bubbles').append(el); const b = { el, at, t }; bubbles.add(b); return b; };
   function touch(o) {
     if (!o) return;
     hideHint();
@@ -160,7 +160,7 @@ async function main() {
   for (const b of document.querySelectorAll('#games button')) b.addEventListener('click', () => { $('games').open = false; });
   $('games').addEventListener('toggle', hideHint);
   tet = buildTet({ H, V, env, cast, cam, sky, sound, say, book });
-  online = buildOnline({ H, env, cast, cam, quest, rooms, say, sound, clock: setAuto });
+  online = buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, clock: setAuto });
   window.__game = { H, V, env, actors, cast, sky, cam, hit, touch, project, quest, rooms, sound, photo, book, tet, online };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });

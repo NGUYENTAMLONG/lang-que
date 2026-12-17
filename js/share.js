@@ -1,5 +1,5 @@
 // What both pictures share round the frame: the little buttons, the notes that pop up, and the photograph in a lacquer frame.
-import { PHONE } from './device.js';
+import { PHONE, kept, keep } from './device.js';
 
 const $ = (id) => document.getElementById(id);
 export const SITE = location.host + location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');
@@ -42,6 +42,13 @@ export function buildPhoto({ H, sound }) {
     show(c, 'lang-que', `${name}: ${line}`); sound?.play('rim', { k: 0.5 }); document.body.classList.add('flash'); setTimeout(() => document.body.classList.remove('flash'), 350);
   }); };
   return { step, snap };
+}
+const PACES = [[0.7, 'Thong thả'], [1, 'Thường'], [1.5, 'Nhanh'], [2, 'Rất nhanh']], gear = () => { const i = PACES.findIndex(([v]) => v === kept.pace); return i < 0 ? 1 : i; };
+/** How fast whoever is being played goes, as a multiple of the usual. */
+export const pace = () => PACES[gear()][0];
+/** The button that changes it. */
+export function buildPace() {
+  const b = $('pace'), paint = () => { b.textContent = `Tốc độ: ${PACES[gear()][1]}`; }; paint(); b.onclick = () => { keep({ pace: PACES[(gear() + 1) % PACES.length][0] }); paint(); };
 }
 /** The sound button, and words for fingers instead of a mouse. */
 export function buildBar({ sound, place }) {

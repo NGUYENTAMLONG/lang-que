@@ -7,6 +7,7 @@ import { tools } from './cast.js';
 import { FORMS, LESSON } from './estates.js';
 import { buildRhythm } from './rhythm.js';
 import { kept, keep } from './device.js';
+import { pace } from './share.js';
 
 const { draw2: D, drawnPiece, rng } = P2, $ = (id) => document.getElementById(id);
 const LEAVES = [[80.6, -46.2], [86.4, -45.2], [89.6, -52.2], [81.8, -52.6], [76.6, -54.6]], SACKS = [[140.4, -22.6], [142.6, -23.2], [144.6, -22.4], [140.6, -18.6], [142.8, -17.8], [144.8, -18.8]], HOLD = 3, DRY = 52;
@@ -58,7 +59,7 @@ export function buildDojo({ H, V, env, cast, cam, sound, rooms, book, say, q }) 
     if (a.hidden) fold(a, true); [a.pos.x, a.pos.z] = [a.home0[0], a.home0[1]]; a.mode = 'idle'; a.mine = -1;
     a.drive = (dt) => {
       const tr = q.trail(), p = a.mine < 0 ? null : tr[Math.max(0, tr.length - 1 - (a.mine + 1) * 15)]; if (!p) { a.mode = 'idle'; return; }
-      const dx = p[0] - a.pos.x, dz = p[1] - a.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, 5.6 * dt); a.mode = d > 0.25 ? 'walk' : 'idle'; if (d < 1e-3) return; a.pos.x += dx / d * m; a.pos.z += dz / d * m; a.ph += m * 1.6; if (d > 0.25) a.head = [dx, dz];
+      const dx = p[0] - a.pos.x, dz = p[1] - a.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, 5.6 * pace() * dt); a.mode = d > 0.25 ? 'walk' : 'idle'; if (d < 1e-3) return; a.pos.x += dx / d * m; a.pos.z += dz / d * m; a.ph += m * 1.6; if (d > 0.25) a.head = [dx, dz];
     };
   }
   const stall = (a) => { a.drive = null; fold(a, false); a.mode = 'in'; a.t = 4; [a.pos.x, a.pos.z] = a.home; };

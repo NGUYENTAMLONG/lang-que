@@ -14,6 +14,7 @@ Ghi lại đã làm gì, nằm ở đâu, vì sao làm thế, và còn phải l�
 | Võ đường, nhà trọ, dinh thự, âm thanh, sổ tay, Tết, điện thoại | 17/12 | nhánh `vo-duong-dinh-thu`, gộp ở `4445773` |
 | Radar, nút Ba Bị dò tìm, vật cản chớp mờ | 17/12 | nhánh `phong-chung` |
 | Phòng chung, bước 1 của bản online | 17/12 | nhánh `phong-chung` |
+| Chat tự do, tốc độ đi, bám theo bạn, bơi qua sông | 17/12 | nhánh `phong-chung` |
 
 Xem một phần đã đổi những gì: `git show <mã>`. Xem lịch sử một file: `git log -p -- js/quest.js`.
 
@@ -21,6 +22,14 @@ Xem một phần đã đổi những gì: `git show <mã>`. Xem lịch sử mộ
 
 - `js/radar.js` vẽ bản đồ tròn. `js/quest.js`: `switches()` là hai nút bật tắt, `stalk()` là ông Ba Bị mỗi khung hình, `smell()` là lúc ông đánh hơi.
 - Vật cản: `cards`, `unveil()` quyết định cái nào đang che, `blink()` và `ghost()` làm nó chớp rồi mờ. Nhà có `fixed`, tháp và hòn non bộ có `big`, hai loại này không bao giờ mờ.
+
+## Bơi và tốc độ
+
+- `js/quest.js`: `land()` cho biết mỗi chỗ là khô, nước nông, nước sâu, mặt cầu hay bị chặn; `cell()` nhớ lại kết quả theo ô 1/4 đơn vị. `can()` là luật bước từ chỗ này sang chỗ kia: không ai trèo qua lan can cầu.
+- `route()` tìm đường bằng A*, nước sâu tính đắt gấp đôi, nên chỉ bơi khi gần hơn hẳn so với đi cầu. Tham số cuối là có biết bơi không: ông Ba Bị thì không.
+- `free()` vẫn nghĩa là "khô và trống" như cũ: ông Ba Bị nhìn và đánh hơi dựa vào nó, nên xuống sông là khuất mắt ông.
+- `wade()` đặt `a.afloat` và cho tốc độ bơi (`SWIM`). Dáng bơi và vòng sóng ở `pose()` trong `js/actors.js`.
+- Tốc độ: `PACES`, `pace()`, `buildPace()` trong `js/share.js`, dùng chung cho làng và thành phố, nhớ trong trình duyệt. Hồ ở thành phố chưa bơi được.
 
 ## Phòng chung
 
@@ -33,7 +42,7 @@ Xem một phần đã đổi những gì: `git show <mã>`. Xem lịch sử mộ
 
 Chỗ nối vào game cũ:
 
-- `js/quest.js`: `visit()` cho đi dạo không nhiệm vụ, `bound()` cho biết đang đi tới đâu, `along()` đi theo một đường, `route()` tìm đường
+- `js/quest.js`: `visit()` cho đi dạo không nhiệm vụ, `bound()` cho biết đang đi tới đâu, `along()` đi theo một đường, `route()` tìm đường, `follow()` bám theo một người
 - `js/main.js`: gọi `online.step()` mỗi khung hình, `online.weather()` khi ai kéo mặt trời, mây, chong chóng, `online.wave()` khi chạm vào bạn bè
 - `js/camera.js`: người thêm vào sau cũng xoay theo người xem
 
@@ -47,8 +56,9 @@ Nối tới `/phong/<mã 16 ký tự>` bằng WebSocket, mỗi tin là một JSO
 | `room` | xuống | `you`, `name`, `sky`, `all`: mọi người đang có |
 | `join` | xuống | Một người vừa vào |
 | `left` | xuống | `id` vừa rời |
-| `go` | cả hai | `x, z` đang đứng, `tx, tz` muốn tới, `place` đang trong nhà nào (rỗng là ngoài trời) |
+| `go` | cả hai | `x, z` đang đứng, `tx, tz` muốn tới, `place` đang trong nhà nào (rỗng là ngoài trời), `v` nhanh gấp mấy lần thường (thiếu thì là 1). `join` và `room` cũng có `v` |
 | `hi` | cả hai | `i`: câu chào thứ mấy, 0 là vẫy tay |
+| `chat` | cả hai | `s`: lời nhắn, tối đa 120 chữ. Máy chủ lọc ký tự lạ rồi gửi cho cả phòng, gồm cả người nói |
 | `sky` | cả hai | `hour, rain, wind, auto` |
 | `ping` / `pong` | | 25 giây một lần, Cloudflare tự trả lời, phòng không phải thức dậy |
 
@@ -58,8 +68,9 @@ Mã đóng: `1008` tin sai hoặc gửi quá 20 tin/giây, `4000` im lặng quá
 
 - **Gửi đích đến, không gửi vị trí.** Các máy tự tìm ra cùng một đường, nên tốn rất ít tin. Lệch quá 4 đơn vị thì đặt lại đúng chỗ.
 - **Máy chủ không chạy đồng hồ.** Phòng không ai động đậy thì ngủ và không tính tiền. Vì vậy thứ gì cần nhớ phải nằm trong `serializeAttachment` (người) hoặc `storage` (trời), đừng để trong biến của `Room`.
-- **Không chat tự do,** vì cần người kiểm duyệt.
-- **Tìm đường nhớ lại ô đi được** (`known`, `open()` trong `js/quest.js`). Trước đó mỗi lần tìm mất 120 ms, 20 người cùng đi làm game còn 5 hình/giây.
+- **Chat không lưu trên máy chủ.** Lịch sử nằm ở từng trang, tính từ lúc vào phòng, tối đa 200 dòng, rời phòng là mất. Lúc rớt mạng thì lời nhắn của người khác trong khoảng đó không lấy lại được. Quá 6 lời trong 10 giây thì máy chủ bỏ qua, không ngắt.
+- **Bám theo là việc của máy người bám:** vẫn chỉ gửi đích đến như đi bình thường, máy chủ không biết ai bám ai.
+- **Tìm đường nhớ lại ô đi được** (`known`, `cell()` trong `js/quest.js`). Trước đó mỗi lần tìm mất 120 ms, 20 người cùng đi làm game còn 5 hình/giây.
 
 ### Sửa chỗ nào
 
@@ -75,7 +86,8 @@ Mã đóng: `1008` tin sai hoặc gửi quá 20 tin/giây, `4000` im lặng quá
 
 - Dân làng, con vật, Tết do mỗi máy tự chạy, không giống hệt nhau.
 - Máy chủ tin vị trí người chơi báo, chỉ kiểm tra còn nằm trong làng. Bước 2 có thắng thua nên phải kiểm tra thêm tốc độ và khoảng cách.
-- Ai có địa chỉ máy chủ đều mở được phòng mới, chưa giới hạn số lần.
+- Ai có địa chỉ máy chủ đều mở được phòng mới, nhưng mỗi địa chỉ mạng chỉ nối được khoảng 60 lần mỗi phút (`ratelimits` trong `server/wrangler.jsonc`). Con số này là gần đúng và tính riêng từng trung tâm của Cloudflare.
+- Chat chưa có kiểm duyệt, chặn hay báo cáo: chỉ hợp với phòng toàn người quen.
 - Chưa thử trên điện thoại thật, chưa thử giữa hai máy khác nhau.
 
 ## Kiểm tra
@@ -84,24 +96,27 @@ Cần Playwright và Chrome. Làng: `python3 -m http.server 8741`. Phòng chung:
 
 | Bài | Kiểm tra |
 |---|---|
-| `check.py` | Làng, dân làng, nhà cửa, đêm hội, ông Ba Bị |
+| `check.py` | Làng, dân làng, nhà cửa, bơi, tốc độ, đêm hội, ông Ba Bị |
 | `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
 | `check_city.py` | Thành phố |
-| `check_online.py` | Vào phòng, đi lại, nhà cửa, chào, thời tiết chung, nối lại, tin lạ, phòng đầy |
+| `check_online.py` | Vào phòng, đi lại, nhà cửa, chào, chat, tốc độ, bám theo, bơi, thời tiết chung, nối lại, tin lạ, phòng đầy |
 
-Đo ngày 17/12 (Intel UHD 630, 1280×720): một mình 50 hình/giây, 20 người đứng yên 47, 20 người cùng đi 41.
+Đo ngày 17/12 (Intel UHD 630, 1280×720): một mình 50 hình/giây, 20 người đứng yên 47, 20 người cùng đi 41. Đo lại sau khi có bơi và chat, lúc máy đang bận hơn: một mình 44, đứng yên 41, 20 người cùng đi, bơi, chat 43 (game tự hạ độ nét còn 88%). Tìm đường trung bình 16 ms, trước khi sửa `onWater()` là 33.
 
 ## Làm tiếp
 
 - [x] **Bước 1.** Phòng chung, chạy trên máy
-- [ ] **Bước 1b.** Đưa máy chủ lên Cloudflare
-  - [ ] Giới hạn số lần nối từ mỗi địa chỉ, trong `fetch` của `server/worker.js`
-  - [ ] Tạo tài khoản Cloudflare, gói miễn phí
-  - [ ] `cd server`, rồi `npx wrangler login`, `npx wrangler deploy`
-  - [ ] Chạy `python3 check_online.py https://<địa chỉ>/`, rồi thử bằng hai điện thoại, hai mạng khác nhau
+- [ ] **Bước 1b.** Đưa máy chủ lên Cloudflare (đã lên 17/12, còn thử trên điện thoại)
+  - [x] Giới hạn số lần nối từ mỗi địa chỉ, trong `fetch` của `server/worker.js`
+  - [x] Tạo tài khoản Cloudflare, gói miễn phí
+  - [x] `cd server`, rồi `npx wrangler login --device --scopes account:read user:read workers_scripts:write`, `npx wrangler deploy`. Có `--device` vì cách thường dễ báo "localhost refused to connect"
+  - [x] Chạy `python3 check_online.py https://<địa chỉ>/` (hai lần chạy cách nhau ít nhất một phút, vì bài này thử cả giới hạn)
+  - [ ] Thử bằng hai điện thoại, hai mạng khác nhau
   - [ ] Tuỳ chọn: điền địa chỉ `wss://` vào `SERVER` trong `js/online.js` để nút hiện cả trên trang GitHub Pages. Không điền thì chơi thẳng ở địa chỉ Cloudflare, nơi đó phát luôn cả game
 - [ ] **Bước 2.** Trốn ông Ba Bị nhiều người: một người làm Ba Bị, ít người thì máy làm; máy chủ quyết định ai bị bắt
 - [ ] **Bước 3.** Thử tải 20 đến 100 người giả, so với mức miễn phí
 - [ ] **Bước 4.** Nhiệm vụ chung, lưu tiến độ, tài khoản (chỉ khi mở rộng)
 
 Đã chạy `npx wrangler deploy --dry-run` ngày 17/12: đóng gói được, phần máy chủ nặng 5,7 KB.
+
+Cập nhật bản trên mạng: sửa code, chạy `check_online.py` trên máy, rồi `cd server && npx wrangler deploy`. Quay về bản trước: `npx wrangler rollback`.

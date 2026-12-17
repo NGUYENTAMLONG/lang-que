@@ -88,13 +88,20 @@ with sync_playwright() as p:
     pg.keyboard.down('ArrowUp'); run(3); pg.keyboard.up('ArrowUp'); assert pg.evaluate('__game.rooms.free(...' + str(pos()) + ')'), pos()
     pg.click('#leave'); run(0.5); assert abs(pos()[0] + 21.8) < 2 and pos()[1] < 10, pos()
     pg.evaluate('__game.quest.command({ ground: [80, -11] })'); run(40); assert pg.evaluate('__game.quest.hero.pos.y') > 3.5, pos()
+    # over the river without the bridge: Bờm swims, and comes out dry; twice as fast at the quickest pace; ông Ba Bị has to walk round
+    pg.evaluate('__game.quest.command({ ground: [-30, -1] })'); run(45); assert abs(pos()[0] + 30) < 1, pos(); pg.evaluate('__game.quest.command({ ground: [-30, 13] })'); swam = 0
+    for _ in range(40): run(0.2); swam += bool(pg.evaluate('__game.quest.hero.afloat && __game.quest.hero.deep > 0.8'))
+    assert swam > 4 and pos()[1] > 11 and not pg.evaluate('__game.quest.hero.afloat || __game.quest.hero.deep'), (swam, pos())
+    def dash(): pg.evaluate('__game.quest.moved(-5, 0.4); __game.quest.command({ ground: [-20, 0.4] })'); run(1); return -5 - pos()[0]
+    slow = dash(); pg.click('#pace'); pg.click('#pace'); fast = dash(); assert 4.5 < slow < 6 and 1.8 < fast / slow < 2.2, (slow, fast); pg.click('#pace'); pg.click('#pace'); assert pg.text_content('#pace') == 'Tốc độ: Thường'
+    assert pg.evaluate("""[true, false].map((swim) => { let a = [-40, -3], n = 0; for (const b of __game.quest.route(-40, 14, { x: -40, z: -3 }, swim)) { for (let u = 0; u < 1; u += 0.01) n += __game.V.onWater(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, -0.5); a = b; } return n > 0; })""") == [True, False]
     far_bank, wet = False, []
     for _ in range(400):
         if Q('at') >= 6: break
         if Q('talking'): pg.click('#next')
         elif pg.is_visible('#act'): [pg.keyboard.press('Space') for _ in range(3)]
         else: pg.evaluate('(([x, y, z]) => __game.quest.command({ ground: [x, z] }))(__game.quest.target)'); run(1)
-        x, z = pos(); far_bank |= z > 10; wet += pg.evaluate('__game.V.onWater(__game.quest.hero.pos.x, __game.quest.hero.pos.z)') and [(x, z)] or []
+        x, z = pos(); far_bank |= z > 10; wet += pg.evaluate('!__game.quest.hero.afloat && __game.V.onWater(__game.quest.hero.pos.x, __game.quest.hero.pos.z, -0.8)') and [(x, z)] or []
     assert Q('at') == 6 and far_bank and not wet, (Q('at'), pos(), wet)
     pg.wait_for_timeout(2500); run(8); pg.wait_for_timeout(2500); run(8)
     crowd = pg.evaluate("__game.actors.filter(a => a.kind === 'person' && !a.hidden && Math.hypot(a.pos.x + 4, a.pos.z + 13.4) < 9).length"); assert crowd >= 10, crowd

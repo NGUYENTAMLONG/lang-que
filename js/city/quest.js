@@ -5,6 +5,7 @@ import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { C } from './art.js';
 import { inWorld, onRoad, zebraAt } from './map.js';
+import { buildPace, pace } from '../share.js';
 
 const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), { draw2: D, shade, drawnPiece } = P2;
 const START = [9.8, 4], SPEED = 5.4, LOST = [[-14.2, -15.8, C.red], [17.8, -10.6, C.gold], [9.2, -6.9, C.teal]], LAKE = [0, -5];
@@ -31,10 +32,10 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
   function drive(dt) {
     const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw; let moved = 0; if (asked > 0) asked -= dt;
     if (lines) halt();
-    else if (fx || fy) { halt(); cam.back(); if (!cam.high && fy >= 0) cam.want.yaw -= fx * (cam.eyes ? 105 : 55) * dt; const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * SPEED * dt, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * SPEED * dt); }
+    else if (fx || fy) { halt(); cam.back(); if (!cam.high && fy >= 0) cam.want.yaw -= fx * (cam.eyes ? 105 : 55) * dt; const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * SPEED * pace() * dt, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * SPEED * pace() * dt); }
     else if (path.length) {
-      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * dt), nx = hero.pos.x + dx / (d || 1) * 0.5, nz = hero.pos.z + dz / (d || 1) * 0.5, q = onRoad(nx, nz) && !onRoad(hero.pos.x, hero.pos.z) && zebraAt(nx, nz, 0.4);
-      if (q && !traffic.mayCross(q, 1.8)) { hero.head = [dx, dz]; if (asked <= 0) { asked = 5; say('Chờ đèn xanh đã!', () => over(hero)); } }
+      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * pace() * dt), nx = hero.pos.x + dx / (d || 1) * 0.5, nz = hero.pos.z + dz / (d || 1) * 0.5, q = onRoad(nx, nz) && !onRoad(hero.pos.x, hero.pos.z) && zebraAt(nx, nz, 0.4);
+      if (q && !traffic.mayCross(q, 1.8 / Math.min(1, pace()))) { hero.head = [dx, dz]; if (asked <= 0) { asked = 5; say('Chờ đèn xanh đã!', () => over(hero)); } }
       else { if (chase && (again -= dt) <= 0 && !onRoad(hero.pos.x, hero.pos.z)) { path = route(chase.pos.x, chase.pos.z); again = 0.8; }
         if (d > 1e-3) { moved = walk(dx / d * m, dz / d * m); if (!cam.high) { const want = Math.atan2(-dx, -dz) * 180 / Math.PI, off = ((want - cam.want.yaw) % 360 + 540) % 360 - 180; if (d > 1 || path.length > 1) cam.want.yaw += off * (1 - Math.exp(-dt * 1.8)); } }
         stuck = moved < m * 0.3 ? stuck + dt : 0; if (d < 0.2 || stuck > 0.8) { path.shift(); stuck = 0; } if (chase && Math.hypot(chase.pos.x - hero.pos.x, chase.pos.z - hero.pos.z) < 1.8) path = []; if (!path.length) { const f = errand; halt(); f?.(); } }
@@ -92,7 +93,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
     speak([['Bờm lên phố', 'Bạn là Bờm, vừa xuống xe buýt với túi cốm của làng. Bấm xuống đất hay vào ai đó để Bờm đi tới, hoặc dùng các phím mũi tên. Cứ theo dấu chấm than vàng nhé!'], ['Bờm lên phố', 'Đổi góc nhìn bằng nút Trên cao, Theo sau hoặc Mắt Bờm. Ở phố đông xe: bấm vào đâu Bờm cũng tự đi đúng vạch và chờ đèn xanh.']], () => enter(0));
   }
   function stop() { clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
-  $('play').onclick = start; $('quit').onclick = stop; $('act').onclick = pull;
+  buildPace(); $('play').onclick = start; $('quit').onclick = stop; $('act').onclick = pull;
   addEventListener('keydown', (e) => { if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return; if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); } else if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) pull(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]); });
   addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
 

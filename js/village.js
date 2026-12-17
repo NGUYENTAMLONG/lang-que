@@ -68,7 +68,7 @@ const CROP = { green: C.riceA, gold: C.riceGold, water: C.paddy };
 
 export function buildVillage(H) {
   const r = rng(2024), V = { riders: [], trees: [], houses: {}, obstacles: [], smokes: [], flags: [], doors: {} };
-  const onWater = (x, z, m = 0) => !deckY(x, z) && (RIVER.dist(x, z) < RIVER_HALF + m || ((x - POND.x) / (POND.rx + m)) ** 2 + ((z - POND.z) / (POND.rz + m)) ** 2 < 1);
+  const onWater = (x, z, m = 0) => !deckY(x, z) && ((Math.abs(z - riverZ(x)) < RIVER_HALF + m + 2 && RIVER.dist(x, z) < RIVER_HALF + m) || ((x - POND.x) / (POND.rx + m)) ** 2 + ((z - POND.z) / (POND.rz + m)) ** 2 < 1);
   const spans = PATHS.map((p) => [p, Math.min(...p.pts.map((q) => q[0])), Math.max(...p.pts.map((q) => q[0])), Math.min(...p.pts.map((q) => q[1])), Math.max(...p.pts.map((q) => q[1]))]);
   const onPath = (x, z, m = 0.9) => spans.some(([p, x0, x1, z0, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m && p.dist(x, z) < m);   // the box first: this is asked tens of thousands of times
   const inPlot = (x, z, m = 0) => PLOTS.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);

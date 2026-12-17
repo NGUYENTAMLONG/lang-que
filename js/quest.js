@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { cloneMaterial } from 'papercraft/lib/paperkit-3d.js';
 import { C } from './art.js';
-import { inWorld, WORLD } from './village.js';
+import { deckY, inWorld, WORLD } from './village.js';
 import { buildDojo } from './dojo.js';
 import { buildRadar } from './radar.js';
 import { kept, keep } from './device.js';
+import { buildPace, pace } from './share.js';
 
 const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 export const SPEED = 5.4;   // of whoever is being played, in units a second
@@ -21,36 +22,60 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
 
   // ---- finding the way: one-unit squares, spread out from the hero until they reach the place pointed at ---------------------
   const X0 = Math.floor(WORLD.x - WORLD.rx), Z0 = Math.floor(WORLD.z - WORLD.rz), W = 2 * WORLD.rx + 1, N = W * (2 * WORLD.rz + 1);
-  const free = (x, z, m = 0) => rooms.on ? rooms.free(x, z) : inWorld(x, z, 0.955) && !V.onWater(x, z, 0.25 + m) && !V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m);
-  const known = new Int8Array(N * 16), WQ = W * 4;   // asked of free() once for every quarter of a unit, and remembered: nothing in the village moves house
-  const open = (x, z) => { const a = Math.round((x - X0) * 4), b = Math.round((z - Z0) * 4), i = a + b * WQ; if (a < 0 || b < 0 || a >= WQ || i >= known.length) return false; return (known[i] ||= free(X0 + a / 4, Z0 + b / 4, 0.15) ? 1 : -1) > 0; };
+  // what is underfoot. Nobody climbs the railing between the bridge and the river: there the two numbers add up to 10 or 11
+  const DRY = 1, SHALLOW = 2, DEEP = 3, DECK = 8, SWIM = 0.6;   // SWIM: of the speed on land
+  const land = (x, z, m = 0) => !inWorld(x, z, 0.955) || V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m) ? -1 : V.onWater(x, z, 0.25 + m) ? (V.onWater(x, z, -0.5) ? DEEP : SHALLOW) : deckY(x, z) ? DECK : DRY;
+  const under = (x, z) => rooms.on ? (rooms.free(x, z) ? DRY : -1) : land(x, z), wet = (s) => s === SHALLOW || s === DEEP;
+  const free = (x, z, m = 0) => { if (rooms.on) return rooms.free(x, z); const s = land(x, z, m); return s > 0 && !wet(s); };   // and dry
+  const can = (a, b, swim = true) => b > 0 && (swim || !wet(b)) && a + b !== DECK + SHALLOW && a + b !== DECK + DEEP;
+  const known = new Int8Array(N * 16), WQ = W * 4;   // asked of land() once for every quarter of a unit, and remembered: nothing in the village moves house
+  const cell = (x, z) => { const a = Math.round((x - X0) * 4), b = Math.round((z - Z0) * 4), i = a + b * WQ; return a < 0 || b < 0 || a >= WQ || i >= known.length ? -1 : (known[i] ||= land(X0 + a / 4, Z0 + b / 4, 0.15)); };
+  /** Is this one swimming just now, and how fast does that go? */
+  const wade = (a) => ((a.afloat = !rooms.on && cell(a.pos.x, a.pos.z) === DEEP) ? SWIM : 1);
   const at = (i) => [X0 + i % W, Z0 + Math.floor(i / W)];
-  const sees = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < d; s += 0.35) if (!open(a[0] + (b[0] - a[0]) * s / d, a[1] + (b[1] - a[1]) * s / d)) return false; return true; };
-  function route(tx, tz, from = hero.pos) {
+  /** What going straight from a to b costs: its length, deep water counting double; Infinity if something is in the way. */
+  const line = (a, b, swim) => {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]); let cost = 0, was = cell(...a);
+    for (let s = 0; s < d; s += 0.35) { const n = cell(a[0] + (b[0] - a[0]) * s / d, a[1] + (b[1] - a[1]) * s / d); if (!can(was, n, swim)) return Infinity; cost += n === DEEP ? 0.7 : 0.35; was = n; } return cost;
+  };
+  const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  /** The way to (tx, tz), over the bridge or swimming, whichever is the shorter (A*, with the open squares in buckets by cost). */
+  function route(tx, tz, from = hero.pos, swim = true) {
     if (rooms.on) return [[tx, tz]];   // indoors: straight there, sliding round the furniture
-    const me = [from.x, from.z]; if (free(tx, tz) && sees(me, [tx, tz])) return [[tx, tz]];
-    const back = new Int32Array(N).fill(-1), queue = [];
-    let seed = -1, best = -1, bd = 1e9;
-    for (let x = Math.round(me[0]) - 8; x <= me[0] + 8; x++) for (let z = Math.round(me[1]) - 8; z <= me[1] + 8; z++) { const d = Math.hypot(x - me[0], z - me[1]); if (d < bd && open(x, z)) { bd = d; seed = x - X0 + (z - Z0) * W; } }
-    if (seed < 0) return [[tx, tz]]; back[seed] = seed; queue.push(seed); bd = 1e9;
-    for (let q = 0; q < queue.length; q++) {
-      const i = queue[q], [x, z] = at(i), d = Math.hypot(x - tx, z - tz); if (d < bd) { bd = d; best = i; if (d < 0.5) break; }
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const j = i + dx + dz * W; if (back[j] < 0 && open(x + dx, z + dz) && open(x + dx, z) && open(x, z + dz)) { back[j] = i; queue.push(j); } }
+    const me = [from.x, from.z], there = can(DRY, land(tx, tz), swim), d0 = Math.hypot(tx - me[0], tz - me[1]), straight = there ? line(me, [tx, tz], swim) : Infinity;
+    if (straight < (d0 < 9 ? Infinity : d0 + 0.5)) return [[tx, tz]];
+    const near = (x0, z0) => { let i = -1, bd = 1e9; for (let x = Math.round(x0) - 8; x <= x0 + 8; x++) for (let z = Math.round(z0) - 8; z <= z0 + 8; z++) { const d = Math.hypot(x - x0, z - z0); if (d < bd && cell(x, z) > 0 && (swim || !wet(cell(x, z)))) { bd = d; i = x - X0 + (z - Z0) * W; } } return i; };
+    const seed = near(...me), goal = near(tx, tz); if (seed < 0) return [[tx, tz]];
+    const [gx, gz] = goal < 0 ? [Math.round(tx), Math.round(tz)] : at(goal), ahead = (x, z) => { const a = Math.abs(x - gx), b = Math.abs(z - gz); return a > b ? 2 * a + b : 2 * b + a; };
+    const cost = new Int32Array(N).fill(1e9), back = new Int32Array(N), todo = Array.from({ length: 16 }, () => []);   // a step costs 2, aslant 3, swimming double: never more than 9 buckets on
+    let f = ahead(...at(seed)), left = 1, best = seed, bd = 1e9; cost[seed] = 0; todo[f & 15].push(seed);
+    for (; left && best !== goal; f++) {
+      const q = todo[f & 15];
+      for (let k = 0; k < q.length; k++) {
+        const i = q[k], [x, z] = at(i); left--; if (cost[i] + ahead(x, z) !== f) continue;   // a shorter way here was found since
+        const d = Math.hypot(x - tx, z - tz), on = cell(x, z); if (d < bd) { bd = d; best = i; } if (i === goal) { best = i; break; }
+        for (const [dx, dz] of AROUND) {
+          const n = cell(x + dx, z + dz); if (!can(on, n, swim) || (dx && dz && !(can(on, cell(x + dx, z), swim) && can(on, cell(x, z + dz), swim)))) continue;
+          const j = i + dx + dz * W, c = cost[i] + (dx && dz ? 3 : 2) * (n === DEEP ? 2 : 1); if (c < cost[j]) { cost[j] = c; back[j] = i; todo[c + ahead(x + dx, z + dz) & 15].push(j); left++; }
+        }
+      }
+      q.length = 0;
     }
-    const pts = []; for (let i = best; i !== seed; i = back[i]) pts.push(at(i)); pts.push(at(seed)); pts.reverse();
-    if (bd < 1.5 && free(tx, tz)) pts.push([tx, tz]);
-    const out = []; let here = me, k = 0;
-    while (k < pts.length) { let j = pts.length - 1; while (j > k && !sees(here, pts[j])) j--; out.push(here = pts[j]); k = j + 1; }
+    const pts = []; for (let i = best; i !== seed; i = back[i]) pts.push([...at(i), cost[i]]); pts.push([...at(seed), 0]); pts.reverse();
+    if (there && Math.hypot(pts.at(-1)[0] - tx, pts.at(-1)[1] - tz) < 1.5) pts.push([tx, tz, pts.at(-1)[2] + 3]);
+    const out = []; let here = [...me, 0], k = 0;   // corners cut, but never to swim where the way went by the bridge
+    while (k < pts.length) { let j = pts.length - 1; while (j > k && line(here, pts[j], swim) > (pts[j][2] - here[2]) / 2 + 1) j--; here = pts[j]; out.push([here[0], here[1]]); k = j + 1; }
     return out;
   }
 
   // ---- the hero walks: keys first, else along the way pointed out --------------------------------------------------------------
   const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-  let path = [], errand = null, chase = null, again = 0, stuck = 0, trail = [];
+  let path = [], errand = null, chase = null, again = 0, stuck = 0, trail = [], led = null;   // led: the friend being followed
+  const quick = () => Math.max(pace(), led?.pace ?? 0);   // whoever follows keeps up
   const go = (x, z, then = null, who = null) => { path = route(x, z); errand = then; chase = who; again = 0.6; stuck = 0; };
   const halt = () => { path = []; errand = chase = null; };
   const walk = (dx, dz) => {
-    const p = hero.pos, ok = (x, z) => free(x, z) || !free(p.x, p.z), x0 = p.x, z0 = p.z;
+    const p = hero.pos, s = under(p.x, p.z), ok = (x, z) => s < 0 || can(s, under(x, z)), x0 = p.x, z0 = p.z;
     if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; } else if (ok(p.x + dx, p.z)) p.x += dx; else if (ok(p.x, p.z + dz)) p.z += dz;
     const mx = p.x - x0, mz = p.z - z0, m = Math.hypot(mx, mz); if (m > 1e-4) { hero.head = [mx, mz]; hero.ph += m / (hero.P.h * hero.s) * 5.2; }
     const l = trail[trail.length - 1]; if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 0.2) { trail.push([p.x, p.z]); if (trail.length > 60) trail.shift(); }
@@ -58,25 +83,27 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   };
   /** Anybody but the hero, a frame along a way found by route(); false once there (or turning a corner). */
   function along(a, way, v, dt) {
-    const [tx, tz] = way[0] || [a.pos.x, a.pos.z], dx = tx - a.pos.x, dz = tz - a.pos.z, l = Math.hypot(dx, dz), m = Math.min(l, v * dt); if (l < 0.3) { way.shift(); return false; }
+    const [tx, tz] = way[0] || [a.pos.x, a.pos.z], dx = tx - a.pos.x, dz = tz - a.pos.z, l = Math.hypot(dx, dz), m = Math.min(l, v * wade(a) * dt); if (l < 0.3) { way.shift(); return false; }
     a.pos.x += dx / l * m; a.pos.z += dz / l * m; a.head = [dx, dz]; a.ph += m / (a.P.h * a.s) * 5.2; return true;
   }
   /** Where the hero is bound: the end of the way pointed out, or as far straight ahead as the keys could take them by and by. */
   function bound() {
     const { x, z } = hero.pos; if (path.length) return path[path.length - 1]; if (!keys.size || hero.mode !== 'walk') return [x, z];
-    const l = Math.hypot(...hero.head) || 1, a = hero.head[0] / l, b = hero.head[1] / l; let d = 0; while (d < 8 && free(x + a * (d + 0.5), z + b * (d + 0.5))) d += 0.5; return [x + a * d, z + b * d];
+    const l = Math.hypot(...hero.head) || 1, a = hero.head[0] / l, b = hero.head[1] / l; const look = rooms.on ? under : cell; let d = 0, s = look(x, z);
+    while (d < 8 * quick()) { const n = look(x + a * (d + 0.5), z + b * (d + 0.5)); if (!can(s, n)) break; s = n; d += 0.5; } return [x + a * d, z + b * d];
   }
   function drive(dt) {
     if (night?.over) { hero.mode = 'idle'; return; }
-    const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw; let moved = 0;
+    const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw, stride = SPEED * quick() * wade(hero) * dt; let moved = 0;
+    if (led && !path.length && !led.hidden && far(led) > 2.6) go(led.pos.x, led.pos.z, null, led);
     if (lines) halt();
     else if (fx || fy) {
-      halt(); cam.back();
+      halt(); led = null; cam.back();
       if (!cam.high && fy >= 0) cam.want.yaw -= fx * (cam.eyes ? 105 : 55) * dt;      // the view swings round behind
-      const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * SPEED * dt, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * SPEED * dt);
+      const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * stride, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * stride);
     } else if (path.length) {
       if (chase && (again -= dt) <= 0) { path = route(chase.pos.x, chase.pos.z); again = 0.6; }
-      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * dt);
+      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, stride);
       if (d > 1e-3) { moved = walk(dx / d * m, dz / d * m); if (!cam.high) { const want = Math.atan2(-dx, -dz) * 180 / Math.PI, off = ((want - cam.want.yaw) % 360 + 540) % 360 - 180; if (d > 1 || path.length > 1) cam.want.yaw += off * (1 - Math.exp(-dt * 1.8)); } }
       stuck = moved < m * 0.3 ? stuck + dt : 0;
       if (d < 0.2 || stuck > 0.8) { path.shift(); stuck = 0; }
@@ -88,9 +115,9 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   /** Point at something (what main.js's hit() found): Bờm goes there, and does what touching it does. */
   function command(o) {
     if (!o || lines || orbit || dojo.busy) return;
-    cam.back();
+    cam.back(); led = null;
     if (o.actor) go(o.actor.pos.x, o.actor.pos.z, () => { if (!lines) touch(o); }, o.actor);
-    else if (o.water) touch(o);
+    else if (o.water) { touch(o); go(...o.water); }
     else if (o.ground || o.bridge) { const [x, z] = o.ground || o.bridge; if (!rooms.on) sky.ripple(x, z, 0.8); go(x, z); }
     else if (o.thing) go(o.at[0], o.at[2], () => touch(o));
     else { const [x, z] = V.doors[o.house] || [o.at[0], o.at[2]]; go(x, z, () => { if (night) { if (!SAFE.includes(o.house)) say('Cửa đóng then cài, cả nhà ngủ cả rồi...', () => over(hero)); } else if (o.house === 'trong' && plan[step]?.drum) beat(); else touch(o); }); }
@@ -102,7 +129,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     a.drive = (dt) => {
       if (a.mine < 0) { a.mode = 'idle'; a.head = [Math.sin(a.life * 0.8) > 0 ? 1 : -1, 0]; return; }
       const p = trail[Math.max(0, trail.length - 1 - (a.mine + 1) * 5)]; if (!p) return;
-      const dx = p[0] - a.pos.x, dz = p[1] - a.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * 1.15 * dt); a.mode = d > 0.15 ? 'walk' : 'idle'; if (d < 1e-3) return;
+      const dx = p[0] - a.pos.x, dz = p[1] - a.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * 1.15 * quick() * dt); a.mode = d > 0.15 ? 'walk' : 'idle'; if (d < 1e-3) return;
       a.pos.x += dx / d * m; a.pos.z += dz / d * m; a.ph += m * 5; if (d > 0.15) a.head = [dx, dz];
     };
   }
@@ -150,8 +177,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     const chase = n.seen > 0, goal = n.dawn ? n.gate : chase ? n.last : n.scent ?? ROUND[n.bi];
     if (!n.dawn && !chase && (Math.hypot(goal[0] - a.pos.x, goal[1] - a.pos.z) < 1.5 || (n.scent && !n.path.length))) {   // on to the next place of his round; every third time he follows his nose to Cuội instead
       if (n.scent) n.scent = null; else { n.bi = (n.bi + 1) % ROUND.length; if (seeks() && n.bi % 3 === 0) n.scent = smell(); } n.again = 0; }
-    if ((n.again -= dt) <= 0) { n.again = chase ? 0.4 : 3; n.path = route(...(n.dawn ? n.gate : chase ? n.last : n.scent ?? ROUND[n.bi]), a.pos); }
-    a.mode = !along(a, n.path, chase ? 5.1 + Math.min(0.7, n.t * 0.004) : 2.8, dt) ? 'idle' : chase ? 'flee' : 'walk';   // a little faster the longer the night goes on
+    if ((n.again -= dt) <= 0) { n.again = chase ? 0.4 : 3; n.path = route(...(n.dawn ? n.gate : chase ? n.last : n.scent ?? ROUND[n.bi]), a.pos, false); }   // he cannot swim
+    a.mode = !along(a, n.path, (chase ? 5.1 + Math.min(0.7, n.t * 0.004) : 2.8) * pace(), dt) ? 'idle' : chase ? 'flee' : 'walk';   // a little faster the longer the night goes on
   }
   function caught() {
     const n = night; n.over = true; document.body.classList.remove('hunted'); halt(); keys.clear(); babi.wave = 2.5; babi.jump = 1; sound.play('boom', { k: 0.5 }); hero.jump = 1;
@@ -227,7 +254,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   const views = [...document.querySelectorAll('[data-view]')], eyes = views.find((b) => b.dataset.view === 'eyes');
   const look = (v) => { if (orbit) return; cam.ride(hero, v); for (const b of views) b.setAttribute('aria-pressed', b.dataset.view === v); };
   for (const b of views) b.onclick = () => look(b.dataset.view);
-  function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; lights.visible = orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; hero.unseen = false; for (const a of chicks) a.drive = null; night = null; plan = STEPS; for (const a of [cuoi, babi]) { a.drive = null; a.mode = 'idle'; fold(a, false); } hero.unseen = false; dojo.reset(); document.body.classList.remove('hunted', 'caught'); for (const q of cards) { if (q.worn) wear(q, false); q.hold = 0; q.thin = false; q.t = null; } switches(); enter(-1); }
+  function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; lights.visible = orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; hero.unseen = false; hero.afloat = false; led = null; for (const a of chicks) a.drive = null; night = null; plan = STEPS; for (const a of [cuoi, babi]) { a.drive = null; a.mode = 'idle'; fold(a, false); } hero.unseen = false; dojo.reset(); document.body.classList.remove('hunted', 'caught'); for (const q of cards) { if (q.worn) wear(q, false); q.hold = 0; q.thin = false; q.t = null; } switches(); enter(-1); }
   function start() {
     rooms.leave(); clear(); on = true; clock(false); document.body.classList.add('quest'); hero = bom; eyes.textContent = 'Mắt Bờm';
     [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; trail = []; chicks.forEach((_, i) => brood(i));
@@ -246,7 +273,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     [hero.pos.x, hero.pos.z] = at; fold(hero, true); hero.drive = drive; trail = []; cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back');
   }
   function stop() { const wet = plan === dojo.steps; if (wet) env.rainT = 0; rooms.leave(); clear(); on = false; hero = bom; eyes.textContent = 'Mắt Bờm'; hero.drive = null; hero.mode = 'idle'; hero.t = 1; hero.area = home.area; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); const bye = left; left = null; bye?.(); }
-  $('play').onclick = start; $('dojo').onclick = train; $('hunt').onclick = hunt; $('quit').onclick = stop; $('act').onclick = beat;
+  buildPace(); $('play').onclick = start; $('dojo').onclick = train; $('hunt').onclick = hunt; $('quit').onclick = stop; $('act').onclick = beat;
   addEventListener('keydown', (e) => {
     if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return;
     if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); } else if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) beat(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]);
@@ -301,5 +328,5 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   /** Through a door: the hero is somewhere else all at once, and any chicks behind come along. */
   function moved(x, z) { halt(); [hero.pos.x, hero.pos.z] = [x, z]; trail = []; for (const a of chicks) if (a.mine >= 0) [a.pos.x, a.pos.z] = [x, z]; }
-  return { step: tick, command, moved, start, stop, visit, free, route, along, bound, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
+  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
 }

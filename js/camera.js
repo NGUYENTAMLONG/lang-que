@@ -36,7 +36,7 @@ export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pi
     const k = 1 - Math.exp(-dt * 6), y0 = now.yaw;
     for (const q in want) now[q] += (want[q] - now[q]) * k;
     const drift = calm ? 0 : Math.sin(t * 0.21) * 0.5, yaw = (now.yaw + (hero ? 0 : drift)) * D, pit = now.pitch * D, s = Math.sin(yaw), o = Math.cos(yaw);
-    room = Math.min(now.dist, room + (clear(s, o, pit) - room) * (1 - Math.exp(-dt * 5))); const dist = room, r = Math.cos(pit) * dist, ahead = Math.max(0, 9 - dist), lift = hero && view !== VIEWS.top ? hero.pos.y : 0;
+    room = Math.min(now.dist, room + (clear(s, o, pit) - room) * (1 - Math.exp(-dt * 5))); const dist = room, r = Math.cos(pit) * dist, ahead = Math.max(0, 9 - dist), lift = hero && view !== VIEWS.top ? hero.pos.y - (hero.deep || 0) : 0;
     c.target.set(now.x - s * ahead, 1.5, now.z - o * ahead);
     c.camera.position.set(now.x + s * r, now.y + lift + Math.sin(pit) * dist, now.z + o * r); c.camera.lookAt(c.camera.position.x - s * Math.cos(pit), c.camera.position.y - Math.sin(pit), c.camera.position.z - o * Math.cos(pit));
     const fov = Math.min(74, H.frame.fovY * now.lens), near = clamp(dist * 0.06, 0.3, 5); if (Math.abs(fov - c.camera.fov) > 0.01 || near !== c.camera.near) { c.camera.fov = fov; c.camera.near = near; c.camera.updateProjectionMatrix(); }

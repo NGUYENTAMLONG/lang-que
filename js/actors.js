@@ -194,12 +194,17 @@ export function buildActors(H, V, env, fx) {
         else if (a.act === 'gaze') { a.head = [a.look, 0]; aF = 0.75 + Math.sin(t * 0.5) * 0.05; aB = -0.5; head = 0.22 + Math.sin(t * 0.4 + a.look) * 0.05; sit = true; }   // sitting close, leaning back on one hand, eyes on the sky
         else if (a.act === 'play') { aF = 1.6 + Math.sin(t * 7) * 0.5; aB = 1.6 - Math.sin(t * 7) * 0.5; y = Math.abs(Math.sin(t * 4.5)) * 0.35; }
       }
+      if (a.afloat || a.deep) {   // swimming: flat on the water, arm over arm; or upright, treading water
+        if (a.afloat && !a.deep) fx.plunge(a); a.deep = damp(a.deep || 0, a.afloat ? 1 : 0, 7, dt); if (a.deep < 0.02) a.deep = 0;
+        const k = a.deep, go = g * k, w = t * 6.5, kick = Math.sin(t * 13) * 0.32; aF = 1.5 + Math.sin(w) * (0.4 + go); aB = 1.5 - Math.sin(w) * (0.4 + go); head = 0.5 * go; tilt = -1.15 * go; y -= (1.3 - 0.75 * g) * k; a.P.card.position.x = -0.9 * go * a.flip; legs = [kick * k, -kick * k, 0, 0, 0];
+        if (a.afloat && (a.wake = (a.wake || 0) - dt) <= 0) { a.wake = g > 0.5 ? 0.32 : 1.1; fx.ripple(a.pos.x, a.pos.z, g > 0.5 ? 1.1 : 0.8); }
+      }
       if (a.wave > 0) { a.wave -= dt; aF = 2.5 + Math.sin(t * 11) * 0.4; }
       if (a.mode === 'home' && env.rain > 0.2) { aF = 2.7; aB = 2.5; }           // hands over the head
       if (j.mam) { aF = 1.15; aB = 1.25; }   // a full tray is held with both hands
       if (j.pole && !a.pose) { aF = 1.9; aB = 0.2; j.pole.rotation.z = Math.sin(a.ph * 0.5) * 0.04 * g; j.baskL.rotation.z = Math.sin(a.ph + 0.6) * 0.16 * g + H.wind.lean; j.baskR.rotation.z = Math.sin(a.ph) * 0.16 * g + H.wind.lean; }
       j.armF.rotation.z = damp(j.armF.rotation.z, aF, 12, dt); j.armB.rotation.z = damp(j.armB.rotation.z, aB, 12, dt);
-      if (legs) { j.legF.rotation.z = damp(j.legF.rotation.z, legs[0], 14, dt); j.legB.rotation.z = damp(j.legB.rotation.z, legs[1], 14, dt); } else { j.legF.rotation.z = sit ? 1.5 : s * run * g; j.legB.rotation.z = sit ? 1.35 : -s * run * g; } if (sit) y -= 0.62; j.head.rotation.z = damp(j.head.rotation.z, head, 8, dt); y += Math.abs(Math.cos(a.ph)) * 0.09 * g; tilt += -0.05 * g; void body;
+      if (legs) { j.legF.rotation.z = damp(j.legF.rotation.z, legs[0], 14, dt); j.legB.rotation.z = damp(j.legB.rotation.z, legs[1], 14, dt); } else { j.legF.rotation.z = sit ? 1.5 : s * run * g; j.legB.rotation.z = sit ? 1.35 : -s * run * g; } if (sit) y -= 0.62; j.head.rotation.z = damp(j.head.rotation.z, head, 8, dt); if (!a.afloat) { y += Math.abs(Math.cos(a.ph)) * 0.09 * g; tilt += -0.05 * g; } void body;
     } else if (a.kind === 'bike') {
       j.wB.rotation.z = j.wF.rotation.z = -a.ph * 1.6; const R = a.rider, k = a.ph * 0.8; R.j.legF.rotation.z = 0.75 + Math.sin(k) * 0.45; R.j.legB.rotation.z = 0.75 - Math.sin(k) * 0.45; R.j.head.rotation.z = Math.sin(t * 0.9) * 0.05; tilt = Math.sin(a.ph * 0.4) * 0.02;
     } else if (j.fF) {            // four legs
