@@ -49,7 +49,7 @@ with sync_playwright() as p:
     assert an.evaluate("document.activeElement.name !== 'say'") and binh.locator('#log b b').count() == 0 and binh.locator('#log .event').count() == 1, binh.text_content('#log')
     binh.click('#shut'); an.click('#lines button >> nth=1'); soon(binh, "document.querySelector('#chatter b').textContent === '1'", 'nobody told Bình'); binh.click('#chatter'); assert binh.is_hidden('#chatter b') and binh.is_visible('#log'); binh.keyboard.press('Escape')
     for i in range(7): an.keyboard.press('Enter'); an.keyboard.type(f'dồn {i}'); an.keyboard.press('Enter')
-    an.keyboard.press('Control+a'); an.keyboard.press('Delete'); an.keyboard.press('Escape'); an.wait_for_timeout(300); n = binh.evaluate("[...document.querySelectorAll('#log p')].filter((l) => l.textContent.includes('dồn')).length"); assert 3 <= n <= 5 and an.evaluate('__game.online.line.readyState') == 1, ('shouting', n)
+    an.keyboard.press('Control+a'); an.keyboard.press('Delete'); an.keyboard.press('Escape'); many = "[...document.querySelectorAll('#log p')].filter((l) => l.textContent.includes('dồn')).length"; soon(binh, many + ' >= 3', 'some of it was lost'); an.wait_for_timeout(700); n = binh.evaluate(many); assert 3 <= n <= 5 and an.evaluate('__game.online.line.readyState') == 1, ('shouting', n)
 
     # over the river without the bridge; at another pace; following, through a door and out again, until one goes one's own way
     an.evaluate('__game.quest.command({ ground: [-30, -1] })'); same(an, binh, 'An', 'to the bank', 60); an.evaluate('__game.quest.command({ ground: [-30, 13] })'); swam = 0
