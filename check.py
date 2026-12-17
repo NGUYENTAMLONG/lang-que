@@ -9,18 +9,18 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--ignore-gpu-blocklist', '--use-angle=vulkan', '--enable-features=Vulkan'])
     pg = b.new_page(viewport={'width': 960, 'height': 540})
     pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.goto(URL + '?hour=9')
+    pg.goto(URL + '?hour=9&tet=0')
     pg.wait_for_function('window.__game', timeout=90000)
     run = lambda s: pg.evaluate(f'window.__papercraft.step({s}, 30)')
     out = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => a.inside && !a.hidden).map(a => a.name); }''')
-    lost = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => !a.boat && !a.river && !a.swim && !a.hidden && (G.V.onWater(a.pos.x, a.pos.z) || Math.abs(a.pos.x - 3) > 104 || a.pos.z > 44 || a.pos.z < -50)).map(a => [a.name, a.pos.x, a.pos.z]); }''')
+    lost = lambda: pg.evaluate('''() => { const G = __game; return G.actors.filter(a => !a.boat && !a.river && !a.swim && !a.hidden && (G.V.onWater(a.pos.x, a.pos.z) || Math.abs(a.pos.x - 26) > 127 || a.pos.z > 44 || a.pos.z < -66)).map(a => [a.name, a.pos.x, a.pos.z]); }''')
     run(60); assert not lost(), lost(); assert len(out()) >= 12, out()
     assert pg.evaluate('__game.V.shoots.some(s => s.t > 0)'), 'nobody dug a shoot'
     # look around: a drag flies over the village, so do the arrow keys, the right button turns it, the wheel comes closer, a villager can be followed
     want = lambda k: pg.evaluate(f'__game.cam.want.{k}')
     x0 = want('x'); pg.mouse.move(250, 300); pg.mouse.down(); pg.mouse.move(850, 310, steps=8); pg.mouse.up(); assert want('x') < x0 - 20 and want('yaw') == 0, (want('x'), want('yaw'))
     x0 = want('x'); pg.keyboard.down('ArrowRight'); run(2); pg.keyboard.up('ArrowRight'); assert want('x') > x0 + 30, want('x')
-    x0 = want('x'); run(1); assert want('x') == x0, 'flew on by itself'; pg.keyboard.down('ArrowRight'); run(9); pg.keyboard.up('ArrowRight'); assert 90 < want('x') < 110, want('x')
+    x0 = want('x'); run(1); assert want('x') == x0, 'flew on by itself'; pg.keyboard.down('ArrowRight'); run(12); pg.keyboard.up('ArrowRight'); assert 120 < want('x') < 173, want('x')
     pg.mouse.move(250, 300); pg.mouse.down(button='right'); pg.mouse.move(850, 310, steps=8); pg.mouse.up(button='right'); assert want('yaw') < -180, want('yaw')
     pg.click('#left'); assert want('yaw') % 90 == 0, want('yaw'); pg.mouse.move(480, 300); pg.mouse.wheel(0, -400); assert want('dist') < 60
     pg.click('#follow'); assert pg.evaluate('!!__game.cam.following'); pg.click('#wide'); assert want('dist') > 100 and (run(3) or pg.evaluate('__game.H.camera.position.y') > 100) and not pg.evaluate('!!__game.cam.following')
@@ -35,10 +35,17 @@ with sync_playwright() as p:
     run(45); assert not out(), ('still out in the rain', out()); assert not lost(), lost()
     grove = lambda: pg.evaluate("__game.actors.filter(a => a.dig).map(a => [a.pos.x, a.pos.z, a.hidden])")
     assert len(grove()) == 3 and all(hid and abs(x + 63) < 4 for x, z, hid in grove()), ('the shoot pickers are out in the rain', grove())
-    # the herd and the children of the dike wait in the great pagoda; they go out again when it clears
-    herd = lambda: pg.evaluate("__game.actors.filter(a => a.home === __game.V.doors.chualon).map(a => [a.pos.z, a.pos.y, a.hidden, !!a.guest])")
-    assert len(herd()) == 10; pg.evaluate("__game.rooms.enter('chualon')"); run(4); assert all(g and not hid and z > 500 for z, y, hid, g in herd()), herd()
+    # the herd and the children of the dike wait in the lodging house and its stall, nobody in the great pagoda; they go out again when it clears
+    herd = lambda: pg.evaluate("__game.actors.filter(a => [__game.V.doors.tro, __game.V.doors.chuongtrau].includes(a.home)).map(a => [a.pos.z, a.pos.y, a.hidden, !!a.guest])")
+    assert len(herd()) == 12 and not pg.evaluate("__game.actors.some(a => a.home === __game.V.doors.chualon)"); pg.evaluate("__game.rooms.enter('tro')"); run(4); assert all(g and not hid and z > 500 for z, y, hid, g in herd()), herd()
     pg.click('#leave'); run(1); assert all(hid and z < 0 and not g for z, y, hid, g in herd()), herd()
+    # the fighting monks eat and rest in their quarters, the rich man's people in their own houses, and the rice is taken in
+    folk = lambda k: pg.evaluate("k => __game.actors.filter(a => a.home === __game.V.doors[k]).map(a => [a.pos.x, a.pos.z, a.hidden, a.pose || ''])", k)
+    for k, n in (('nhavo', 14), ('nguoinha', 7), ('phuong', 3)):
+        assert len(folk(k)) >= n and all(hid for x, z, hid, pose in folk(k)), (k, folk(k))
+        pg.evaluate(f"__game.rooms.enter('{k}')"); run(2); g = folk(k); assert not any(hid for x, z, hid, pose in g) and sum(p in ('an', 'ngu', 'tra') for *_, p in g) >= n - 1, (k, g)
+        assert len(set((round(x), round(z)) for x, z, *_ in g)) == len(g), (k, g); pg.click('#leave'); run(1)
+    assert not pg.evaluate('__game.V.grain.visible'), 'the rice was left in the rain'
     # the school runs into its classrooms, each to its own place in the room; the fishing boats are tied up at the bank, empty
     school = lambda: pg.evaluate("__game.actors.filter(a => a.bed && !a.dig).map(a => [a.pos.x, a.pos.z, a.hidden, !!a.guest])")
     assert len(school()) == 10 and all(hid and x < -24 for x, z, hid, g in school()), school()
@@ -48,7 +55,8 @@ with sync_playwright() as p:
     assert pg.evaluate("__game.actors.filter(a => a.boat?.fish).every(a => !a.fisher.node.visible)"), 'fishermen out in the rain'
     pg.evaluate('__game.env.rainT = 0'); run(14); assert pg.evaluate('__game.V.rainbow.p') > 0.9, 'no rainbow'
     run(40); assert len(out()) >= 10, ('did not come out again', out())
-    assert all(not hid and y > 3 for z, y, hid, g in herd()), ('not back up on the dike', herd())
+    assert sum(not hid and y > 3 for z, y, hid, g in herd()) == 10, ('not back up on the dike', herd())
+    assert pg.evaluate('__game.V.grain.visible') and not any(hid or p for x, z, hid, p in folk('nhavo')), ('not back at practice', folk('nhavo'))
     # keyboard: the sun; night sends everyone home
     pg.focus('#sun'); [pg.keyboard.press('ArrowRight') for _ in range(26)]
     assert pg.evaluate('__game.env.night') == 0 or pg.evaluate('__game.env.hour') > 21; run(45)
@@ -65,13 +73,13 @@ with sync_playwright() as p:
         pg.evaluate(f"__game.touch({{ house: '{k}', at: [0, 5, -10] }})"); pg.click('#enter'); run(1); assert pg.evaluate('__game.rooms.on') == k
         bad = pg.evaluate("(() => { const G = __game, r = [...G.rooms.things]; return r.length < 2 ? 'bare' : !G.rooms.free(0, 600 + 2) && !G.rooms.free(0, 600 + 4) && !G.rooms.free(0, 600 + 6) ? 'blocked' : ''; })()"); assert not bad, (k, bad)
         pg.click('#leave') if k != 'A' else pg.keyboard.press('Escape'); run(0.5); assert not pg.evaluate('__game.rooms.on')
-    assert len(pg.evaluate("Object.keys(__game.V.houses).filter(k => __game.rooms.has(k))")) == 16
+    assert len(pg.evaluate("Object.keys(__game.V.houses).filter(k => __game.rooms.has(k))")) == 23
     pg.click('#fold'); run(12); assert pg.evaluate('Math.max(...__game.actors.map(a => a.h.p))') < 0.2, 'did not fold'
     pg.click('#fold'); run(16); run(300); assert not lost(), lost()
     # the story, from the first word to the festival: each view, the arrow keys, then Bờm is sent to wherever the mark is
     Q = lambda s: pg.evaluate(f'__game.quest.{s}')
     pos = lambda: pg.evaluate('[__game.quest.hero.pos.x, __game.quest.hero.pos.z]')
-    pg.click('#play'); pg.click('#next'); pg.click('#next'); run(3); assert Q('at') == 0
+    (pg.click('#games summary'), pg.click('#play')); pg.click('#next'); pg.click('#next'); run(3); assert Q('at') == 0
     for key, view in (('1', 'high'), ('2', None), ('3', 'eyes')):
         pg.keyboard.press(key); run(2); assert [v for v in ('high', 'eyes') if pg.evaluate(f'__game.cam.{v}')] == [v for v in (view,) if v]
     pg.keyboard.press('2'); run(2); a = pos(); pg.keyboard.down('ArrowUp'); run(1); pg.keyboard.up('ArrowUp'); assert pos()[1] < a[1] - 3, (a, pos())
@@ -93,10 +101,10 @@ with sync_playwright() as p:
     pg.wait_for_selector('#talk:visible', timeout=20000); pg.click('#next'); pg.click('#next'); assert not Q('on')
     pg.wait_for_timeout(4500); run(60); assert not lost(), lost()
     # left half way: everything goes back to how it was
-    pg.click('#play'); pg.click('#next'); pg.click('#next'); pg.click('#quit'); run(5)
+    (pg.click('#games summary'), pg.click('#play')); pg.click('#next'); pg.click('#next'); pg.click('#quit'); run(5)
     assert not Q('on') and not pg.evaluate('__game.H.hinges.some(h => h.manual && !__game.actors.some(a => a.h === h) && h !== __game.V.rainbow && !__game.V.shoots.some(s => s.h === h))')
     # the night game: seen by ông Ba Bị, run down, game over; then into the pagoda, and out alive at dawn
-    pg.click('#hunt'); [pg.click('#next') for _ in range(3)]
+    (pg.click('#games summary'), pg.click('#hunt')); [pg.click('#next') for _ in range(3)]
     pg.evaluate("(() => { const G = __game, a = G.actors.find(a => a.name === 'Ông Ba Bị'), h = G.quest.hero; [a.pos.x, a.pos.z, h.pos.x, h.pos.z] = [-14, 0.3, -8, 0.4]; a.head = [1, 0]; })()")
     run(4); pg.wait_for_timeout(1600); run(0.5); pg.click('#next'); assert pg.text_content('#who') == 'GAME OVER', pg.text_content('#who')
     pg.click('#again'); [pg.click('#next') for _ in range(3)]

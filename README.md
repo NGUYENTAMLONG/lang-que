@@ -1,6 +1,6 @@
 # Khung tranh làng quê
 
-Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng bên kia; phía đông là con đê cỏ xanh với đàn trâu, trẻ thả diều và ngôi chùa lớn; bên trái đình là trường làng ba lớp mái rơm quanh sân cờ, xa hơn về phía tây là rừng tre có người hái măng và chim én chao lượn (bấm vào bụi tre cho lá rụng). Cạnh rừng tre là một ngọn đồi cỏ với ngôi nhà vôi trắng mái ngói đỏ và cây gạo cổ thụ đang mùa hoa, dưới gốc có đôi bạn trẻ ngồi ngắm trời, ngắm sao (bấm vào họ để nghe lời tỏ tình). Trên sông rộng có thuyền quăng chài, hai bờ có người ngồi câu. Vào được trong từng nhà, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
+Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sông: sân đình, cây đa, giếng nước bên này; cầu tre, chợ, cổng làng bên kia; phía đông là con đê cỏ xanh với đàn trâu, trẻ thả diều và ngôi chùa lớn; bên trái đình là trường làng ba lớp mái rơm quanh sân cờ, xa hơn về phía tây là rừng tre có người hái măng và chim én chao lượn (bấm vào bụi tre cho lá rụng). Cạnh rừng tre là một ngọn đồi cỏ với ngôi nhà vôi trắng mái ngói đỏ và cây gạo cổ thụ đang mùa hoa, dưới gốc có đôi bạn trẻ ngồi ngắm trời, ngắm sao (bấm vào họ để nghe lời tỏ tình). Trên sông rộng có thuyền quăng chài, hai bờ có người ngồi câu. Sau lưng chùa lớn là võ đường Thiếu Lâm: võ sư dạy quyền, võ sinh đấu đôi, đánh mộc nhân, đứng cọc, múa côn, gánh nước. Cạnh chùa có nhà trọ kèm chuồng trâu cho trẻ chăn trâu, kế bên là dinh thự nhà ba gian của phú ông với nhà bếp, nhà gia nhân, kho thóc, nhà quản gia và gia nhân bận rộn cả ngày. Vào được trong từng nhà, chơi ngay trên trình duyệt. Dựng bằng [papercraft](https://github.com/xikhar/papercraft) (MIT) và three.js.
 
 **Chơi ngay:** https://nguyentamlong.github.io/lang-que/
 
@@ -9,7 +9,7 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 | Thao tác | Kết quả |
 |---|---|
 | Kéo mặt trời sang trái, phải | Đổi giờ: bình minh, trưa, hoàng hôn, đêm |
-| Kéo đám mây xuống | Mưa: người chạy về nhà, đàn trâu và trẻ chăn trâu trên đê vào chùa lớn trú, thầy trò trường làng vào lớp, thuyền chài neo vào bờ, người hái măng vào lều, ếch ra chơi. Tạnh mưa ban ngày thì có cầu vồng |
+| Kéo đám mây xuống | Mưa: người chạy về nhà, đàn trâu và trẻ chăn trâu trên đê vào nhà trọ có chuồng trâu cạnh chùa lớn, võ sư và võ sinh vào trai phòng ăn cơm ngủ nghỉ, gia nhân nhà phú ông cất thóc rồi về nhà mình, thầy trò trường làng vào lớp, thuyền chài neo vào bờ, người hái măng vào lều, ếch ra chơi. Tạnh mưa ban ngày thì có cầu vồng |
 | Kéo chong chóng xuống | Gió: cây nghiêng, lúa gợn sóng, lá bay, diều lên |
 | Chạm vào người, con vật, cây, nhà, mặt nước | Mỗi thứ phản ứng một kiểu |
 | Giữ và kéo nền tranh, hoặc giữ phím mũi tên / W A S D | Bay trên cao đi khắp làng |
@@ -19,12 +19,24 @@ Bức tranh giấy sống động về một làng quê Bắc Bộ hai bên sôn
 | Bảng nút góc phải | Xoay từng góc 90 độ, phóng to nhỏ, về chỗ cũ, Toàn cảnh |
 | Nút Đi theo | Bám theo một nhân vật, bấm tiếp để đổi người |
 | Nút Gấp tranh | Cả làng gấp phẳng như thiệp, bấm lại thì dựng lên |
+| Nút quyển sách | Sổ tay làng quê: 57 con dấu, mỗi người, con vật, ngôi nhà, khoảnh khắc gặp được đều có ảnh chụp và một mẩu chuyện; ô chưa có thì có gợi ý |
+| Nút máy ảnh | Chụp cảnh đang xem, đóng khung tranh, lưu về máy hoặc chia sẻ |
+| Nút nốt nhạc | Bật cả nhạc và tiếng làng, chỉ tiếng làng, hoặc tắt hết |
+| Nút hoa đào | Đón Tết hoặc cất Tết đi |
+
+Sổ tay, số sao, đai vàng và các lựa chọn được nhớ ngay trong trình duyệt, không gửi đi đâu.
+
+## Âm thanh
+
+Mọi tiếng đều do trình duyệt tự tổng hợp, không dùng file ghi âm: mưa, sấm, gió, sông, ve trưa, dế đêm, ếch sau mưa, gà gáy sáng, chuông chùa, trống võ đường, tiếng từng con vật, và một khúc nhạc ngũ cung tự soạn bằng đàn và sáo. Tiếng to nhỏ, lệch trái phải theo chỗ đang nhìn. Trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên.
 
 ## Nhiệm vụ: Đêm hội làng
 
-Bấm **Nhập vai: Đêm hội làng**. Bạn là Bờm, giúp cụ đồ chuẩn bị hội làng: sang chợ xin xôi, dắt gà con lạc về, gióng trống gọi cả làng. Chơi khoảng 3 đến 5 phút.
+Mở **Chơi nhiệm vụ**, chọn **Đêm hội làng**. Bạn là Bờm, giúp cụ đồ chuẩn bị hội làng: sang chợ xin xôi, dắt gà con lạc về, gióng trống gọi cả làng. Chơi khoảng 3 đến 5 phút.
 
-Bấm **Trò chơi: Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội lạc trong rừng tre. Ông Ba Bị mắt đỏ rực, nanh nhọn, vác bị to đang đi tuần quanh làng bắt trẻ con. Lẻn sang chùa làng (hoặc chùa lớn sau đê) mà trốn đến sáng: nấp sau nhà, sau cây để ông ta không thấy; bị thấy thì màn hình viền đỏ, chạy thật nhanh. Bị bắt là thua.
+Chọn **Một ngày ở võ đường**. Bờm xin vào học võ: quét sân, tập quyền và đánh mộc nhân theo nhịp trống (bấm Đấm, Thủ, Đá hoặc phím ← ↓ → khi chấm rơi tới vòng tròn), chạy cất thóc trước khi mưa tới, dắt ba con trâu về chuồng, rồi về ăn cơm nhận đai vàng. Chơi khoảng 5 đến 8 phút.
+
+Chọn **Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội lạc trong rừng tre. Ông Ba Bị mắt đỏ rực, nanh nhọn, vác bị to đang đi tuần quanh làng bắt trẻ con. Lẻn sang chùa làng (hoặc chùa lớn sau đê) mà trốn đến sáng: nấp sau nhà, sau cây để ông ta không thấy; bị thấy thì màn hình viền đỏ, chạy thật nhanh. Bị bắt là thua.
 
 | Thao tác | Kết quả |
 |---|---|
@@ -33,6 +45,10 @@ Bấm **Trò chơi: Trốn ông Ba Bị**. Đêm khuya, bạn là chú Cuội l�
 | Nút Trên cao, Theo sau, Mắt Bờm (phím 1, 2, 3) | Nhìn từ trên xuống ra lệnh, đi theo sau lưng, hoặc nhìn qua mắt Bờm |
 | Tới gần dấu chấm than vàng | Nói chuyện, nhận việc tiếp theo |
 | Nút Gióng trống hoặc phím cách | Đánh trống khi đứng cạnh trống |
+
+## Tết
+
+Làng tự đón Tết từ 7 ngày trước đến 10 ngày sau mồng Một; lúc khác bấm nút hoa đào (hoặc mở `?tet=1`). Có hoa đào, quất, cây nêu, câu đối, múa lân với ông Địa, nồi bánh chưng, bé xin lì xì, ông đồ cho chữ (chạm vào ông, chọn chữ, lưu thành ảnh), và pháo hoa lúc giao thừa: kéo mặt trời tới gần nửa đêm rồi bấm **Giờ trôi**. Ngày Tết nằm trong bảng `DAYS` của `js/tet.js`, hiện có tới năm 2032.
 
 ## Thành phố bên hồ
 
@@ -64,8 +80,12 @@ Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhá
 - `js/art.js` hình in cây, nhà, đồ vật. `js/cast.js` người và con vật
 - `js/village.js` bố cục làng. `js/actors.js` hành vi. `js/sky.js` giờ giấc, thời tiết, nước
 - `js/camera.js` góc nhìn: xoay, phóng, trượt, đi theo. `js/main.js` nút bấm và chạm. `js/harness.js`, `lib/` lấy từ papercraft, có chỉnh để chạy mượt
+- `js/estates.js` võ đường, nhà trọ, dinh thự phú ông: bố cục, nhân vật, lời thoại, động tác (`MOVES`). `js/estate-rooms.js` bên trong các nhà đó, kèm chỗ ngồi ăn và chỗ ngủ (`seats`)
 - `js/rooms.js` không gian trong nhà (bảng `ROOMS`), `js/furniture.js` hình in đồ nội thất
 - `js/quest.js` nhiệm vụ: lời thoại và các bước (mảng `STEPS`), tìm đường, đêm hội
 - `city.html`, `city.css`, `js/city/` cảnh thành phố, tách riêng khỏi làng (chỉ dùng chung góc nhìn, thời tiết và bộ dựng giấy): `map.js` bố cục, `traffic.js` xe cộ và đèn, `actors.js` cư dân, `cast.js` hình người và xe máy, `art.js` hình in, `quest.js` nhiệm vụ, `show.js` đèn và pháo hoa, `batch.js` vẽ cả phố trong một lượt cho mượt
+- `js/sound.js` các giọng và lớp tiếng nền. `js/share.js` hộp thoại, thông báo, chụp ảnh. `js/book.js` sổ tay. `js/tet.js` Tết. `js/device.js` chỉnh nhẹ cho điện thoại (thử trên máy tính: `?phone=1`) và chỗ nhớ trong trình duyệt
+- `js/dojo.js` nhiệm vụ võ đường, `js/rhythm.js` phần bấm theo nhịp
+- `og.jpg` ảnh hiện ra khi chia sẻ link
 - `js/travel.js` nút qua lại giữa làng và phố
-- `check.py` bài tự kiểm tra của làng, `check_city.py` của thành phố (cần Playwright và Chrome)
+- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố (cần Playwright và Chrome)

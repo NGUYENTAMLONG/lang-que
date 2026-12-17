@@ -16,7 +16,8 @@ const VIEWS = {
 /** H.cam is what the rest of the game reads: { yaw (radians), dist, at: [x, z], turning }. Make it before they start. */
 export const cameraState = () => ({ yaw: 0, dist: HOME.dist, at: [HOME.x, HOME.z], turning: false });
 
-export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pitch: 47, dist: 185, x: WORLD.x, z: -5 } }) {   // world: where the view may fly (the village's, unless the scene says); wide: the whole-picture view
+export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pitch: 47, dist: 270, x: WORLD.x + 11, z: -10 } }) {   // world: where the view may fly (the village's, unless the scene says); wide: the whole-picture view
+  VIEWS.top.dist[1] = Math.max(190, wide.dist + 5);
   const WIDE = wide, LIMIT = { x: world.rx - 8, z: world.rz - 8 };
   const want = { ...HOME }, now = { ...HOME }, canvas = H.renderer.domElement;
   const turning = H.hinges.filter((h) => !h.fixed).map((h) => [h.group, h.group.rotation.y]);
@@ -71,7 +72,8 @@ export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pi
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012)); }, { passive: false });
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return;
-    if (FLY[e.code]) { if (!hero) { flying.add(e.code); e.preventDefault(); } }   // with a hero these keys walk instead else if (e.key === 'q' || e.key === 'Q') turn(-70, 0); else if (e.key === 'e' || e.key === 'E') turn(70, 0); else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14);
+    if (FLY[e.code]) { if (!hero) { flying.add(e.code); e.preventDefault(); } }   // with a hero these keys walk instead
+    else if (e.key === 'q' || e.key === 'Q') turn(-70, 0); else if (e.key === 'e' || e.key === 'E') turn(70, 0); else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14);
   });
 
   addEventListener('keyup', (e) => flying.delete(e.code)); addEventListener('blur', () => flying.clear());

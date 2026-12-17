@@ -50,8 +50,12 @@ const HATS = {
   trai: (g, ink) => { g.fillStyle = ink(C.ink); D.ell(g, -0.02, 2.24, 0.16, 0.11); D.ell(g, 0.1, 2.32, 0.06, 0.12, -0.5); },                                   // the folk-print boy's tuft
   cu: (g, ink) => { g.fillStyle = ink('#f2eee2'); D.ell(g, -0.08, 2.2, 0.28, 0.14); D.ell(g, 0.14, 1.78, 0.14, 0.2); g.fillStyle = ink('#3a2a3a'); D.ell(g, -0.02, 2.22, 0.33, 0.1); },   // an elder: turban and white beard
 };
+HATS.vo = (g, ink) => { g.fillStyle = ink('#dba982'); D.ell(g, -0.02, 2.16, 0.27, 0.16); D.ell(g, -0.16, 2.04, 0.15, 0.2); g.fillStyle = ink('#8a6248', 'print'); for (const x of [-0.08, 0, 0.08]) for (const y of [2.2, 2.26]) D.ell(g, x + 0.06, y, 0.018, 0.018); };   // a fighting monk: cropped close, the six marks on the crown
+HATS.thayvo = (g, ink) => { HATS.vo(g, ink); g.fillStyle = ink('#f4f1e6'); D.poly(g, [[-0.02, 1.86], [0.34, 1.86], [0.26, 1.3], [0.12, 1.1]]); D.ell(g, 0.15, 1.86, 0.2, 0.07); for (const x of [0.06, 0.24]) D.ell(g, x, 2.12, 0.07, 0.03); };   // the old master: white brows, a long white beard
+HATS.phu = (g, ink) => { g.fillStyle = ink(C.ink); D.ell(g, -0.18, 2.06, 0.16, 0.2); g.fillStyle = ink('#22222c'); D.ell(g, 0.02, 2.24, 0.36, 0.15); g.fillStyle = ink('#3b3b4a', 'print'); for (const y of [2.18, 2.25, 2.31]) D.rect(g, -0.3, y, 0.64, 0.025); g.fillStyle = ink(C.ink); D.ell(g, 0.17, 1.89, 0.15, 0.035); D.ell(g, 0.18, 1.72, 0.06, 0.09); };   // a man of means: the wound turban, a thin moustache
+HATS.hoa = (g, ink) => { HATS.bun(g, ink); g.fillStyle = ink(C.gold); D.rect(g, -0.42, 2.28, 0.3, 0.05); g.fillStyle = ink(C.red); for (let i = 0; i < 5; i++) D.ell(g, -0.2 + Math.cos(i * 1.256) * 0.08, 2.32 + Math.sin(i * 1.256) * 0.08, 0.06, 0.06); g.fillStyle = ink(C.gold, 'print'); D.ell(g, -0.2, 2.32, 0.045, 0.045); };   // a flower and a gold pin in the bun
 HATS.su = (g, ink) => { g.fillStyle = ink(shade(C.skin, 0.12)); D.ell(g, 0.0, 2.2, 0.24, 0.12); };   // a monk's shaven head
-export function person(H, name, { shirt = C.brown, pants = '#3a2d2a', skirt = false, hat = 'non', scale = 1, bare = false, yem = false, tool = null } = {}) {
+export function person(H, name, { shirt = C.brown, pants = '#3a2d2a', skirt = false, hat = 'non', scale = 1, bare = false, yem = false, sash = null, tool = null } = {}) {
   const P = new Puppet(H, name), arm = (g, ink) => { g.fillStyle = ink(C.skin); fillLimb(g, 0, 1.66, 0.04, 1.3, 0.12, 0.98, 0.17, 0.13); g.fillStyle = ink(shirt); if (bare) return; fillLimb(g, 0, 1.68, 0.03, 1.42, 0.08, 1.2, 0.26, 0.27); };
   const leg = (dark) => (g, ink) => { g.fillStyle = ink(C.skin); fillLimb(g, 0, 0.6, 0, 0.3, 0.01, 0.06, 0.17, 0.14); D.ell(g, 0.07, 0.06, 0.17, 0.075); g.fillStyle = ink(dark ? shade(pants, -0.2) : pants); fillLimb(g, 0, 1.0, 0, 0.7, 0, 0.36, 0.27, 0.25); };
   P.part('armB', arm, { w: 0.8, h: 1.85, pin: [0, 1.62], z: -0.12 });
@@ -63,7 +67,7 @@ export function person(H, name, { shirt = C.brown, pants = '#3a2d2a', skirt = fa
     if (skirt) { g.fillStyle = ink(pants); D.poly(g, [[-0.24, 1.2], [0.24, 1.2], [0.42, 0.22], [-0.42, 0.22]]); g.fillStyle = ink(shade(pants, 0.3), 'print'); for (const x of [-0.2, 0, 0.2]) D.rect(g, x, 0.26, 0.025, 0.8); }
     g.fillStyle = ink(shirt); D.poly(g, [[-0.26, 1.78], [0.26, 1.78], [0.38, 0.86], [-0.38, 0.86]]); D.ell(g, 0, 1.7, 0.32, 0.16);
     if (yem) { g.fillStyle = ink(C.red); D.poly(g, [[0, 1.78], [0.24, 1.78], [0.28, 1.2], [0.02, 1.1]]); }
-    g.fillStyle = ink(mix(shirt, C.cream, 0.5), 'print'); D.rect(g, yem ? -0.04 : 0.1, 0.92, 0.03, 0.84); g.fillStyle = ink(yem ? C.gold : mix(shirt, C.cream, 0.35)); D.rect(g, -0.34, 1.1, 0.68, 0.1);
+    g.fillStyle = ink(mix(shirt, C.cream, 0.5), 'print'); D.rect(g, yem ? -0.04 : 0.1, 0.92, 0.03, 0.84); g.fillStyle = ink(sash || (yem ? C.gold : mix(shirt, C.cream, 0.35))); D.rect(g, -0.34, 1.1, 0.68, sash ? 0.15 : 0.1); if (sash) D.poly(g, [[0.12, 1.14], [0.26, 1.14], [0.34, 0.6], [0.2, 0.6]]);
   }, { w: 1.1, h: 1.95, pin: [0, 0.9], z: 0 });
   P.part('head', (g, ink) => { face(g, ink); HATS[hat](g, ink); }, { w: 1.6, h: 2.85, pin: [0, 1.76], z: 0.04, on: null });
   P.part('armF', arm, { w: 0.8, h: 1.85, pin: [0.02, 1.62], z: 0.09 });
@@ -72,13 +76,21 @@ export function person(H, name, { shirt = C.brown, pants = '#3a2d2a', skirt = fa
   P.kind = 'person'; P.h = 2.75; P.scale = scale;
   return P;
 }
-export const tools = {
-  ganh: (P) => {     // the shoulder pole and its two baskets
+const yoke = (P, left, right) => {     // the shoulder pole and what hangs from its ends
     P.part('pole', (g, ink) => { g.fillStyle = ink('#b88a48'); g.beginPath(); g.moveTo(-1.45, 1.78); g.quadraticCurveTo(0, 2.04, 1.45, 1.78); g.lineTo(1.45, 1.68); g.quadraticCurveTo(0, 1.9, -1.45, 1.68); g.fill(); }, { w: 3.1, h: 2.1, pin: [0, 1.8], z: 0.13 });
-    const basket = (fill) => (g, ink) => { g.fillStyle = ink('#c79a56'); D.poly(g, [[-0.04, 1.72], [0.04, 1.72], [0.4, 0.76], [-0.4, 0.76]]); g.fillStyle = ink(fill); D.ell(g, -0.16, 0.82, 0.22, 0.18); D.ell(g, 0.14, 0.82, 0.24, 0.2); g.fillStyle = ink('#a5743a'); D.poly(g, [[-0.46, 0.8], [0.46, 0.8], [0.32, 0.36], [-0.32, 0.36]]); g.fillStyle = ink('#dcb877', 'print'); for (const y of [0.48, 0.6, 0.7]) D.rect(g, -0.4, y, 0.8, 0.035); };
-    P.part('baskL', basket('#e0813c'), { w: 1, h: 1.8, pin: [0, 1.7], z: 0.02, on: 'pole' }); P.j.baskL.position.x = -1.38;
-    P.part('baskR', basket('#7fae4c'), { w: 1, h: 1.8, pin: [0, 1.7], z: 0.02, on: 'pole' }); P.j.baskR.position.x = 1.38;
-  },
+    P.part('baskL', left, { w: 1, h: 1.8, pin: [0, 1.7], z: 0.02, on: 'pole' }); P.j.baskL.position.x = -1.38;
+    P.part('baskR', right, { w: 1, h: 1.8, pin: [0, 1.7], z: 0.02, on: 'pole' }); P.j.baskR.position.x = 1.38;
+};
+const basket = (fill) => (g, ink) => { g.fillStyle = ink('#c79a56'); D.poly(g, [[-0.04, 1.72], [0.04, 1.72], [0.4, 0.76], [-0.4, 0.76]]); g.fillStyle = ink(fill); D.ell(g, -0.16, 0.82, 0.22, 0.18); D.ell(g, 0.14, 0.82, 0.24, 0.2); g.fillStyle = ink('#a5743a'); D.poly(g, [[-0.46, 0.8], [0.46, 0.8], [0.32, 0.36], [-0.32, 0.36]]); g.fillStyle = ink('#dcb877', 'print'); for (const y of [0.48, 0.6, 0.7]) D.rect(g, -0.4, y, 0.8, 0.035); };
+const pail = (g, ink) => { g.fillStyle = ink('#c9b17a'); D.rect(g, -0.035, 0.8, 0.07, 0.95); g.fillStyle = ink('#9fd0cc'); D.ell(g, 0, 0.82, 0.34, 0.09); g.fillStyle = ink('#9a6a3e'); D.poly(g, [[-0.38, 0.82], [0.38, 0.82], [0.3, 0.3], [-0.3, 0.3]]); g.fillStyle = ink('#5e3c20', 'print'); for (const y of [0.42, 0.68]) D.rect(g, -0.36, y, 0.72, 0.05); };   // a water pail
+export const tools = {
+  ganh: (P) => yoke(P, basket('#e0813c'), basket('#7fae4c')), ganhnuoc: (P) => yoke(P, pail, pail),
+  con: (P) => P.part('con', (g, ink) => { g.fillStyle = ink('#b98a45'); D.rect(g, 0.06, -0.1, 0.1, 3.3, 0.04); g.fillStyle = ink(C.red); D.rect(g, 0.05, -0.1, 0.12, 0.26); D.rect(g, 0.05, 2.94, 0.12, 0.26); }, { w: 0.6, h: 3.4, pin: [0.1, 1.05], z: 0.04, on: 'armF' }),   // a fighting staff
+  mam: (P) => P.part('mam', (g, ink) => { g.fillStyle = ink('#f4efe0'); for (const x of [0.42, 0.74, 1.04]) D.ell(g, x, 1.36, 0.17, 0.12); g.fillStyle = ink('#7fae4c'); D.ell(g, 0.42, 1.44, 0.12, 0.06); g.fillStyle = ink('#e0813c'); D.ell(g, 0.74, 1.45, 0.12, 0.07); g.fillStyle = ink('#fbf8ee'); D.ell(g, 1.04, 1.46, 0.12, 0.09); g.fillStyle = ink('#b5713a'); D.rect(g, 0.2, 1.18, 1.08, 0.13, 0.05); }, { w: 2.8, h: 1.8, pin: [0.4, 1.2], z: 0.12, on: 'body' }),   // a tray of dishes, held level
+  riu: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#a87d45'); fillLimb(g, 0.02, 1.0, 0.4, 1.05, 1.05, 1.1, 0.1, 0.09); g.fillStyle = ink('#7c868a'); D.poly(g, [[0.9, 1.24], [1.14, 1.2], [1.24, 0.72], [0.8, 0.76]]); }, { w: 2.7, h: 1.4, pin: [0.1, 1.0], z: 0.03, on: 'armF' }),
+  cao: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#a87d45'); fillLimb(g, 0.0, 1.5, 0.5, 0.85, 1.0, 0.2, 0.09, 0.08); g.fillStyle = ink('#8d6232'); D.rect(g, 0.72, 0.12, 0.6, 0.12); for (let i = 0; i < 4; i++) D.rect(g, 0.74 + i * 0.17, 0, 0.06, 0.16); }, { w: 2.8, h: 1.7, pin: [0.1, 1.2], z: 0.03, on: 'armF' }),   // a wooden rake
+  thung: (P) => P.part('tool', (g, ink) => { g.save(); g.translate(0.16, -0.62); pail(g, ink); g.restore(); }, { w: 1.4, h: 1.3, pin: [0.1, 1.0], z: 0.03, on: 'armF' }),
+  so: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#37597a'); D.rect(g, 0.0, 0.72, 0.56, 0.44, 0.03); g.fillStyle = ink('#f6ecd2'); D.rect(g, 0.06, 0.78, 0.46, 0.36); g.fillStyle = ink(C.ink, 'print'); for (const y of [0.86, 0.95, 1.04]) D.rect(g, 0.12, y, 0.34, 0.03); }, { w: 1.3, h: 1.3, pin: [0.12, 1.0], z: 0.03, on: 'armB' }),   // the account book
   hoe: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#a87d45'); fillLimb(g, -0.5, 0.95, 0.2, 1.1, 1.1, 1.3, 0.09, 0.08); g.fillStyle = ink('#6c7274'); D.poly(g, [[1.02, 1.36], [1.18, 1.34], [1.16, 0.85], [0.96, 0.9]]); }, { w: 2.6, h: 1.5, pin: [0, 1.05], z: 0.03, on: 'armF' }),
   cane: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#6d4527'); D.rect(g, 0.1, 0, 0.09, 1.1, 0.04); D.ell(g, 0.15, 1.08, 0.12, 0.08); }, { w: 0.7, h: 1.25, pin: [0.1, 1.0], z: 0.02, on: 'armF' }),
   pole: (P) => P.part('tool', (g, ink) => { g.fillStyle = ink('#b99a52'); D.rect(g, 0.06, 0.0, 0.1, 3.4, 0.05); }, { w: 0.6, h: 3.5, pin: [0.1, 1.2], z: 0.03, on: 'armF' }),
@@ -186,4 +198,21 @@ export function redEyes(P) {
   if (!eyeM) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.3, '#ff5030'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     eyeM = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: '#ff3a1a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); }
   for (const x of [0.12, 0.25]) { const s = new THREE.Sprite(eyeM); s.scale.setScalar(0.3); s.position.set(x, 0.3, 0.1); P.j.head.add(s); }
+}
+/** The dancing lion of Tết: two dancers under one fringed cloth, the front one holding up the great head. */
+export function lion(H) {
+  const P = new Puppet(H, 'lion'), red = '#d23a22', white = '#fbf3df', leg = (g, ink) => { g.fillStyle = ink(C.gold); fillLimb(g, 0, 1.15, 0.02, 0.62, 0, 0.2, 0.42, 0.34); g.fillStyle = ink(white, 'print'); for (const y of [0.42, 0.72]) D.rect(g, -0.22, y, 0.44, 0.1); g.fillStyle = ink(C.ink); D.ell(g, 0.1, 0.1, 0.26, 0.11); };
+  legs4(P, leg, { w: 1, h: 1.4 }, -1.25, 1.0, 1.0, 0.2); legs4F(P, leg, { w: 1, h: 1.4 }, -1.25, 1.0, 1.0, 0.2);
+  P.part('tail', (g, ink) => { g.fillStyle = ink(red); fillLimb(g, -1.7, 1.7, -2.2, 2.1, -2.3, 2.6, 0.34, 0.2); g.fillStyle = ink(white); D.ell(g, -2.32, 2.7, 0.28, 0.32); }, { w: 5.6, h: 3.2, pin: [-1.7, 1.7], z: -0.02 });
+  P.part('body', (g, ink) => {
+    const n = 11; g.fillStyle = ink(white); for (let i = 0; i <= n; i++) D.ell(g, -1.9 + i * 0.32, 0.86, 0.22, 0.3); g.fillStyle = ink(red); D.poly(g, [[-2.0, 0.95], [-2.0, 1.75], [-1.5, 2.12], [-0.4, 2.0], [0.7, 2.25], [1.5, 2.2], [1.6, 0.95]]); D.ell(g, -1.45, 1.6, 0.6, 0.56);
+    g.fillStyle = ink(C.gold, 'print'); for (let i = 0; i < 9; i++) for (const y of [1.3, 1.65]) D.ell(g, -1.75 + i * 0.38 + (y > 1.5 ? 0.18 : 0), y, 0.15, 0.09); D.rect(g, -2, 0.98, 3.6, 0.1); g.fillStyle = ink('#3f7d5c', 'print'); for (let i = 0; i < 8; i++) D.ell(g, -1.6 + i * 0.4, 1.98, 0.12, 0.1);
+  }, { w: 4.6, h: 2.5, pin: [0, 1.3] });
+  P.part('head', (g, ink) => {
+    g.fillStyle = ink(white); for (let i = 0; i < 12; i++) { const a = 0.9 + i * 0.4; D.ell(g, 1.95 + Math.cos(a) * 0.92, 2.1 + Math.sin(a) * 0.84, 0.28, 0.26); }
+    g.fillStyle = ink(red); D.ell(g, 1.98, 2.15, 0.92, 0.82); g.fillStyle = ink(C.gold); D.ell(g, 1.75, 2.92, 0.2, 0.3); D.ell(g, 2.62, 1.98, 0.36, 0.26); g.fillStyle = ink(white); D.ell(g, 2.3, 1.36, 0.5, 0.2); D.ell(g, 2.2, 1.16, 0.3, 0.26);
+    g.fillStyle = ink('#3a1410', 'print'); D.ell(g, 2.42, 1.62, 0.44, 0.17); g.fillStyle = ink(white, 'print'); for (const x of [2.16, 2.34, 2.52, 2.7]) D.rect(g, x, 1.64, 0.1, 0.12); D.ell(g, 2.22, 2.42, 0.27, 0.25); D.ell(g, 2.64, 2.4, 0.19, 0.21); g.fillStyle = ink(C.ink, 'print'); D.ell(g, 2.3, 2.42, 0.11, 0.13); D.ell(g, 2.69, 2.4, 0.08, 0.11);
+    g.fillStyle = ink('#3f7d5c', 'print'); D.poly(g, [[1.96, 2.68], [2.48, 2.78], [2.5, 2.66], [1.98, 2.6]]); g.fillStyle = ink(C.gold, 'print'); D.ell(g, 1.66, 2.1, 0.22, 0.22); g.fillStyle = ink(red, 'print'); D.ell(g, 1.66, 2.1, 0.11, 0.11);
+  }, { w: 6.6, h: 3.6, pin: [1.3, 1.8], z: 0.06 });
+  P.kind = 'lion'; P.h = 3.1; return P;
 }

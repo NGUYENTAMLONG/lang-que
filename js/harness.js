@@ -204,7 +204,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
   // Print resolution: the kit's prints are tuned for a 1080 px short side at the template's distance and lens (~35 px
   // per world unit at the target). A bigger output (?size: a 4K frame prints 2x; a tall frame brought closer by its
   // mag) or a closer camera prints finer and builds slower; the live window keeps 1x for its size. ?res= sets it.
-  const PRINT = Number(Q.get('res')) || Math.min(2.5, Math.max(1, (SIZE ? LENS.mag * Math.min(...SIZE) : 1080) / (2 * view.dist * Math.tan(rad(view.fov / 2))) / 35.4));
+  const PRINT = Number(Q.get('res')) || Math.min(2.5, Math.max(1, (SIZE ? LENS.mag * Math.min(...SIZE) : 1080) / (2 * view.dist * Math.tan(rad(view.fov / 2))) / 35.4)) * (quality.print ?? 1);
   setPrintScale(PRINT);
   const frame = { w: box0.w, h: box0.h, aspect: LENS.aspect, fovY: LENS.fovY, wide: LENS.wide, tall: LENS.tall, lat: LENS.lat, mag: LENS.mag, printScale: PRINT, size: SIZE };
   // the paper stock under every print and the ground: warm cream by default; a cold world (snow, ice, a pale station)

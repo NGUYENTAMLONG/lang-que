@@ -5,6 +5,7 @@ import * as K from './cast.js';
 import { C, boatHull, boatRoof, kite, fish, castNet } from './art.js';
 import { BRIDGE, GROVE, HILL, POND, RIVER_HALF, SCHOOL, landY, riverZ, schoolAt } from './village.js';
 import { ART } from './furniture.js';
+import { AT_HOME, MOVES, peopleOfEstates } from './estates.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
@@ -70,12 +71,12 @@ export function buildActors(H, V, env, fx) {
   label(add(K.hen(H), -36, 14.6, { area: [-41, -34.6, 13.6, 15.2], home: [-40, 15.6], speed: 1.5, act: 'peck', says: ['Cục tác!'] }), 'Gà mái');
   label(add(K.hen(H, { name: 'hen2', body: '#e6d5ae', wing: '#c9a877', tail: '#8a6a45', scale: 0.95 }), 37, 15, { area: [35, 41, 13.8, 15.2], home: [39.6, 15.4], speed: 1.5, act: 'peck', says: ['Cục cục!'] }), 'Gà mơ');
   for (const [x, z, f] of [[-8, 30, 1], [24, 35, -1], [36, -24, 1]]) label(add(K.egret(H), x, z, { area: [x - 1.5, x + 1.5, z - 0.6, z + 0.6], face: f, speed: 0.8, act: 'stand', shelterAt: 2, nightHome: false, egret: true, says: ['Quác!'] }), 'Cò trắng');
-  // ---- on the dike: a herd of buffalo, and the children who mind them and fly kites; rain sends them all to the great pagoda ---------
-  const herd = [[75, -14.6], [80.5, -9.2], [86, -14.8], [91.5, -9.6], [96, -14.4]].map(([x, z], i) => label(add(K.buffalo(H), x, z, { area: [x - 2.6, x + 2.6, z - 0.8, z + 0.8], home: D.chualon, inside: true, speed: 0.7, run: 5.2, act: 'graze', face: i % 2 ? -1 : 1, says: ['Nghé ọ!', 'Ùm bò...'] }), i ? 'Đàn trâu' : 'Trâu đầu đàn'));
+  // ---- on the dike: a herd of buffalo, and the children who mind them and fly kites; rain sends them all to the lodging house ---------
+  const herd = [[75, -14.6], [80.5, -9.2], [86, -14.8], [91.5, -9.6], [96, -14.4]].map(([x, z], i) => label(add(K.buffalo(H), x, z, { area: [x - 2.6, x + 2.6, z - 0.8, z + 0.8], home: D.chuongtrau, inside: true, speed: 0.7, run: 5.2, act: 'graze', face: i % 2 ? -1 : 1, says: ['Nghé ọ!', 'Ùm bò...'] }), i ? 'Đàn trâu' : 'Trâu đầu đàn'));
   riding(herd[0], 'muc2', { shirt: '#5f7a4a', pants: '#37597a', hat: 'non' });
-  { const P = K.buffalo(H); P.scale = 0.62; label(add(P, 83, -13.2, { area: [78, 92, -14.6, -9.4], home: D.chualon, inside: true, speed: 1.4, run: 5.6, act: 'graze', says: ['Nghé! Nghé!'] }), 'Nghé con'); }
+  { const P = K.buffalo(H); P.scale = 0.62; label(add(P, 83, -13.2, { area: [78, 92, -14.6, -9.4], home: D.chuongtrau, inside: true, speed: 1.4, run: 5.6, act: 'graze', says: ['Nghé! Nghé!'] }), 'Nghé con'); }
   const kids = [['th1', { shirt: '#c43c2a', pants: '#37597a', hat: 'trai' }, 78, -11.6, 'kite', ['Diều em cao nhất!', 'Gió lên đi nào!']], ['th2', { shirt: '#e98aa1', pants: '#2f2826', hat: 'bun' }, 90, -12.2, 'kite', ['Nhìn diều em kìa!', 'Thả dây ra nữa đi!']], ['th3', { bare: true, pants: '#2f5d57', hat: 'trai' }, 94.6, -11.4, 'kite', ['Sáo diều kêu vi vu!', 'Đừng để rối dây nhé!']], ['th4', { shirt: '#e3b04a', pants: '#4a3a30', hat: 'non', tool: K.tools.cane }, 83.4, -10.4, 'play', ['Trâu ơi ta bảo trâu này!', 'Đừng ăn lúa nhà người ta nhé!']]]
-    .map(([n, looks, x, z, act, says]) => label(add(child(n, looks), x, z, { area: [x - 2.2, x + 2.2, z - 1, z + 1], home: D.chualon, inside: true, speed: 2.4, act, says }), act === 'kite' ? 'Bé thả diều' : 'Bé chăn trâu'));
+    .map(([n, looks, x, z, act, says]) => label(add(child(n, looks), x, z, { area: [x - 2.2, x + 2.2, z - 1, z + 1], home: D.tro, inside: true, speed: 2.4, run: 5.6, act, says, cry: act === 'play' ? 'Mưa rồi! Lùa trâu về nhà trọ thôi!' : null }), act === 'kite' ? 'Bé thả diều' : 'Bé chăn trâu'));
   // the sampan and its boatman
   const boat = (() => { const g = new THREE.Group(), mk = ([pts, paint], o = {}) => makeCard(pts, { paint, paper: H.paper, thickness: 0.06, pxPerUnit: 52, back: false, contact: null, folds: [], ...o });
     const hull = mk(boatHull()), roof = mk(boatRoof()), hullB = new THREE.Mesh(hull.geometry, hull.material); hullB.position.set(0, 0.04, -0.5); hullB.castShadow = true; roof.position.set(-0.5, 0.42, -0.1); hull.position.z = 0.22; g.add(hullB, roof, hull);
@@ -120,6 +121,8 @@ export function buildActors(H, V, env, fx) {
       night: [['Sao đêm nay sáng quá anh nhỉ.', 'Không sáng bằng mắt em đâu.'], ['Có sao băng kìa! Anh ước gì đi.', 'Anh ước được ngồi bên em mãi thế này.']] }), 'Cô gái');
     anh.partner = em; em.partner = anh; }
 
+  peopleOfEstates({ add, man, child, label, D, K, H });   // the school of arms, the lodging house, the manor
+
   // ---- the kite, high over the court, and its string --------------------------------------------------------------------------
   const [kp, kpaint] = kite(), km = makeCard(kp, { paint: kpaint, paper: H.paper, thickness: 0.05, pxPerUnit: 48, back: false, contact: null, folds: [] }), strN = 16;
   const kites = [be1, ...kids.slice(0, 3)].map((a, i) => {
@@ -132,15 +135,16 @@ export function buildActors(H, V, env, fx) {
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const streakG = new THREE.PlaneGeometry(0.9, 3.2).rotateX(-Math.PI / 2), streakM = new THREE.MeshBasicMaterial({ color: '#ffb85a', map: soft, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const [cp, cpaint] = ART.nen(), candle = makeCard(cp, { paint: cpaint, ...H.cardOpts(0, 0), back: false, contact: null, folds: [] }), lotusG = new THREE.CircleGeometry(0.42, 7).rotateX(-Math.PI / 2), lotusM = new THREE.MeshLambertMaterial({ color: '#e98aa1' }), floats = new THREE.Group(); H.scene.add(floats);
-  for (let i = 0; i < 18; i++) { const g = new THREE.Group(), c = new THREE.Mesh(candle.geometry, candle.material), l = new THREE.Mesh(lotusG, lotusM); c.userData.setGlow = candle.userData.setGlow; c.scale.setScalar(0.5); l.position.y = 0.06; g.add(c, l); floats.add(g); glints.push({ o: c, f: { g, x: -56 + Math.random() * 168, o: (Math.random() - 0.5) * 2 * (RIVER_HALF - 0.8), v: 0.25 + Math.random() * 0.2, p: Math.random() * 6 } }); }
+  for (let i = 0; i < 18; i++) { const g = new THREE.Group(), c = new THREE.Mesh(candle.geometry, candle.material), l = new THREE.Mesh(lotusG, lotusM); c.userData.setGlow = candle.userData.setGlow; c.scale.setScalar(0.5); l.position.y = 0.06; g.add(c, l); floats.add(g); glints.push({ o: c, f: { g, x: -56 + Math.random() * 206, o: (Math.random() - 0.5) * 2 * (RIVER_HALF - 0.8), v: 0.25 + Math.random() * 0.2, p: Math.random() * 6 } }); }
   H.glowing(floats); for (const q of glints) { q.s = new THREE.Mesh(streakG, streakM); q.s.frustumCulled = false; H.scene.add(q.s); }
   const _w = new THREE.Vector3();
   function lights(dt) {
     const dark = env.night * (1 - Math.min(1, env.rain * 2)), on = dark > 0.05 && !env.indoors; streakM.opacity = 0.7 * dark; floats.visible = on;
     for (const q of glints) {
-      if (q.f) { const f = q.f; f.x += f.v * dt; if (f.x > 112) f.x -= 168; f.g.position.set(f.x, 0.04 + Math.sin(H.wind.time * 1.3 + f.p) * 0.03, riverZ(f.x) + f.o); f.g.rotation.y = H.cam.yaw; f.g.scale.setScalar(Math.min(1, dark * 2)); }
+      if (q.f) { const f = q.f; f.x += f.v * dt; if (f.x > 150) f.x -= 206; f.g.position.set(f.x, 0.04 + Math.sin(H.wind.time * 1.3 + f.p) * 0.03, riverZ(f.x) + f.o); f.g.rotation.y = H.cam.yaw; f.g.scale.setScalar(Math.min(1, dark * 2)); }
       const hide = !on || (q.a && (q.a.boat.zo < -(RIVER_HALF - 1.5))); q.s.visible = !hide; if (hide) continue;   // a boat tied up at the bank has its lamp out
-      q.o.getWorldPosition(_w); const y = H.cam.yaw; q.s.rotation.y = y; q.s.position.set(_w.x + Math.sin(y) * 1.2, 0.05, _w.z + Math.cos(y) * 1.2);   // the streak runs toward the viewer q.s.scale.set(0.8 + Math.sin(H.wind.time * 7 + _w.x) * 0.2, 1, 0.9 + Math.sin(H.wind.time * 3 + _w.x) * 0.15);
+      q.o.getWorldPosition(_w); const y = H.cam.yaw; q.s.rotation.y = y; q.s.position.set(_w.x + Math.sin(y) * 1.2, 0.05, _w.z + Math.cos(y) * 1.2);   // the streak runs toward the viewer
+      q.s.scale.set(0.8 + Math.sin(H.wind.time * 7 + _w.x) * 0.2, 1, 0.9 + Math.sin(H.wind.time * 3 + _w.x) * 0.15);
     }
   }
   let bell = schoolAt(env.hour);
@@ -174,12 +178,13 @@ export function buildActors(H, V, env, fx) {
     return a.stuck > 2.5;
   }
   function pose(a, dt) {          // swing the limbs about their pins
-    const j = a.P.j, g = a.gait, s = Math.sin(a.ph), t = a.life; let y = 0, tilt = 0, sit = false;
+    const j = a.P.j, g = a.gait, s = Math.sin(a.ph), t = a.life; let y = 0, tilt = 0, sit = false, legs = null, perch = 0; const act = a.pose || a.act;
     if (a.kind === 'person') {
       const run = a.mode === 'flee' || a.mode === 'home' ? 0.85 : 0.55;
       let aF = -s * run * 0.8 * g, aB = s * run * 0.8 * g, head = Math.sin(t * 0.9) * 0.04, body = 0;
       if (g < 0.3 && a.mode === 'idle') {
-        if (a.act === 'plant') { const k = 0.5 + 0.5 * Math.sin(t * 2.1); tilt = -0.28 - 0.3 * k; aF = 0.8 + 0.5 * k; aB = 0.5 + 0.7 * (1 - k); }
+        if (MOVES[act] && (a.pose || !a.still || Math.hypot(a.pos.x - a.home0[0], a.pos.z - a.home0[1]) < 0.6)) { const m = MOVES[act](a, beat); [aF, aB] = m; legs = [m[2], m[3]]; tilt = m[4]; y = m[5]; perch = m[6] || 0; if (a.look && !a.pose) a.head = [a.look, 0]; }
+        else if (a.act === 'plant') { const k = 0.5 + 0.5 * Math.sin(t * 2.1); tilt = -0.28 - 0.3 * k; aF = 0.8 + 0.5 * k; aB = 0.5 + 0.7 * (1 - k); }
         else if (a.act === 'draw') { aF = 1.1 + Math.sin(t * 2.6) * 0.6; aB = 1.1 - Math.sin(t * 2.6) * 0.6; tilt = -0.06; }
         else if (a.act === 'sweep') { aF = 0.5 + Math.sin(t * 2.4) * 0.5; aB = 0.6 + Math.sin(t * 2.4) * 0.4; tilt = -0.08; }
         else if (a.act === 'kite') { aF = 2.3 + Math.sin(t * 3) * 0.25; aB = 1.2 + Math.sin(t * 3 + 1) * 0.2; }
@@ -191,16 +196,17 @@ export function buildActors(H, V, env, fx) {
       }
       if (a.wave > 0) { a.wave -= dt; aF = 2.5 + Math.sin(t * 11) * 0.4; }
       if (a.mode === 'home' && env.rain > 0.2) { aF = 2.7; aB = 2.5; }           // hands over the head
-      if (j.pole) { aF = 1.9; aB = 0.2; j.pole.rotation.z = Math.sin(a.ph * 0.5) * 0.04 * g; j.baskL.rotation.z = Math.sin(a.ph + 0.6) * 0.16 * g + H.wind.lean; j.baskR.rotation.z = Math.sin(a.ph) * 0.16 * g + H.wind.lean; }
+      if (j.mam) { aF = 1.15; aB = 1.25; }   // a full tray is held with both hands
+      if (j.pole && !a.pose) { aF = 1.9; aB = 0.2; j.pole.rotation.z = Math.sin(a.ph * 0.5) * 0.04 * g; j.baskL.rotation.z = Math.sin(a.ph + 0.6) * 0.16 * g + H.wind.lean; j.baskR.rotation.z = Math.sin(a.ph) * 0.16 * g + H.wind.lean; }
       j.armF.rotation.z = damp(j.armF.rotation.z, aF, 12, dt); j.armB.rotation.z = damp(j.armB.rotation.z, aB, 12, dt);
-      j.legF.rotation.z = sit ? 1.5 : s * run * g; j.legB.rotation.z = sit ? 1.35 : -s * run * g; if (sit) y -= 0.62; j.head.rotation.z = damp(j.head.rotation.z, head, 8, dt); y += Math.abs(Math.cos(a.ph)) * 0.09 * g; tilt += -0.05 * g; void body;
+      if (legs) { j.legF.rotation.z = damp(j.legF.rotation.z, legs[0], 14, dt); j.legB.rotation.z = damp(j.legB.rotation.z, legs[1], 14, dt); } else { j.legF.rotation.z = sit ? 1.5 : s * run * g; j.legB.rotation.z = sit ? 1.35 : -s * run * g; } if (sit) y -= 0.62; j.head.rotation.z = damp(j.head.rotation.z, head, 8, dt); y += Math.abs(Math.cos(a.ph)) * 0.09 * g; tilt += -0.05 * g; void body;
     } else if (a.kind === 'bike') {
       j.wB.rotation.z = j.wF.rotation.z = -a.ph * 1.6; const R = a.rider, k = a.ph * 0.8; R.j.legF.rotation.z = 0.75 + Math.sin(k) * 0.45; R.j.legB.rotation.z = 0.75 - Math.sin(k) * 0.45; R.j.head.rotation.z = Math.sin(t * 0.9) * 0.05; tilt = Math.sin(a.ph * 0.4) * 0.02;
     } else if (j.fF) {            // four legs
       const w = a.kind === 'buffalo' ? 0.35 : 0.6; j.fF.rotation.z = s * w * g; j.bB.rotation.z = s * w * g; j.fB.rotation.z = -s * w * g; j.bF.rotation.z = -s * w * g; y = Math.abs(s) * 0.05 * g;
       const idle = g < 0.3; let hd = Math.sin(t * 1.1) * 0.05;
       if (idle && a.act === 'graze') hd = -0.35 + Math.sin(t * 1.6) * 0.14; if (idle && a.act === 'root') hd = -0.3 + Math.sin(t * 3) * 0.16; if (idle && a.act === 'lick') hd = Math.max(0, Math.sin(t * 0.6)) * (-0.45 + Math.sin(t * 6) * 0.12);
-      if (a.asleep) { hd = -0.5; y -= a.P.h * 0.12; } if (a.wave > 0) { a.wave -= dt; hd = 0.35 + Math.sin(t * 14) * 0.12; }
+      if (a.kind === 'lion') { hd = Math.sin(t * 7) * 0.22 + Math.sin(t * 1.7) * 0.2; y += Math.abs(Math.sin(t * 3.5)) * 0.4; tilt = Math.sin(t * 1.7) * 0.09; } if (a.asleep) { hd = -0.5; y -= a.P.h * 0.12; } if (a.wave > 0) { a.wave -= dt; hd = 0.35 + Math.sin(t * 14) * 0.12; }
       j.head.rotation.z = damp(j.head.rotation.z, hd, 8, dt); if (j.tail) j.tail.rotation.z = Math.sin(t * (a.act === 'wag' ? (a.wave > 0 ? 18 : 8) : 2.2)) * (a.act === 'wag' ? 0.42 : 0.22);
       if (a.rider) { const R = a.rider; R.j.head.rotation.z = Math.sin(t * 1.7) * 0.08; R.node.visible = a.mode !== 'in'; }
     } else if (a.kind === 'egret') {
@@ -215,12 +221,16 @@ export function buildActors(H, V, env, fx) {
       j.armF.rotation.z = damp(j.armF.rotation.z, aF, 14, dt); j.armB.rotation.z = damp(j.armB.rotation.z, aB, 14, dt); }
     if (a.jump > 0) { a.jump = Math.max(0, a.jump - dt * 1.7); y += Math.sin(a.jump * Math.PI) * 0.75 * Math.sqrt(a.P.h); }
     if (a.frog && a.mode === 'walk') y += Math.abs(Math.sin(a.ph)) * 0.8;
+    if (legs || a.up) { a.up = damp(a.up || 0, perch, 7, dt); if (a.up < 0.01) a.up = 0; a.low = damp(a.low || 0, y, 14, dt); y = a.low + a.up; }
     const c = a.P.card; c.position.y = y + a.hop; c.rotation.z = damp(c.rotation.z, tilt, 14, dt);
     { const q = Math.hypot(...a.head) || 1, s2 = (a.head[0] * Math.cos(H.cam.yaw) - a.head[1] * Math.sin(H.cam.yaw)) / q; if (Math.abs(s2) > 0.12) a.face = Math.sign(s2); }
     a.flip = damp(a.flip, a.face, 12, dt); if (Math.abs(a.flip) < 0.3) a.flip = a.face * 0.3; c.scale.x = a.flip;   // a paper flip, never edge-on
   }
 
+  let beat = 0, talk = 3; const inView = (a, r) => H.cam.dist < 95 && Math.hypot(a.pos.x - H.target.x, a.pos.z - H.target.z) < r;
   function step(t, dt) {
+    beat += dt;
+    if ((talk -= dt) <= 0 && !env.folded) { talk = 2.6 + Math.random() * 3; const near = actors.filter((a) => a.chat && !a.hidden && !!a.guest === !!env.indoors && inView(a, 20)); if (near.length) { const a = pick(near); fx.chat?.(pick(AT_HOME[a.pose] || a.says), a); } }   // people in view chat as they work
     for (const q of kites) q.kg.visible = q.str.visible = q.kg.visible && !env.folded;
     if (env.folded) { for (const a of actors) if (a.net) a.net.visible = false; for (const a of actors) a.pos.y = 0.04 + (a.boat || a.river ? 0 : landY(a.pos.x, a.pos.z) * Math.max(0, V.mound.p)); return; }   // the picture is folded flat: nobody stirs
     const wet = env.rain, night = env.night > 0.6; lights(dt);
@@ -244,7 +254,7 @@ export function buildActors(H, V, env, fx) {
         const b = a.boat, want = wet > 0.75 ? 0 : 1; b.v = damp(b.v, want * 1.15 * (a.boost > 0 ? 2.4 : 1), 1.5, dt); if (a.boost > 0) a.boost -= dt;
         b.x += b.v * b_dir(b) * dt; a.head = [b_dir(b), 0]; a.pos.set(b.x, a.pos.y, riverZ(b.x) + 0.25);
       } else if (a.river) {
-        const b = a.river; b.x += b.v * dt * (wet > 0.3 ? 1.5 : 1); if (b.x > 112) b.x = -56; a.pos.x = b.x; a.pos.z = riverZ(b.x) + b.z + Math.sin(a.life * 0.5) * 0.25; a.head = [1, 0];
+        const b = a.river; b.x += b.v * dt * (wet > 0.3 ? 1.5 : 1); if (b.x > 150) b.x = -56; a.pos.x = b.x; a.pos.z = riverZ(b.x) + b.z + Math.sin(a.life * 0.5) * 0.25; a.head = [1, 0];
       } else if (a.swim) {
         const b = a.swim, w = 0.22 * (wet > 0.3 ? 2 : 1); b.p += w * dt * (a.scare > 0 ? 6 : 1); if (a.scare > 0) a.scare -= dt; const x = POND.x + Math.cos(b.p) * POND.rx * b.k * 0.9, z = POND.z + Math.sin(b.p) * POND.rz * b.k; a.head = [x - a.pos.x || 0.01, z - a.pos.z]; a.pos.x = x; a.pos.z = z; if (Math.random() < dt * 0.08) a.dive = 1.2;
       } else if (a.hidden && !a.frog && !a.story) {
@@ -252,7 +262,7 @@ export function buildActors(H, V, env, fx) {
         if (stay || leave || (wet < a.shelterAt * 0.6 && !(a.nightHome && night) && (plan ?? 'out') === 'out')) { a.t -= dt; if (a.t <= 0) { fold(a, true); a.mode = 'idle'; a.t = 0.8; a.asleep = false; } } else a.t = Math.random() * 3;
       } else if (!a.hidden) {
         const plan = a.sched?.(env.hour), goHome = a.home && !stay && (wet > a.shelterAt || (a.nightHome && night) || (plan && plan !== 'out'));
-        if (goHome && a.mode !== 'home' && a.mode !== 'in' && a.mode !== 'flee') { const k = a.inside ? 0.8 : 0.5, to = a.bed && (night || plan === 'home') ? a.bed : a.home; target(a, to[0] + (Math.random() - 0.5) * k, to[1], 'home'); }   // bed: where one goes at night (the school folk go home)
+        if (goHome && a.mode !== 'home' && a.mode !== 'in' && a.mode !== 'flee') { if (a.cry && wet > a.shelterAt && inView(a, 30)) fx.chat?.(a.cry, a); const k = a.inside ? 0.8 : 0.5, to = a.bed && (night || plan === 'home') ? a.bed : a.home; target(a, to[0] + (Math.random() - 0.5) * k, to[1], 'home'); }   // bed: where one goes at night (the school folk go home)
         if (a.mode === 'in') { a.asleep = night; if (!goHome) { a.asleep = false; rest(a, 0.5 + Math.random() * 2); } }
         // home: indoors at the door, even if a bush held them up on the way
         else if (a.mode === 'home') { if (!goHome) rest(a, 1); else if (move(a, dt, a.run || a.speed * 2.1) || (a.homeT += dt) > 14) { a.mode = 'in'; if (a.inside) { a.pos.x = a.tx; a.pos.z = a.tz; fold(a, false); a.t = Math.random() * 3; } else if (a.stuck > 2.5) { a.pos.x = a.tx; a.pos.z = a.tz; } } }
@@ -267,13 +277,14 @@ export function buildActors(H, V, env, fx) {
             if (a.dig) { const s = a.digAt; if (s && s.t <= 0 && Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < 1.6) { s.t = 45 + Math.random() * 60; s.h.manual = true; H.fold(s.h, false, 0); }   // dug up: into the basket; it grows again in a minute or so
               const near = V.shoots.filter((q) => q.t <= 0 && !actors.some((b) => b !== a && b.digAt === q)).sort((p, q) => Math.hypot(p.x - a.pos.x, p.z - a.pos.z) - Math.hypot(q.x - a.pos.x, q.z - a.pos.z)).slice(0, 3);
               a.digAt = near.length ? pick(near) : null; if (a.digAt) target(a, a.digAt.x + 0.75, a.digAt.z + 0.1, 'walk'); else { const [x0, x1, z0, z1] = a.area; target(a, lerp(x0, x1, Math.random()), lerp(z0, z1, Math.random()), 'walk'); } }
+            else if (a.still && Math.hypot(a.pos.x - a.home0[0], a.pos.z - a.home0[1]) < 0.3) a.t = 3;   // in their place already
             else if (a.route) { a.ri = (a.ri + 1) % a.route.length; target(a, ...a.route[a.ri], 'walk'); }
             else if (a.area) { const [x0, x1, z0, z1] = a.area; target(a, lerp(x0, x1, Math.random()), lerp(z0, z1, Math.random()), 'walk'); } else a.t = 3;
           }
         }
       }
       if (a.inside || a.frog) a.h.group.visible = !a.unseen && !(a.hidden && a.h.p < 0.06);
-      a.pos.y = 0.04 + (a.boat || a.river ? 0 : landY(a.pos.x, a.pos.z));
+      a.pos.y = 0.04 + (a.boat || a.river ? 0 : landY(a.pos.x, a.pos.z)) + (a.lift || 0);
       pose(a, dt);
     }
     // the kites fly on a fair windy day
@@ -291,7 +302,8 @@ export function buildActors(H, V, env, fx) {
   /** Touch an actor: it speaks and reacts. Returns the words. */
   function poke(a) {
     if (a.love) { const list = env.night > 0.5 && a.night ? a.night : a.says, [line, reply] = list[(a.si = ((a.si ?? -1) + 1)) % list.length]; fx.hearts?.(a); setTimeout(() => fx.say?.(reply, a.partner), 2200); return line; }   // a sweet word, and the answer
-    const say = a.says[(a.si = ((a.si ?? -1) + 1)) % a.says.length];
+    const lines = AT_HOME[a.pose] || a.says, say = lines[(a.si = ((a.si ?? -1) + 1)) % lines.length];
+    if (a.pose === 'ngu') return say;   // let them sleep
     a.jump = a.kind === 'boat' || a.kind === 'buffalo' ? 0 : 1; a.wave = 1.6;
     if (a.boat?.fish) { a.boat.goal = a.boat.x; if (a.boat.cast > 6.4 || a.boat.cast < 0.01) a.boat.cast = 0.01; } else if (a.boat) a.boost = 3;
     if (a.swim) a.scare = 2.2;
@@ -305,5 +317,5 @@ export function buildActors(H, V, env, fx) {
   function netAt(a, o) { const f = a.face * o, y = H.cam.yaw; return [a.pos.x + f * Math.cos(y), a.pos.z - f * Math.sin(y)]; }
   function leap(x, z) { if (fishT < 1.1) return; fishT = 0; fishAt = [x, z]; fishDir = Math.random() < 0.5 ? -1 : 1; fx.ripple(x, z, 0.8); }
   const splash = (x, z) => { fishT = 0; fishAt = [x, z]; fishDir = Math.random() < 0.5 ? -1 : 1; fx.ripple(x - fishDir * 1.5 * Math.cos(H.cam.yaw), z + fishDir * 1.5 * Math.sin(H.cam.yaw)); };
-  return { actors, step, poke, splash, fold, scareBirds: () => actors.forEach((a) => { if (a.egret) { a.fly = 2; a.mode = 'idle'; } }) };
+  return { actors, add, label, step, poke, splash, fold, get beat() { return beat; }, scareBirds: () => actors.forEach((a) => { if (a.egret) { a.fly = 2; a.mode = 'idle'; } }) };
 }

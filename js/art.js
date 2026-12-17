@@ -478,7 +478,7 @@ export const schoolFront = (label) => (P) => {
   P.layer((g) => D.rect(g, -w * 0.21, h * 0.72, w * 0.42, h * 0.18, 0.05), C.cream, { lip: 0.9 }); P.draw((g) => words(g, label, 0, h * 0.81, h * 0.1, C.red));
   ends(P, C.mud);
 };
-/** The board over the way into the school yard, on two bamboo posts. */
-export const schoolSign = () => [[[-2.75, 0], [-2.35, 0], [-2.35, 2.5], [2.35, 2.5], [2.35, 0], [2.75, 0], [2.75, 3.8], [-2.75, 3.8]], (P) => {
-  P.fill('#a98a4c'); P.felt(0.8); P.layer((g) => D.rect(g, -2.55, 2.62, 5.1, 1.04, 0.06), C.cream, { lip: 0.9 }); P.draw((g) => words(g, 'TRƯỜNG LÀNG', 0, 3.14, 0.52, C.red)); P.innerShade('#3a2010', { alpha: 0.3, blurPx: 8 });
+/** A board over the way in, on two bamboo posts. */
+export const signBoard = (label) => [[[-2.75, 0], [-2.35, 0], [-2.35, 2.5], [2.35, 2.5], [2.35, 0], [2.75, 0], [2.75, 3.8], [-2.75, 3.8]], (P) => {
+  P.fill('#a98a4c'); P.felt(0.8); P.layer((g) => D.rect(g, -2.55, 2.62, 5.1, 1.04, 0.06), C.cream, { lip: 0.9 }); P.draw((g) => words(g, label, 0, 3.14, 0.52, C.red)); P.innerShade('#3a2010', { alpha: 0.3, blurPx: 8 });
 }];
