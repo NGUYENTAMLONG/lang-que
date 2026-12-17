@@ -8,6 +8,7 @@ import { C, tones, pane, doors, words } from './art.js';
 import { ART } from './furniture.js';
 import { person, tools } from './cast.js';
 import { schoolAt } from './village.js';
+import { ESTATE_ROOMS } from './estate-rooms.js';
 
 const { shade, mix, rgba, rng, draw2: D } = P2, $ = (id) => document.getElementById(id);
 const AWAY = 600, RED = C.lacquer, GILT = '#d9a33a', TIMBER = '#6d4128', BAMBOO = '#b89a55', STONE = C.stone;
@@ -166,7 +167,7 @@ const CLASS = { w: 24, d: 18, h: 7.6, wall: 'mud', floor: 'earth', point: true }
 const ROOMS = {
   dinh: { name: 'Trong đình làng', w: 38, d: 22, h: 10.5, wall: 'wood', floor: 'tile', make: communal, who: [elder, -4.4, -1.4, 'Ông thủ từ', ['Mời vào đình lễ Thành hoàng.', 'Nhớ bỏ guốc ngoài thềm nhé!']] },
   chua: { name: 'Trong chùa làng', w: 32, d: 19, h: 10, wall: 'wood', floor: 'stone', make: (k) => pagoda(k, false), who: [monk, 4, -0.6, 'Chú tiểu', ['A Di Đà Phật.', 'Thí chủ vào lễ Phật ạ.']] },
-  chualon: { name: 'Trong chùa lớn', w: 46, d: 27, h: 12, wall: 'wood', floor: 'stone', make: (k) => pagoda(k, true), who: [monk, 4.4, -5, 'Sư trụ trì', ['Mưa to quá, các con vào đây trú.', 'A Di Đà Phật.']] },
+  chualon: { name: 'Trong chùa lớn', w: 46, d: 27, h: 12, wall: 'wood', floor: 'stone', make: (k) => pagoda(k, true), who: [monk, 4.4, -5, 'Sư trụ trì', ['Thí chủ thắp nén nhang cầu an.', 'A Di Đà Phật.']] },
   mieu: { name: 'Trong miếu nhỏ', w: 16, d: 11, h: 7.4, wall: 'wood', floor: 'stone', make: shrine, who: [granny, 3.2, 1.4, 'Bà từ', ['Con thắp nén nhang đi con.']] },
   A: { ...HOME, name: 'Trong nhà ngói ba gian', make: (k) => brickHome(k, 'xay'), who: [granny, -5.8, 2.6, 'Bà nội', ['Cháu ăn cơm chưa?', 'Ngồi đây bà kể chuyện cổ tích cho nghe.']] },
   D: { ...HOME, flip: true, name: 'Trong nhà ngói bên sông', make: (k) => brickHome(k, 'luoi'), who: [elder, 6, 3.4, 'Ông chài', ['Hôm nay được mẻ cá to!', 'Vá lưới xong là ra sông.']] },
@@ -180,6 +181,7 @@ const ROOMS = {
   L1: { ...CLASS, name: 'Trong lớp học chữ', make: (k) => school(k, ['Tập đọc: Quê hương', 'Quê hương là chùm khế ngọt', 'Cho con trèo hái mỗi ngày.', 'Quê hương là đường đi học...']), who: [master, -3.6, -7.6, 'Thầy đồ', ['Trò nào đọc to bài này?', 'Nét chữ, nết người các trò ạ.'], 0.4] },
   L2: { ...CLASS, name: 'Trong lớp học tính', make: (k) => school(k, ['Số học: cộng và trừ', '2 + 3 = 5        4 + 4 = 8', '7 − 2 = 5        9 − 3 = 6', '3 × 3 = 9        10 : 2 = 5']), who: [master, -3.6, -7.6, 'Thầy giáo', ['Ba nhân ba bằng mấy nào?', 'Học thuộc bảng cửu chương nhé!'], 0.4] },
   S2: { ...SHOP, name: 'Trong hàng bánh', make: (k) => stall(k, 'banh'), who: [wife, 1.6, -2.4, 'Chị hàng bánh', ['Bánh gai mới hấp đây!']] },
+  ...ESTATE_ROOMS,
 };
 
 export function buildRooms({ H, V, env, cast, cam, hero, moved }) {
@@ -196,18 +198,22 @@ export function buildRooms({ H, V, env, cast, cam, hero, moved }) {
     k.sheet(w, h, windows, 0, 0, -d / 2); k.sheet(d, h, WALL[r.wall], -w / 2, 0, 0, { ry: Math.PI / 2, ...side }); k.sheet(d, h, WALL[r.wall], w / 2, 0, 0, { ry: -Math.PI / 2, ...side });
     k.sheet(w, h, (P) => { WALL[r.wall](P); doors(P, 0, w * 0.2, h * 0.62, 0.1); }, 0, 0, d / 2, { ry: Math.PI, ...side });
     k.sheet(w, d, (P) => { P.fill(r.wall === 'mud' ? '#a5823f' : '#6d3a24'); P.draw((g) => { g.fillStyle = rgba('#2b160a', 0.5); for (let x = P.box.x0; x < P.box.x1; x += 1.6) g.fillRect(x, 0, 0.3, d); }); }, 0, h, -d / 2, { down: true, res: 0.3 });   // a ceiling, seen only from below
-    k.f = r.flip ? -1 : 1; r.make(k);
+    k.f = r.flip ? -1 : 1; k.seats = r.make(k);
     { const [looks, x, z, name, says, y = 0] = r.who, P = person(H, 'room-' + id, looks), s = 1.16; P.node.scale.setScalar(s); k.put(P.node, x, y, z); k.turn.push(P.node); k.resident = P; P.at = [x * k.f, y, z]; k.solid(x, z, 1, 0.8); let i = 0; k.things.unshift({ name, at: [x * k.f, y + 1.6 * s, z + AWAY], rad: 1.2, get says() { k.wave = 1.6; return says[i++ % says.length]; } }); }
     H.glowing(k.g); return k;
   }
 
   // ---- villagers who came in out of the rain or for the night stand about in their own house's room ----------------------------
   const spot = (n) => { const { w, d } = kit.r, across = Math.max(2, Math.floor((w * 0.62) / 3)); for (let i = n; i < n + 60; i++) { const x = ((i % across) - (across - 1) / 2) * 3, z = d / 2 - 3.2 - Math.floor(i / across) % 3 * 2.2; if (free(x, z + AWAY) && !actors.some((b) => b.guest && Math.hypot(b.pos.x - x, b.pos.z - z - AWAY) < 1.5)) return [x, z + AWAY]; } return [0, AWAY + d / 2 - 2]; };
-  const welcome = (a, n) => { const [x, z] = spot(n); a.guest = true; a.pos.x = x; a.pos.z = z; a.drive = () => { a.mode = 'idle'; a.head = [a.face, 0]; }; fold(a, true); };
-  const goodbye = (a) => { if (!a.guest) return; a.guest = false; a.drive = null; a.mode = 'in'; fold(a, false); a.h.spring.reset(0); [a.pos.x, a.pos.z] = a.home; a.t = 0.2 + Math.random() * 2; };
+  // a room with seats: each takes a free one, at table by day, in bed by night; the animals have theirs in the stall
+  const hold = (a, on) => { for (const t of ['tool', 'pole', 'gui', 'con']) if (a.P.j?.[t]) a.P.j[t].visible = on; };   // tools are put down at table and in bed; a fan stays in hand over tea
+  const settle = (a, n) => { const s = kit.seats, seat = s && (a.kind === 'person' ? (kit.late ? s.night : s.day) : s.beasts || []).find((q) => !actors.some((b) => b.seat === q)), [x, z] = seat ? [seat[0], seat[1] + AWAY] : spot(n); a.seat = seat; a.pose = a.kind === 'person' && seat?.[2]; a.lift = seat?.[3] || 0; hold(a, !a.pose || a.pose === 'tra'); a.pos.x = x; a.pos.z = z; };
+  const welcome = (a, n) => { settle(a, n); a.guest = true; a.drive = () => { a.mode = 'idle'; a.head = [a.seat?.[4] || a.face, 0]; }; fold(a, true); };
+  const goodbye = (a) => { if (!a.guest) return; a.guest = false; a.drive = a.seat = a.pose = null; hold(a, true); a.lift = 0; a.mode = 'in'; fold(a, false); a.h.spring.reset(0); [a.pos.x, a.pos.z] = a.home; a.t = 0.2 + Math.random() * 2; };
   function company() {
-    const home = V.doors[key]; let n = 0;
-    for (const a of actors) if (a.home === home) { const plan = a.sched?.(env.hour), stay = !a.keep && !env.festival && !(a.bed && (env.night > 0.6 || plan === 'home')) && (env.rain > a.shelterAt * 0.6 || (a.nightHome && env.night > 0.6) || plan === 'in'); n++; if (a.guest && !stay) goodbye(a); else if (!a.guest && stay && a.hidden && !a.drive) welcome(a, n * 2); }
+    const homes = (kit.r.homes || [key]).map((k) => V.doors[k]), late = env.night > 0.6; let n = 0;
+    if (kit.late !== late) { kit.late = late; for (const a of actors) if (a.seat) { a.seat = null; settle(a, 0); } }   // bedtime, or morning
+    for (const a of actors) if (homes.includes(a.home)) { const plan = a.sched?.(env.hour), stay = !a.keep && !env.festival && !(a.bed && (env.night > 0.6 || plan === 'home')) && (env.rain > a.shelterAt * 0.6 || (a.nightHome && env.night > 0.6) || plan === 'in'); n++; if (a.guest && !stay) goodbye(a); else if (!a.guest && stay && a.hidden && !a.drive) welcome(a, n * 2); }
   }
 
   const free = (x, z) => { const { w, d } = kit.r, lx = x, lz = z - AWAY; return Math.abs(lx) < w / 2 - 0.8 && Math.abs(lz) < d / 2 - 0.8 && !kit.rects.some(([a, b, c, e]) => lx > a - 0.35 && lx < b + 0.35 && lz > c - 0.35 && lz < e + 0.35); };
@@ -236,11 +242,18 @@ export function buildRooms({ H, V, env, cast, cam, hero, moved }) {
   $('enter').onclick = () => enter(offered); $('leave').onclick = leave;
   addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });
 
+  // out of doors the rooms' lamp has nothing to light: it goes to whichever of V.lamps is nearest the view, so the new places cost no light of their own
+  let den = null; const ROAM = new THREE.Vector3(0, 7, AWAY + 2);
+  function lamp() {
+    if (!(den ??= H.lampLights?.find((q) => q.position.z === AWAY + 2))) return; const near = (q) => Math.hypot(q[0] - H.target.x, q[2] - H.target.z), s = !key && V.lamps?.reduce((a, b) => (near(b) < near(a) ? b : a));
+    if (s) { den.position.set(...s); den.distance = 17; } else { den.position.copy(ROAM); den.distance = 34; }
+  }
   function step(t, dt) {
-    if (offerT > 0 && (offerT -= dt) <= 0) $('enter').hidden = true;
+    lamp(); if (offerT > 0 && (offerT -= dt) <= 0) $('enter').hidden = true;
     if (!key) return;
     for (const m of kit.turn) m.rotation.y = H.cam.yaw;
-    const j = kit.resident.j; kit.wave = Math.max(0, (kit.wave || 0) - dt); const late = kit.pupils && schoolAt(env.hour) !== 'in' && env.rain < 0.3;   // class is held by the clock, and through the rain j.armF.rotation.z = kit.wave ? 2.5 + Math.sin(t * 11) * 0.4 : kit.r.point && !late ? 2.0 + Math.sin(t * 0.8) * 0.25 : 0.3 + Math.sin(t * 1.3) * 0.2;
+    const j = kit.resident.j; kit.wave = Math.max(0, (kit.wave || 0) - dt); const late = kit.pupils && schoolAt(env.hour) !== 'in' && env.rain < 0.3;   // class is held by the clock, and through the rain
+    j.armF.rotation.z = kit.wave ? 2.5 + Math.sin(t * 11) * 0.4 : kit.r.point && !late ? 2.0 + Math.sin(t * 0.8) * 0.25 : 0.3 + Math.sin(t * 1.3) * 0.2;
     if (kit.pupils) kit.resident.node.position.set(...(late ? [5.4 * kit.f, 0, -kit.r.d / 2 + 4.4] : kit.resident.at));   // after dark the teacher marks the day's work at the desk
     if (kit.pupils) kit.pupils.forEach((P, i) => { P.node.visible = !late; const up = Math.sin(t * 0.35 + i * 2.3) > 0.96; P.j.armF.rotation.z = up ? 2.9 : 0.95 + Math.sin(t * 6 + i) * 0.1; P.j.armB.rotation.z = 0.85; P.j.head.rotation.z = up ? 0.15 : -0.12 + Math.sin(t * 0.7 + i) * 0.05; });   // the class writes; now and then a hand goes up
     j.head.rotation.z = Math.sin(t * 0.9) * 0.05;

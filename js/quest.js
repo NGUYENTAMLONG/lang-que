@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { C } from './art.js';
 import { inWorld, WORLD } from './village.js';
+import { buildDojo } from './dojo.js';
 
 const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 const START = [-5, 0.4], SPEED = 5.4, LOST = [[-29, 13.4], [2.2, 14.8], [16, 11]], COURT = [-4, -13.4];
 const DRUM = { name: 'Trống hội', house: 'trong', at: [1.5, 3.3, -12] };
 
-export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms }) {
+export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms, sound, book }) {
   const { actors, fold } = cast, bom = actors.find((a) => a.hero), named = (n) => actors.find((a) => a.name === n);
   let hero = bom;   // Bờm in the festival story, Chú Cuội in the night game
   const chicks = actors.filter((a) => a.kind === 'chick').slice(0, LOST.length), home = { area: bom.area };
@@ -71,7 +72,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   /** Point at something (what main.js's hit() found): Bờm goes there, and does what touching it does. */
   function command(o) {
-    if (!o || lines || orbit) return;
+    if (!o || lines || orbit || dojo.busy) return;
     cam.back();
     if (o.actor) go(o.actor.pos.x, o.actor.pos.z, () => { if (!lines) touch(o); }, o.actor);
     else if (o.water) touch(o);
@@ -98,12 +99,14 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     { goal: () => 'Qua cầu tre sang chợ, gặp Bà bán bánh', who: ba, hour: 10, talk: [['Bà bán bánh', 'Xôi nếp nóng hổi đây, bà để phần làng từ sớm rồi.'], ['Bờm', 'Cháu xin bà ạ. Thơm quá!'], ['Bà bán bánh', 'À này, ba chú gà con nhà bên sông đi lạc sang đây. Cháu tiện đường dắt chúng về cho gà mẹ với.']] },
     { goal: () => `Tìm gà con đi lạc (${found}/3)`, hour: 13.5, enter: () => { found = 0; },
       where: () => { const a = chicks.filter((c) => c.mine < 0).sort((p, q) => far(p) - far(q))[0]; return a && over(a); },
-      tick: () => { for (const a of chicks) if (a.mine < 0 && far(a) < 1.9) { a.mine = found++; a.jump = 1; hero.wave = 1; say('Chiếp chiếp!', () => over(a)); } if (found === LOST.length) next(); } },
+      tick: () => { for (const a of chicks) if (a.mine < 0 && far(a) < 1.9) { a.mine = found++; a.jump = 1; sound.play('chick', { k: 0.15 }); hero.wave = 1; say('Chiếp chiếp!', () => over(a)); } if (found === LOST.length) next(); } },
     { goal: () => 'Dắt đàn gà con về với gà mẹ', who: ga, hour: 15.5, talk: [['Gà mái', 'Cục ta cục tác! Cục ta cục tác!'], ['Bờm', 'Đủ cả ba đứa rồi nhé. Lần sau đừng đi xa thế!']], done: () => { for (const a of chicks) { a.drive = null; a.mode = 'idle'; } } },
     { goal: () => 'Mang gói xôi về cho Cụ đồ', who: cu, hour: 17.2, talk: [['Cụ đồ', 'Xôi đây rồi, gà cũng về chuồng rồi. Bờm giỏi quá!'], ['Cụ đồ', 'Trời sắp tối. Cháu ra sân đình gióng ba hồi trống, mời cả làng ra hội nào!']] },
     { goal: () => `Gióng trống ở sân đình (${beats}/3)`, hour: 18.3, drum: true, enter: () => { beats = 0; }, where: () => DRUM.at, tick: () => { $('act').hidden = Math.hypot(hero.pos.x - 1.5, hero.pos.z + 12) > 3; } },
   ];
   let plan = STEPS;
+  // the day at the martial-arts school (dojo.js)
+  const dojo = buildDojo({ H, V, env, cast, cam, sound, rooms, book, say, q: { hero: () => bom, trail: () => trail, next: () => next(), speak: (...a) => speak(...a), over, named, ride: (v = 'back') => look(v), finish: () => stop(), leaves: (x, y, z) => sky.leaves(x, y, z, { count: 18, colors: ['#c9622f', '#e0a13c', '#8f9a44'] }) } });
 
   // ---- the night game, "Trốn ông Ba Bị": Cuội slips across the sleeping village to a pagoda; ông Ba Bị walks his round, and when he
   // sees Cuội (in front of him and not hidden by a house or a tree, or close enough to hear) he runs him down. Caught: game over.
@@ -133,7 +136,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     const m = Math.min(l, (chase ? 5.1 + Math.min(0.7, n.t * 0.004) : 2.8) * dt); a.pos.x += dx / l * m; a.pos.z += dz / l * m; a.head = [dx, dz]; a.ph += m / (a.P.h * a.s) * 5.2; a.mode = chase ? 'flee' : 'walk';   // a little faster the longer the night goes on
   }
   function caught() {
-    const n = night; n.over = true; document.body.classList.remove('hunted'); halt(); keys.clear(); babi.wave = 2.5; babi.jump = 1; hero.jump = 1;
+    const n = night; n.over = true; document.body.classList.remove('hunted'); halt(); keys.clear(); babi.wave = 2.5; babi.jump = 1; sound.play('boom', { k: 0.5 }); hero.jump = 1;
     say('Hà hà hà! Bắt được rồi nhé!', () => over(babi));
     setTimeout(() => { if (night !== n) return; fold(hero, false); document.body.classList.add('caught');
       speak([['Ông Ba Bị', 'Vào bị đi con! Đêm nay ta có món ngon rồi... Hà hà hà!'], ['GAME OVER', 'Chú Cuội đã bị ông Ba Bị bỏ vào bị, mang về ăn thịt mất rồi!']], stop, true); }, 1100);
@@ -144,8 +147,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     $('goal').textContent = 'Nấp trong chùa, chờ trời sáng...'; cam.ride(null); Object.assign(cam.want, { x, z, dist: 38, pitch: 30 });
   }
   function dawn() {                  // the cock crows: ông Ba Bị slinks off, and Cuội comes out
-    night.dawn = false; say('Ò ó o o...! Trời sáng rồi, ta đi đây!', () => over(babi)); setTimeout(() => { if (night) fold(babi, false); }, 1200);
-    setTimeout(() => { if (!night) return; speak([['Chú Cuội', 'Gà gáy rồi! Ông Ba Bị bỏ đi mất rồi.'], ['Sư thầy quét lá', 'Con ở lại chùa ăn sáng rồi hẵng về. Từ nay đừng lang thang đêm hôm nữa nhé!'], ['CHIẾN THẮNG', 'Chú Cuội đã trốn thoát khỏi ông Ba Bị!']], stop, true); }, 2600);
+    night.dawn = false; sound.play('rooster', { k: 0.3 }); say('Ò ó o o...! Trời sáng rồi, ta đi đây!', () => over(babi)); setTimeout(() => { if (night) fold(babi, false); }, 1200);
+    setTimeout(() => { if (!night) return; book.stamp('q-night'); speak([['Chú Cuội', 'Gà gáy rồi! Ông Ba Bị bỏ đi mất rồi.'], ['Sư thầy quét lá', 'Con ở lại chùa ăn sáng rồi hẵng về. Từ nay đừng lang thang đêm hôm nữa nhé!'], ['CHIẾN THẮNG', 'Chú Cuội đã trốn thoát khỏi ông Ba Bị!']], stop, true); }, 2600);
   }
   function hunt() {
     rooms.leave(); clear(); on = true; clock(false); document.body.classList.add('quest'); plan = NIGHT; hero = cuoi; eyes.textContent = 'Mắt Cuội';
@@ -162,7 +165,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     for (const s of plan) if (s.who) s.who.keep = false;
     step = i; const s = plan[i]; if (!s) return;
     if (s.who) { s.who.keep = true; if (s.who.hidden) { fold(s.who, true); s.who.mode = 'idle'; } }
-    s.enter?.(); hourTo = s.hour ?? null; if (s.hour < 18) env.rainT = Math.min(env.rainT, 0.3);
+    s.enter?.(); hourTo = s.hour ?? null; if (s.rain !== undefined) env.rainT = s.rain; else if (s.hour < 18) env.rainT = Math.min(env.rainT, 0.3);
   }
   const next = () => { plan[step].done?.(); enter(step + 1); };
   function beat() {
@@ -188,7 +191,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   function festival() {
     env.festival = true; env.rainT = 0; env.windT = Math.min(env.windT, 0.3); hourTo = 20.4; party = 0.001; lights.visible = true; sail.forEach((s, i) => { s.t = -1.5 - i * 0.35; });
     gather(true); cam.ride(null); orbit = true; hero.unseen = false; Object.assign(cam.want, { x: COURT[0], z: COURT[1], y: 5.5, dist: 44, pitch: 22, yaw: Math.round(cam.want.yaw / 360) * 360 }); $('goal').textContent = wasGoal = 'Vui hội cùng cả làng!'; document.body.classList.add('party');
-    setTimeout(() => { if (on && party) speak([['Cụ đồ', 'Cả làng ra đông đủ rồi! Nhờ có Bờm mà hội năm nay vui quá. Nắm xôi này cụ phần cháu đây.'], ['Hết', 'Phú ông xin đổi nắm xôi… Bờm cười!']], () => stop(), true); }, 12000);
+    setTimeout(() => { if (on && party) book.stamp('q-fete'); if (on && party) speak([['Cụ đồ', 'Cả làng ra đông đủ rồi! Nhờ có Bờm mà hội năm nay vui quá. Nắm xôi này cụ phần cháu đây.'], ['Hết', 'Phú ông xin đổi nắm xôi… Bờm cười!']], () => stop(), true); }, 12000);
   }
 
   // ---- speaking ---------------------------------------------------------------------------------------------------------------------
@@ -200,21 +203,27 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     $('next').textContent = !end ? 'Tiếp' : replay ? 'Dạo chơi trong làng' : step < 0 ? 'Bắt đầu' : who === 'Bờm' ? 'Đi thôi' : 'Vâng ạ'; $('again').hidden = !(end && replay); $('next').focus({ preventScroll: true });
     const a = who === 'Bờm' ? hero : named(who); if (a) { a.wave = 1; a.jump = 1; }
   }
-  $('next').onclick = turnPage; $('again').onclick = () => { $('talk').hidden = true; document.body.classList.remove('talking'); lines = null; (night ? hunt : start)(); };
+  $('next').onclick = turnPage; $('again').onclick = () => { $('talk').hidden = true; document.body.classList.remove('talking'); lines = null; (night ? hunt : plan === dojo.steps ? train : start)(); };
 
   // ---- beginning and ending ------------------------------------------------------------------------------------------------------------
   const views = [...document.querySelectorAll('[data-view]')], eyes = views.find((b) => b.dataset.view === 'eyes');
   const look = (v) => { if (orbit) return; cam.ride(hero, v); for (const b of views) b.setAttribute('aria-pressed', b.dataset.view === v); };
   for (const b of views) b.onclick = () => look(b.dataset.view);
-  function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; lights.visible = orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; hero.unseen = false; for (const a of chicks) a.drive = null; night = null; plan = STEPS; for (const a of [cuoi, babi]) { a.drive = null; a.mode = 'idle'; fold(a, false); } hero.unseen = false; document.body.classList.remove('hunted', 'caught'); for (const { h } of cards) if (h.manual) { h.manual = false; if (!env.folded) H.fold(h, true, 0); } enter(-1); }
+  function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; lights.visible = orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; hero.unseen = false; for (const a of chicks) a.drive = null; night = null; plan = STEPS; for (const a of [cuoi, babi]) { a.drive = null; a.mode = 'idle'; fold(a, false); } hero.unseen = false; dojo.reset(); document.body.classList.remove('hunted', 'caught'); for (const { h } of cards) if (h.manual) { h.manual = false; if (!env.folded) H.fold(h, true, 0); } enter(-1); }
   function start() {
     rooms.leave(); clear(); on = true; clock(false); document.body.classList.add('quest'); hero = bom; eyes.textContent = 'Mắt Bờm';
     [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; trail = []; chicks.forEach((_, i) => brood(i));
     cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back'); hourTo = 7.2;
     speak([['Đêm hội làng', 'Bạn là Bờm. Bấm xuống đất hay vào ai đó để Bờm đi tới, hoặc dùng các phím mũi tên. Cứ đi theo dấu chấm than vàng nhé!'], ['Đêm hội làng', 'Muốn đổi góc nhìn thì bấm Trên cao, Theo sau hoặc Mắt Bờm. Kéo tranh để quay đầu nhìn quanh.']], () => enter(0));
   }
-  function stop() { rooms.leave(); clear(); on = false; hero = bom; eyes.textContent = 'Mắt Bờm'; hero.drive = null; hero.mode = 'idle'; hero.t = 1; hero.area = home.area; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
-  $('play').onclick = start; $('hunt').onclick = hunt; $('quit').onclick = stop; $('act').onclick = beat;
+  function train() {
+    rooms.leave(); clear(); dojo.begin(); on = true; clock(false); document.body.classList.add('quest'); hero = bom; eyes.textContent = 'Mắt Bờm'; plan = dojo.steps;
+    [hero.pos.x, hero.pos.z] = [78, -42.6]; if (hero.hidden) fold(hero, true); hero.drive = drive; trail = []; env.rainT = 0;
+    cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back'); if (env.hour > 12 || env.hour < 5) env.hour = 5.6; hourTo = 6.4;
+    speak([['Một ngày ở võ đường', 'Gà vừa gáy sáng. Bờm xin mẹ lên võ đường sau chùa lớn học võ, chỉ một ngày thôi mà bao nhiêu là việc!'], ['Một ngày ở võ đường', 'Bấm xuống đất hay vào ai đó để Bờm đi tới, hoặc dùng các phím mũi tên. Cứ theo dấu chấm than vàng nhé!']], () => enter(0));
+  }
+  function stop() { const wet = plan === dojo.steps; if (wet) env.rainT = 0; rooms.leave(); clear(); on = false; hero = bom; eyes.textContent = 'Mắt Bờm'; hero.drive = null; hero.mode = 'idle'; hero.t = 1; hero.area = home.area; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
+  $('play').onclick = start; $('dojo').onclick = train; $('hunt').onclick = hunt; $('quit').onclick = stop; $('act').onclick = beat;
   addEventListener('keydown', (e) => {
     if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return;
     if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); } else if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) beat(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]);
@@ -243,13 +252,13 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   function tick(dt) {
     if (!on || env.folded) return;
     if (hourTo !== null) { const gap = hourTo - env.hour; env.hour = damp(env.hour, hourTo, 0.9, dt); if (Math.abs(gap) < 0.03) hourTo = null; }
-    const s = plan[step];
+    dojo.step(dt); const s = plan[step];
     if (night?.dawn && night.over) { env.hour += dt * 1.3; if (env.hour >= 24) env.hour -= 24; if (env.hour >= 5.8 && env.hour < 12) dawn(); }
     if (s && !lines) {
-      if (s.who && far(s.who) < 2.6) { const a = s.who, dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z; hero.head = [dx, dz]; a.head = [-dx, -dz]; a.mode = 'idle'; speak(s.talk, next);
+      if (s.who && !dojo.busy && far(s.who) < 2.6) { const a = s.who, dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z; hero.head = [dx, dz]; a.head = [-dx, -dz]; a.mode = 'idle'; book.meet(a); speak(s.talk, next);
         // seen side on, the two of them, or face to face
         if (!cam.high) { const to = ((Math.atan2(-dx, -dz) * 180 / Math.PI - cam.want.yaw) % 360 + 540) % 360 - 180; cam.want.yaw += cam.eyes ? to : [to - 60, to + 60].sort((p, q) => cam.roomAt(cam.want.yaw + q) - cam.roomAt(cam.want.yaw + p) || Math.abs(p) - Math.abs(q))[0]; } }
-      else s.tick?.();
+      else s.tick?.(dt);
       const g = night?.over ? $('goal').textContent : plan[step]?.goal() ?? ''; if (g !== wasGoal) $('goal').textContent = wasGoal = g;
     }
     if (orbit) cam.want.yaw += Math.cos(party * 0.22) * 4 * dt;      // to and fro before the court
@@ -262,5 +271,5 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   /** Through a door: the hero is somewhere else all at once, and any chicks behind come along. */
   function moved(x, z) { halt(); [hero.pos.x, hero.pos.z] = [x, z]; trail = []; for (const a of chicks) if (a.mine >= 0) [a.pos.x, a.pos.z] = [x, z]; }
-  return { step: tick, command, moved, start, stop, free, route, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt };
+  return { step: tick, command, moved, start, stop, free, route, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
 }

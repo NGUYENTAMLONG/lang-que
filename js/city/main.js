@@ -11,6 +11,9 @@ import { buildActors } from './actors.js';
 import { buildShow } from './show.js';
 import { buildQuest } from './quest.js';
 import { oneDraw } from './batch.js';
+import { PHONE, lighter } from '../device.js';
+import { buildSound } from '../sound.js';
+import { buildBar, buildPhoto } from '../share.js';
 
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const HOME = { yaw: 0, pitch: 31, dist: 112, x: 0, z: -9, y: 2.5, lens: 1.2 };
@@ -33,13 +36,14 @@ function onePiece(scene) {
 
 async function main() {
   await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)));   // let the loading card paint first
-  const H = createHarness({
+  const H = createHarness(lighter({
     bounds: { x0: -72, x1: 72, z0: -74, z1: 66 }, ground: C.pave, heroHeight: 2.8, stock: '#faf3e4',
     view: { pitch: HOME.pitch, dist: HOME.dist, target: [HOME.x, 1.5, HOME.z], fov: 26 }, turntable: true, roam: true,
     light: { keyDir: [-0.8, 0.9, 0.55], mapSize: 2048, target: new THREE.Vector3(0, 0, -14), leak: '#8a7a6a' },
     lens: { taps: 14, ao: 0, sharpen: 0, msaa: 2, contrast: 1.06, focusBand: 0.62, ramp: 0.4, maxBlur: 7 }, quality: { blocker: 6, filter: 12 }, moods: {},
-  });
+  }));
   H.cam = cameraState();
+  let sound; const photo = buildPhoto({ H, sound: { play: (...a) => sound.play(...a) } });
   const V = buildCity(H), traffic = buildTraffic(H, V, env);
   let sky, quest, cam, show, rescale = 0, frame = 0, tidy = 0; const fx = { ripple: (...a) => sky.ripple(...a) };
   const cast = buildActors(H, V, env, fx, traffic), { actors } = cast;
@@ -47,13 +51,16 @@ async function main() {
   H.onStep((t, dt) => {
     if (rescale) { H.setRenderScale(rescale); rescale = 0; }   // here, before the frame is drawn: resizing clears the canvas
     if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!quest) return;
-    sky.step(t, dt); quest.step(dt); traffic.step(t, dt, actors); cast.step(t, dt); lake(t, dt); H.folded = env.folded; show.step(dt, t); ui(dt);
+    sky.step(t, dt); quest.step(dt); traffic.step(t, dt, actors); cast.step(t, dt); lake(t, dt); H.folded = env.folded; show.step(dt, t); ui(dt); sound.step(dt); walk(dt); photo.step();
     if (!env.folded) { V.crane.arm.rotation.y += V.crane.v * dt; V.crane.v += (0.12 - V.crane.v) * dt * 0.5; V.crane.arm.position.y = 16; V.crane.arm.rotation.z = Math.sin(t * 0.7) * 0.004 * (1 + env.wind * 3); }
     if ((tidy -= dt) <= 0 && !env.folded) { tidy = 0.2; const c = H.camera.position; quest.on && !quest.orbit ? V.unveil(c, quest.hero.pos.x, quest.hero.pos.z, cam.eyes ? null : 1.2) : V.unveil(c, cam.now.x, cam.now.z, Math.min(8, cam.now.dist * 0.1)); }
   });
   H.start();
   const before = new Set(H.scene.children); sky = buildSky(H, V, env); for (const o of H.scene.children) if (!before.has(o) && o.name === 'river') o.visible = false;   // the village river's ripples
-  show = buildShow(H);
+  sound = buildSound({ H, env, actors, land: { town: true, water: (x, z) => Math.max(0, Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz) - 1) * LAKE.rx } });
+  let feet = 0, foot = 0; const walk = (dt) => { if (quest.on && quest.hero.mode === 'walk' && (feet -= dt) <= 0) { feet = 0.27; sound.foot(foot++, env.rain > 0.3 ? 'water' : 'path'); } };
+  addEventListener('click', (e) => { if (e.target.closest?.('button, summary, a')) sound.play('thunk', { k: 0.12 }); });
+  show = buildShow(H, (name, x, z) => sound.play(name, { at: [x, z], k: name === 'boom' ? 0.4 : 0.3, reach: 70 }));
   const FRIENDS = ['Xe buýt số 9', 'Cô chạy bộ', 'Cô hàng rong', 'Anh giao hàng', 'Khách du lịch', 'Cô dắt chó', 'Anh phát bưu phẩm', 'Cô chở hoa', 'Thuyền thiên nga'];
   cam = buildCamera(H, V, { world: { x: 0, z: -3, rx: 52, rz: 42 }, wide: { pitch: 47, dist: 118, x: 0, z: 1 }, actors: [...actors, ...traffic.fleet], onFollow: (a) => { $('follow').setAttribute('aria-pressed', !!a); $('followname').textContent = a ? a.name : 'Đi theo'; } });
   Object.assign(cam.now, HOME); Object.assign(cam.want, HOME);
@@ -83,7 +90,7 @@ async function main() {
   slider($('sun'), { get: () => env.hour, set: (v) => { env.hour = ((v % 24) + 24) % 24; }, key: 0.5, drag: (dx, dy, v) => clamp(v + dx / $('wire').clientWidth * 24, 0, 23.99) });
   for (const k of ['rain', 'wind']) slider($(k), { get: () => env[k + 'T'], set: (v) => { env[k + 'T'] = clamp(v, 0, 1); }, key: 0.1, drag: (dx, dy, v) => v + dy / 150 });
   const setAuto = (on) => { env.auto = on; $('auto').textContent = on ? 'Dừng giờ' : 'Giờ trôi'; $('auto').setAttribute('aria-pressed', on); }; setAuto(!Q.has('hour')); $('auto').onclick = () => setAuto(!env.auto);
-  let open = true; $('fold').onclick = () => { open = !open; env.folded = !open; H.setOpen(open); $('fold').textContent = open ? 'Gấp tranh' : 'Mở tranh'; };
+  let open = true; $('fold').onclick = () => { open = !open; env.folded = !open; H.setOpen(open); sound.flap(open, 1); $('fold').textContent = open ? 'Gấp tranh' : 'Mở tranh'; };
   const PART = [[4.5, 'Đêm khuya'], [6.5, 'Bình minh'], [10.5, 'Buổi sáng'], [13.5, 'Buổi trưa'], [16.5, 'Buổi chiều'], [18.8, 'Giờ tan tầm'], [22, 'Phố lên đèn'], [25, 'Đêm khuya']]; let spin = 0, uiT = 0, status = '';
   function ui(dt) {
     spin += dt * (30 + env.wind * 900) * (0.3 + env.wind); $('pin').setAttribute('transform', `rotate(${spin % 360})`);
@@ -111,17 +118,17 @@ async function main() {
     return deckY(g.x, g.z) ? { name: 'Cầu son', bridge: [g.x, g.z] } : onWater(g.x, g.z) ? { name: 'Hồ', water: [g.x, g.z] } : { ground: [g.x, g.z] };
   }
   const say = (text, at) => { const el = document.createElement('div'); el.innerHTML = '<span></span>'; el.firstChild.textContent = text; $('bubbles').append(el); bubbles.add({ el, at, t: 2.1 }); }, over = (v) => () => [v.pos.x, v.tall + 0.8, v.pos.z];
-  V.hoot = (v) => say(onRoad(quest.hero.pos.x, quest.hero.pos.z) ? 'Bíp bíp! Cẩn thận nhé!' : 'Bíp bíp!', over(v));
+  V.hoot = (v) => { sound.play('horn', { at: [v.pos.x, v.pos.z], k: 0.3 }); say(onRoad(quest.hero.pos.x, quest.hero.pos.z) ? 'Bíp bíp! Cẩn thận nhé!' : 'Bíp bíp!', over(v)); };
   const bounce = (h, k = 1) => { h.spring.v += k; h.spring.atRest = false; h.spring.locked = true; }, cheer = (f) => { for (const a of actors) if (a.kind === 'person' && !a.hidden && f(a)) { a.jump = 1; a.wave = 2; } }, PAPER = [C.red, C.gold, C.rose, C.teal];
   const DO = { stage: () => { cheer((a) => Math.hypot(a.pos.x + 4, a.pos.z - 19) < 16); sky.leaves(-8.6, 5, 22, { count: 40, colors: PAPER }); show.rocket(-8, 24); }, school: () => cheer((a) => a.name === 'Học sinh' || a.name === 'Cô giáo'), cine: () => sky.leaves(28.6, 6, -11, { count: 30, colors: [C.gold, C.cream] }), phun: () => { for (let i = 0; i < 4; i++) sky.spray(2 + i * 0.6, 21); }, crane: () => { V.crane.v = 1.1; }, ga: () => { traffic.rail.wait = 0; }, clock: () => { env.hour = (env.hour + 1) % 24; }, den: () => sky.leaves(6, 4, -8, { count: 16, colors: [C.gold, C.leafLight] }), bank: () => sky.leaves(-33, 10, -28, { count: 26, colors: [C.gold] }) };
   function touch(o) {
     if (!o) return; hideHint();
-    if (o.actor) { const a = o.actor; say(cast.poke(a), () => [a.pos.x, a.P.h * a.s + a.hop + 0.3, a.pos.z]); }
-    else if (o.car) say(traffic.poke(o.car), over(o.car));
-    else if (o.signal) { traffic.skip(); bounce(o.signal.h, 1.6); say('Tạch! Sắp đổi đèn...', () => o.at); }
-    else if (o.tree) { sky.leaves(...o.at); bounce(o.tree.h, 2.2); say('Xào xạc...', () => o.at); }
+    if (o.actor) { const a = o.actor; sound.voiceOf(a); say(cast.poke(a), () => [a.pos.x, a.P.h * a.s + a.hop + 0.3, a.pos.z]); }
+    else if (o.car) { sound.play('horn', { k: 0.3 }); say(traffic.poke(o.car), over(o.car)); }
+    else if (o.signal) { sound.play('rim', { k: 0.3 }); traffic.skip(); bounce(o.signal.h, 1.6); say('Tạch! Sắp đổi đèn...', () => o.at); }
+    else if (o.tree) { sound.play('rustle', { k: 0.25 }); sky.leaves(...o.at); bounce(o.tree.h, 2.2); say('Xào xạc...', () => o.at); }
     else if (o.place) { const q = o.place; q.si = ((q.si ?? -1) + 1) % q.says.length; say(q.says[q.si], () => o.at); bounce(q.h, 0.7); if (/^(food|ngo|S0)/.test(q.key)) env.smoke = 10; (DO[q.key] || (() => sky.leaves(...o.at, { count: 12, colors: PAPER })))(); }
-    else if (o.water) { const w = cast.splash(...o.water); sky.spray(...o.water); if (w) say(w, () => [o.water[0], 2, o.water[1]]); }
+    else if (o.water) { sound.play('splash', { k: 0.35 }); const w = cast.splash(...o.water); sky.spray(...o.water); if (w) say(w, () => [o.water[0], 2, o.water[1]]); }
     else if (o.bridge) say('Cầu son đỏ thắm!', () => [o.bridge[0], 2.8, o.bridge[1]]);
     else sky.leaves(o.ground[0], 0.4, o.ground[1], { count: 8, scale: 0.8 });
   }
@@ -132,12 +139,13 @@ async function main() {
   canvas.addEventListener('pointerleave', () => { $('tip').style.opacity = 0; });
 
   // ---- keep it smooth: drop the drawing size when the frame rate sags ---------------------------------------------------------------------------------
-  let scale = 1, count = 0, t0 = 0, lastF = performance.now(); const born = lastF;
+  const LEAST = PHONE ? 0.5 : 0.6; let scale = PHONE ? 0.85 : 1, count = 0, t0 = 0, lastF = performance.now(); const born = lastF;
   const watch = (now) => { if (now - lastF > 400 || document.hidden) { count = 0; t0 = now; } lastF = now; count++;
-    if (now - t0 > 2500) { const fps = count / (now - t0) * 1000; window.__fps = fps; if (fps < 38 && scale > 0.6 && performance.now() - born > 9000) { scale = Math.max(0.6, scale - 0.12); rescale = window.__scale = scale; } count = 0; t0 = now; } requestAnimationFrame(watch); }; requestAnimationFrame(watch);
+    if (now - t0 > 2500) { const fps = count / (now - t0) * 1000; window.__fps = fps; if (fps < 38 && scale > LEAST && performance.now() - born > 9000) { scale = Math.max(LEAST, scale - 0.12); rescale = window.__scale = scale; } count = 0; t0 = now; } requestAnimationFrame(watch); }; requestAnimationFrame(watch);
   $('loading').classList.add('off'); setTimeout(hideHint, 14000);
   quest = buildQuest({ H, V, env, cast, cam, sky, say, touch, clock: setAuto, traffic, show });
+  buildBar({ sound, place: 'phố' });
   const drawn = oneDraw(H, V.sheet);
-  window.__game = { drawn, H, V, env, actors, cast, sky, cam, hit, touch, project, quest, traffic, show };
+  window.__game = { drawn, H, V, env, actors, cast, sky, cam, hit, touch, project, quest, traffic, show, sound, photo };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });
