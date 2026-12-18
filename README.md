@@ -51,6 +51,7 @@ Trong mọi nhiệm vụ, cây cối và đồ vật che tầm nhìn hoặc bị
 | Bấm xuống sông, ao sen, hoặc cứ đi thẳng xuống nước | Bơi, chậm hơn đi bộ. Ông Ba Bị không biết bơi, phải vòng ra cầu |
 | Nút Tốc độ | Thong thả, Thường, Nhanh, Rất nhanh; có ở làng, võ đường, phòng chung và thành phố. Ông Ba Bị, gà con, trâu nhanh chậm theo |
 | Phím mũi tên hoặc W A S D | Tự tay điều khiển Bờm |
+| Phím cách | Nhảy. Giữ phím cách cùng phím mũi tên thì vừa đi vừa nhảy, nhanh hơn khoảng một nửa. Dưới nước thì không nhảy được |
 | Nút Trên cao, Theo sau, Mắt Bờm (phím 1, 2, 3) | Nhìn từ trên xuống ra lệnh, đi theo sau lưng, hoặc nhìn qua mắt Bờm |
 | Tới gần dấu chấm than vàng | Nói chuyện, nhận việc tiếp theo |
 | Nút Gióng trống hoặc phím cách | Đánh trống khi đứng cạnh trống |
@@ -68,7 +69,7 @@ npm start       # rồi mở http://localhost:8750
 Mở **Chơi nhiệm vụ**, chọn **Chơi cùng bạn bè**, đặt tên, chọn trang phục, rồi bấm **Mời bạn** để chép link và gửi cho bạn bè. Không có link thì không vào được. Mỗi phòng tối đa 20 người.
 
 - Đi lại như trong nhiệm vụ. Bấm vào bạn bè để tới vẫy tay
-- **Trò chuyện**: gõ tự do tối đa 120 chữ, hoặc chọn câu có sẵn. Lời nói hiện trên đầu nhân vật, và trong khung ghi lại từ lúc bạn vào phòng. Phím Enter để gõ, Esc để thôi. Không có người kiểm duyệt, nên chỉ gửi link cho người quen
+- **Trò chuyện**: gõ tự do tối đa 120 chữ, hoặc chọn câu có sẵn. Lời nói hiện trên đầu nhân vật, và trong khung ghi lại từ lúc bạn vào phòng. Phím Enter để gõ, Esc để thôi. Nút gạch ngang thu khung lại thành một thanh, nút ô vuông mở ra như cũ. Không có người kiểm duyệt, nên chỉ gửi link cho người quen
 - **Bám theo**: chọn một người, nhân vật tự đi theo, cả khi họ bơi qua sông hay vào nhà. Tự đi là thôi bám
 - Cả phòng chung giờ, mưa và gió: ai kéo thì mọi người cùng thấy
 - Vào nhà thì chỉ người trong cùng nhà thấy nhau

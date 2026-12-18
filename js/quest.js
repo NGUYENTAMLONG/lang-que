@@ -11,6 +11,7 @@ import { buildPace, pace } from './share.js';
 
 const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 export const SPEED = 5.4;   // of whoever is being played, in units a second
+export const HOP = 1 / 1.7, BOOST = 1.6;   // a jump lasts as long as actors.js takes over it; in the air one goes this much faster
 const START = [-5, 0.4], LOST = [[-29, 13.4], [2.2, 14.8], [16, 11]], COURT = [-4, -13.4];
 const DRUM = { name: 'Trống hội', house: 'trong', at: [1.5, 3.3, -12] };
 
@@ -69,8 +70,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
 
   // ---- the hero walks: keys first, else along the way pointed out --------------------------------------------------------------
-  const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-  let path = [], errand = null, chase = null, again = 0, stuck = 0, trail = [], led = null;   // led: the friend being followed
+  const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump' };
+  let path = [], errand = null, chase = null, again = 0, stuck = 0, trail = [], led = null, leap = 0, hops = 0;   // led: the friend being followed
   const quick = () => Math.max(pace(), led?.pace ?? 0);   // whoever follows keeps up
   const go = (x, z, then = null, who = null) => { path = route(x, z); errand = then; chase = who; again = 0.6; stuck = 0; };
   const halt = () => { path = []; errand = chase = null; };
@@ -94,7 +95,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   function drive(dt) {
     if (night?.over) { hero.mode = 'idle'; return; }
-    const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw, stride = SPEED * quick() * wade(hero) * dt; let moved = 0;
+    if (leap > 0) leap -= dt; else if (keys.has('jump') && !hero.afloat && !lines) { leap = HOP; hero.jump = 1; hops++; sound.flap(true, 0.25); }   // held down: hop after hop
+    const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw, stride = SPEED * quick() * wade(hero) * (leap > 0 ? BOOST : 1) * dt; let moved = 0;
     if (led && !path.length && !led.hidden && far(led) > 2.6) go(led.pos.x, led.pos.z, null, led);
     if (lines) halt();
     else if (fx || fy) {
@@ -276,8 +278,11 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   buildPace(); $('play').onclick = start; $('dojo').onclick = train; $('hunt').onclick = hunt; $('quit').onclick = stop; $('act').onclick = beat;
   addEventListener('keydown', (e) => {
     if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return;
-    if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); } else if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) beat(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]);
+    if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) beat(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]);
+    else if (KEY[e.code] && !(e.code === 'Space' && e.target.closest?.('button, input, select, summary, a'))) { keys.add(KEY[e.code]); e.preventDefault(); }
   });
+  addEventListener('click', (e) => { const b = e.target.closest?.('#quest button, #cam button, #plate button, #chat button'); if (on && e.detail && b === document.activeElement) b.blur(); });   // pressed with the mouse: or Space and Enter would press it again
+
   addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
 
   // ---- every frame --------------------------------------------------------------------------------------------------------------------
@@ -328,5 +333,5 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   /** Through a door: the hero is somewhere else all at once, and any chicks behind come along. */
   function moved(x, z) { halt(); [hero.pos.x, hero.pos.z] = [x, z]; trail = []; for (const a of chicks) if (a.mine >= 0) [a.pos.x, a.pos.z] = [x, z]; }
-  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
+  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get hops() { return hops; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
 }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { person, tools } from './cast.js';
 import { PHONE, kept, keep } from './device.js';
-import { SPEED } from './quest.js';
+import { BOOST, HOP, SPEED } from './quest.js';
 import { dialog, toast } from './share.js';
 
 // The public page has no rooms yet: once server/ is on the net, its wss:// address goes here in place of ''
@@ -21,7 +21,7 @@ const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) 
 
 export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, clock }) {
   const key = secret(), friends = new Map(), dolls = [], url = new URL(location.href);   // key: who this page is, known to the server alone, so that a broken line can be taken up again
-  let room = null, ws = null, me = null, sky = null, tries = 0, again = 0, beat = 0, heard = true, sent = null, wait = 0, skyWait = 0, skyNew = false;
+  let hopped = 0, room = null, ws = null, me = null, sky = null, tries = 0, again = 0, beat = 0, heard = true, sent = null, wait = 0, skyWait = 0, skyNew = false;
   const now = () => performance.now() / 1000, place = () => rooms.on || '', tell = (m) => { if (me && ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s + 0.3 - (a.deep || 0) * 1.1, a.pos.z];
 
@@ -42,7 +42,7 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
   }
   function walk(f, dt) {
     const here = f.place === place(); if (here !== f.here) { f.here = here; if (here) catchUp(f); cast.fold(f.a, here); }   // in another house, or out of doors while you are in: not to be seen
-    f.a.mode = here && quest.along(f.a, f.way, SPEED * f.v, dt) ? 'walk' : 'idle';
+    f.a.mode = here && quest.along(f.a, f.way, SPEED * f.v * ((f.leap -= dt) > 0 ? BOOST : 1), dt) ? 'walk' : 'idle';
   }
   function meet(m) { const f = { ...m, since: now() - m.age, way: [], here: null }; f.a = dress(f, m.look, m.name); f.a.drive = (dt) => walk(f, dt); f.a.pace = m.v; friends.set(m.id, f); }
   function part(id) { const f = friends.get(id); if (f) { away(f.a); friends.delete(id); } }
@@ -56,14 +56,18 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
 
   // ---- the chat: what has been said since you came in. It is written down here and nowhere else, and gone when you leave ------------
   let unread = 0, spoke = []; const log = $('log'), box = $('chat'), words = box.querySelector('input');
-  const clear = () => { log.replaceChildren(); unread = 0; badge(); }, badge = () => { const b = $('chatter').lastChild; b.hidden = !unread; b.textContent = unread > 99 ? '99+' : unread; };
+  const clear = () => { log.replaceChildren(); unread = 0; badge(); }, small = () => box.classList.contains('small');
+  const badge = () => { const b = $('chatter').lastChild, n = unread > 99 ? '99+' : unread; b.hidden = !unread; b.textContent = n; box.querySelector('header b').textContent = unread ? `Trò chuyện · ${n} tin mới` : 'Trò chuyện'; };
   /** One more line: p is whoever said it, or null for what merely happened. */
   function note(p, text) {
     const end = log.scrollHeight - log.scrollTop - log.clientHeight < 30, l = make('p'), t = make('time', { textContent: new Date().toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' }) }); l.append(t);
-    if (p) { const i = make('i'); i.style.background = LOOKS[p.look]?.[1].shirt; l.append(i, make('b', { textContent: p === me ? `${me.a.name} (bạn)` : p.name }), ' '); if (box.hidden && p !== me) { unread++; badge(); } } else l.className = 'event';
+    if (p) { const i = make('i'); i.style.background = LOOKS[p.look]?.[1].shirt; l.append(i, make('b', { textContent: p === me ? `${me.a.name} (bạn)` : p.name }), ' '); if ((box.hidden || small()) && p !== me) { unread++; badge(); } } else l.className = 'event';
     l.append(text); log.append(l); if (log.childElementCount > 200) log.firstChild.remove(); if (end || p === me) log.scrollTop = log.scrollHeight;
   }
-  function open(yes) { box.hidden = !yes; $('chatter').setAttribute('aria-expanded', yes); if (yes) { unread = 0; badge(); log.scrollTop = log.scrollHeight; } }
+  /** Down to a bar, or full size again: one button, a dash or a square. */
+  function shrink(yes) { box.classList.toggle('small', yes); const b = $('shrink'); b.setAttribute('aria-expanded', !yes); b.title = b.ariaLabel = yes ? 'Phóng to khung trò chuyện' : 'Thu nhỏ khung trò chuyện'; if (!yes && !box.hidden) { unread = 0; badge(); log.scrollTop = log.scrollHeight; } }
+  function open(yes) { box.hidden = !yes; $('chatter').setAttribute('aria-expanded', yes); if (yes) shrink(false); }
+  $('shrink').onclick = () => shrink(!small());
   const tooFast = () => { spoke = spoke.filter((t) => now() - t < 10); if (spoke.length >= 5) { toast('Nói từ từ thôi nhé!'); return true; } spoke.push(now()); };   // the server lets through one more than this
   box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') e.target.blur(); });   // what is typed here does not steer
   box.querySelector('form').onsubmit = (e) => {
@@ -73,8 +77,6 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
   };
   words.placeholder = PHONE ? 'Nhắn cả phòng...' : 'Enter để trò chuyện'; $('chatter').onclick = () => { open(box.hidden); if (!box.hidden) words.focus(); }; $('shut').onclick = () => { open(false); $('chatter').focus(); };
   addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !me?.a || e.isComposing || e.target.closest('button, a, summary, select, input, dialog, [role=slider]')) return; e.preventDefault(); open(true); words.focus(); });
-
-  addEventListener('click', (e) => { const b = e.target.closest?.('#quest button, #cam button, #plate button, #lines button'); if (me && e.detail && b && b === document.activeElement) b.blur(); });   // pressed with the mouse: or Enter would press it again
 
   // ---- following a friend, through doors too -------------------------------------------------------------------------------------------
   let tail = null, tailT = 0; const whom = $('tail').querySelector('select'), tailed = () => { const f = friends.get(tail); whom.replaceChildren(make('option', { value: '', textContent: 'không ai' }), ...[...friends.values()].map((q) => make('option', { value: q.id, textContent: q.name }))); whom.value = f ? tail : ''; $('tail').classList.toggle('on', !!f); $('tail').hidden = !friends.size; };
@@ -93,7 +95,7 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
   const roll = () => { const all = [...friends.values()].map((f) => f.name); $('goal').textContent = all.length ? `${all.length + 1} người: bạn, ${all.slice(0, 4).join(', ')}${all.length > 4 ? '...' : ''}` : 'Mới có mình bạn. Gửi link mời bạn bè nhé!'; tailed(); };
   const HEAR = {
     room(m) {
-      const back = !!me, was = tail; tries = 0; me = { id: m.you, look: kept.look ?? 0 }; for (const id of [...friends.keys()]) part(id);
+      const back = !!me, was = tail; tries = 0; hopped = quest.hops; me = { id: m.you, look: kept.look ?? 0 }; for (const id of [...friends.keys()]) part(id);
       if (back) me.a = quest.hero; else { me.a = dress(me, kept.look ?? 0, m.name); $('sort').textContent = 'Phòng chung'; document.body.classList.add('together'); clear(); open(!PHONE); quest.visit(me.a, start(), leave); }
       m.all.forEach(meet); setSky(m.sky); sent = null; tail = friends.has(was) ? was : null; if (tail) quest.follow(friends.get(tail).a); else if (quest.led) quest.follow(null); roll(); note(null, back ? 'Đã nối lại với phòng.' : 'Bạn vào phòng.'); if (back) toast('Đã nối lại với phòng.');
     },
@@ -102,6 +104,7 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
     go(m) { const f = friends.get(m.id); if (f) bound(f, m); },
     hi(m) { const f = friends.get(m.id); if (!f || !LINES[m.i]) return; note(f, m.i ? LINES[m.i] : 'vẫy tay'); if (f.here) greet(f.a, m.i); },
     chat(m) { const p = m.id === me.id ? me : friends.get(m.id); if (!p) return; note(p, m.s); if (p !== me) sound.play('chime', { k: 0.05 }); if (p === me || p.here) { p.a.wave = Math.max(p.a.wave || 0, 0.7); speak(p.a, m.s); } },
+    hop(m) { const f = friends.get(m.id); if (f?.here) { f.a.jump = 1; f.leap = HOP; } },
     sky(m) { setSky(m.sky); },
   };
   const start = () => { for (let i = 0; i < 20; i++) { const u = Math.random() * 6.28, x = HOME[0] + Math.cos(u) * 1.8, z = HOME[1] + Math.sin(u) * 1.2; if (quest.free(x, z)) return [x, z]; } return HOME; };
@@ -163,6 +166,7 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
     if (!me?.a) return;
     if (sky) env.hour = (sky.hour + (env.auto ? (now() - sky.t) / env.secondsPerHour : 0)) % 24;
     skyWait -= dt; if (skyNew && skyWait <= 0) { skyNew = false; skyWait = OFTEN; tell({ t: 'sky', sky: skyNow() }); }
+    if (quest.hops !== hopped) { hopped = quest.hops; tell({ t: 'hop' }); }
     pursue(dt); report(dt); tag(me.a); for (const f of friends.values()) tag(f.a);
   }
   /** Somebody here has pulled at the sun, the cloud or the pinwheel: the whole room gets it. */

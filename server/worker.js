@@ -69,6 +69,7 @@ export class Room extends DurableObject {
     }
     if (!me.id) return this.drop(ws, 1008, 'join first');
     if (m.t === 'go') { const w = way(m); if (!w) return this.drop(ws, 1008, 'bad message'); ws.serializeAttachment({ ...me, ...w, seen: now, at: now }); this.tell({ t: 'go', id: me.id, ...w }, ws); }
+    else if (m.t === 'hop') this.tell({ t: 'hop', id: me.id }, ws);
     else if (m.t === 'hi' && whole(m.i, LINES)) this.tell({ t: 'hi', id: me.id, i: m.i }, ws);
     else if (m.t === 'chat') {   // passed on to everybody, whoever said it too, and kept nowhere
       const s = clean(m.s, SAY), said = (this.said.get(ws) ?? []).filter((t) => now - t < 10_000); if (!s || said.length >= 6) return;

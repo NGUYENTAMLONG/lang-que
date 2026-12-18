@@ -26,15 +26,16 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
   }
 
   // ---- Bờm walks: keys first, else along the way pointed out -----------------------------------------------------------------------------
-  const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }; let path = [], errand = null, chase = null, again = 0, stuck = 0;
+  const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump' }; let path = [], errand = null, chase = null, again = 0, stuck = 0, leap = 0;
   const go = (x, z, then = null, who = null) => { path = route(x, z); errand = then; chase = who; again = 0.8; stuck = 0; }, halt = () => { path = []; errand = chase = null; };
   const walk = (dx, dz) => { const p = hero.pos, ok = (x, z) => free(x, z) || !free(p.x, p.z), x0 = p.x, z0 = p.z; if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; } else if (ok(p.x + dx, p.z)) p.x += dx; else if (ok(p.x, p.z + dz)) p.z += dz; const mx = p.x - x0, mz = p.z - z0, m = Math.hypot(mx, mz); if (m > 1e-4) { hero.head = [mx, mz]; hero.ph += m / (hero.P.h * hero.s) * 5.2; } return m; };
   function drive(dt) {
     const fx = keys.has('right') - keys.has('left'), fy = keys.has('up') - keys.has('down'), yaw = H.cam.yaw; let moved = 0; if (asked > 0) asked -= dt;
+    if (leap > 0) leap -= dt; else if (keys.has('jump') && !lines) { leap = 1 / 1.7; hero.jump = 1; }   // as in ../quest.js: hop after hop, faster in the air
     if (lines) halt();
-    else if (fx || fy) { halt(); cam.back(); if (!cam.high && fy >= 0) cam.want.yaw -= fx * (cam.eyes ? 105 : 55) * dt; const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * SPEED * pace() * dt, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * SPEED * pace() * dt); }
+    else if (fx || fy) { halt(); cam.back(); if (!cam.high && fy >= 0) cam.want.yaw -= fx * (cam.eyes ? 105 : 55) * dt; const sx = cam.eyes ? 0 : fx, l = Math.hypot(sx, fy) || 1; if (sx || fy) moved = walk((Math.cos(yaw) * sx - Math.sin(yaw) * fy) / l * SPEED * pace() * (leap > 0 ? 1.6 : 1) * dt, (-Math.sin(yaw) * sx - Math.cos(yaw) * fy) / l * SPEED * pace() * (leap > 0 ? 1.6 : 1) * dt); }
     else if (path.length) {
-      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * pace() * dt), nx = hero.pos.x + dx / (d || 1) * 0.5, nz = hero.pos.z + dz / (d || 1) * 0.5, q = onRoad(nx, nz) && !onRoad(hero.pos.x, hero.pos.z) && zebraAt(nx, nz, 0.4);
+      const [tx, tz] = path[0], dx = tx - hero.pos.x, dz = tz - hero.pos.z, d = Math.hypot(dx, dz), m = Math.min(d, SPEED * pace() * (leap > 0 ? 1.6 : 1) * dt), nx = hero.pos.x + dx / (d || 1) * 0.5, nz = hero.pos.z + dz / (d || 1) * 0.5, q = onRoad(nx, nz) && !onRoad(hero.pos.x, hero.pos.z) && zebraAt(nx, nz, 0.4);
       if (q && !traffic.mayCross(q, 1.8 / Math.min(1, pace()))) { hero.head = [dx, dz]; if (asked <= 0) { asked = 5; say('Chờ đèn xanh đã!', () => over(hero)); } }
       else { if (chase && (again -= dt) <= 0 && !onRoad(hero.pos.x, hero.pos.z)) { path = route(chase.pos.x, chase.pos.z); again = 0.8; }
         if (d > 1e-3) { moved = walk(dx / d * m, dz / d * m); if (!cam.high) { const want = Math.atan2(-dx, -dz) * 180 / Math.PI, off = ((want - cam.want.yaw) % 360 + 540) % 360 - 180; if (d > 1 || path.length > 1) cam.want.yaw += off * (1 - Math.exp(-dt * 1.8)); } }
@@ -94,7 +95,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
   }
   function stop() { clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
   buildPace(); $('play').onclick = start; $('quit').onclick = stop; $('act').onclick = pull;
-  addEventListener('keydown', (e) => { if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return; if (KEY[e.code]) { keys.add(KEY[e.code]); e.preventDefault(); } else if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) pull(); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]); });
+  addEventListener('keydown', (e) => { if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return; if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) pull(); e.preventDefault(); } else if (KEY[e.code] && !(e.code === 'Space' && e.target.closest?.('button, input, select, summary, a'))) { keys.add(KEY[e.code]); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]); });
+  addEventListener('click', (e) => { const b = e.target.closest?.('#quest button, #cam button, #plate button, #chat button'); if (on && e.detail && b === document.activeElement) b.blur(); });   // pressed with the mouse: or Space and Enter would press it again
   addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
 
   // ---- every frame ------------------------------------------------------------------------------------------------------------------------------------

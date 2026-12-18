@@ -1,6 +1,6 @@
 """Self-check: opens the game in headless Chrome, runs a day of weather through it, and looks for villagers in the water,
 out of the picture, or left standing in the rain.   python3 -m http.server 8741 &   python3 check.py [url]"""
-import sys
+import math, sys
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8741/'
@@ -89,10 +89,15 @@ with sync_playwright() as p:
     pg.click('#leave'); run(0.5); assert abs(pos()[0] + 21.8) < 2 and pos()[1] < 10, pos()
     pg.evaluate('__game.quest.command({ ground: [80, -11] })'); run(40); assert pg.evaluate('__game.quest.hero.pos.y') > 3.5, pos()
     # over the river without the bridge: Bờm swims, and comes out dry; twice as fast at the quickest pace; ông Ba Bị has to walk round
-    pg.evaluate('__game.quest.command({ ground: [-30, -1] })'); run(45); assert abs(pos()[0] + 30) < 1, pos(); pg.evaluate('__game.quest.command({ ground: [-30, 13] })'); swam = 0
+    pg.evaluate('__game.quest.moved(-30, -1)'); run(0.5);   # on the bank, without passing Cụ đồ on the way (he would stop Bờm to talk)
+    pg.evaluate('__game.quest.command({ ground: [-30, 13] })'); swam = 0
     for _ in range(40): run(0.2); swam += bool(pg.evaluate('__game.quest.hero.afloat && __game.quest.hero.deep > 0.8'))
     assert swam > 4 and pos()[1] > 11 and not pg.evaluate('__game.quest.hero.afloat || __game.quest.hero.deep'), (swam, pos())
     def dash(): pg.evaluate('__game.quest.moved(-5, 0.4); __game.quest.command({ ground: [-20, 0.4] })'); run(1); return -5 - pos()[0]
+    pg.evaluate('__game.quest.moved(-5, 0.4)'); a = pos(); pg.keyboard.down('Space'); run(0.2); assert pg.evaluate('__game.quest.hero.jump') > 0.3 and pos() == a, 'no jump'; run(1); pg.keyboard.up('Space')
+    def run_left(space):
+        pg.evaluate('__game.quest.moved(-5, 0.4); __game.cam.want.yaw = 90'); run(1); [pg.keyboard.down(k) for k in space + ['ArrowUp']]; run(1); [pg.keyboard.up(k) for k in space + ['ArrowUp']]; return math.dist(pos(), [-5, 0.4])
+    walked, hopped = run_left([]), run_left(['Space']); assert 1.4 < hopped / walked < 1.7, (walked, hopped); run(1)   # landed
     slow = dash(); pg.click('#pace'); pg.click('#pace'); fast = dash(); assert 4.5 < slow < 6 and 1.8 < fast / slow < 2.2, (slow, fast); pg.click('#pace'); pg.click('#pace'); assert pg.text_content('#pace') == 'Tốc độ: Thường'
     assert pg.evaluate("""[true, false].map((swim) => { let a = [-40, -3], n = 0; for (const b of __game.quest.route(-40, 14, { x: -40, z: -3 }, swim)) { for (let u = 0; u < 1; u += 0.01) n += __game.V.onWater(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, -0.5); a = b; } return n > 0; })""") == [True, False]
     far_bank, wet = False, []

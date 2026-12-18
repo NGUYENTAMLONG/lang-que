@@ -29,6 +29,7 @@ Xem một phần đã đổi những gì: `git show <mã>`. Xem lịch sử mộ
 - `route()` tìm đường bằng A*, nước sâu tính đắt gấp đôi, nên chỉ bơi khi gần hơn hẳn so với đi cầu. Tham số cuối là có biết bơi không: ông Ba Bị thì không.
 - `free()` vẫn nghĩa là "khô và trống" như cũ: ông Ba Bị nhìn và đánh hơi dựa vào nó, nên xuống sông là khuất mắt ông.
 - `wade()` đặt `a.afloat` và cho tốc độ bơi (`SWIM`). Dáng bơi và vòng sóng ở `pose()` trong `js/actors.js`.
+- Nhảy: phím cách đặt `leap` trong `drive()` (`HOP` giây, nhanh gấp `BOOST` khi đang ở trên không). Thành phố có bản riêng trong `js/city/quest.js`. Bạn bè thấy nhờ tin `hop`.
 - Tốc độ: `PACES`, `pace()`, `buildPace()` trong `js/share.js`, dùng chung cho làng và thành phố, nhớ trong trình duyệt. Hồ ở thành phố chưa bơi được.
 
 ## Phòng chung
@@ -59,6 +60,7 @@ Nối tới `/phong/<mã 16 ký tự>` bằng WebSocket, mỗi tin là một JSO
 | `go` | cả hai | `x, z` đang đứng, `tx, tz` muốn tới, `place` đang trong nhà nào (rỗng là ngoài trời), `v` nhanh gấp mấy lần thường (thiếu thì là 1). `join` và `room` cũng có `v` |
 | `hi` | cả hai | `i`: câu chào thứ mấy, 0 là vẫy tay |
 | `chat` | cả hai | `s`: lời nhắn, tối đa 120 chữ. Máy chủ lọc ký tự lạ rồi gửi cho cả phòng, gồm cả người nói |
+| `hop` | cả hai | Vừa nhảy. Máy nhận cho người đó nhảy và đi nhanh hơn trong lúc nhảy, như máy gửi |
 | `sky` | cả hai | `hour, rain, wind, auto` |
 | `ping` / `pong` | | 25 giây một lần, Cloudflare tự trả lời, phòng không phải thức dậy |
 
