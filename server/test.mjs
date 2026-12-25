@@ -88,6 +88,24 @@ test('Ba Bị: one of the players, catches only near, game over when all are cau
   a.ws.close(); b.ws.close();
 });
 
+test('Ba Bị with four: all play the same game, it goes on until the last one is caught', async () => {
+  const r = code(), all = [await join(r), await join(r), await join(r), await join(r)];
+  all[0].send({ t: 'play', kind: 'babi' }); const gs = await Promise.all(all.map((c) => c.next('game'))), g = gs[0];
+  assert.equal(g.players.length, 4); for (const x of gs) { assert.equal(x.it, g.it); assert.equal(x.start, g.start); }
+  const it = all.find((c) => c.me.you === g.it), run = all.filter((c) => c !== it);
+  await sleep(g.start - g.now + 100);
+  it.send({ t: 'go', x: 30, z: 20, tx: 30, tz: 20, place: '', v: 1 });
+  for (const c of run) c.send({ t: 'go', x: 31, z: 20, tx: 31, tz: 20, place: '', v: 1 });
+  await sleep(300);
+  it.send({ t: 'catch', id: run[0].me.you }); for (const c of all) assert.equal((await c.next('caught')).id, run[0].me.you);
+  it.send({ t: 'play', kind: 'boi' }); await it.none('game', 200);   // two still hiding: still on
+  run[1].ws.close(); await it.next('left');
+  const late = await join(r); assert.equal(late.me.game.kind, 'babi'); assert.ok(!late.me.game.players.includes(late.me.you));   // a latecomer watches
+  it.send({ t: 'catch', id: run[2].me.you }); assert.equal((await run[2].next('caught')).id, run[2].me.you);
+  it.send({ t: 'play', kind: 'boi' }); assert.equal((await run[0].next('game')).kind, 'boi');   // the last one caught (the other left): over
+  for (const c of [...all, late]) c.ws.close();
+});
+
 test('a swimming race: no finish too soon or far from the line, then ranked', async () => {
   const r = code(), a = await join(r), b = await join(r);
   a.send({ t: 'play', kind: 'boi' }); const g = await b.next('game'); assert.equal(g.kind, 'boi'); await a.next('game');

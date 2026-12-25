@@ -70,6 +70,19 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     return out;
   }
 
+  /** A random dry spot: anywhere (ring null) or [x, z, nearest, farthest] around a point; ok(x, z) for anything else; from it one can
+   *  get to `to` (swimming, unless swim is false). r: the random numbers, the same ones for everybody in a room (contest.js). */
+  function spot(r, ring, ok = () => true, to = null, swim = true) {
+    for (let i = 0; i < 300; i++) {
+      let x, z; if (ring) { const u = r() * 6.2832, d = ring[2] + r() * (ring[3] - ring[2]); x = ring[0] + Math.cos(u) * d; z = ring[1] + Math.sin(u) * d; }
+      else { x = WORLD.x + (r() * 2 - 1) * WORLD.rx * 0.85; z = WORLD.z + (r() * 2 - 1) * WORLD.rz * 0.85; }
+      if (!inWorld(x, z, 0.85) || !free(x, z, 0.6) || !ok(x, z)) continue;
+      if (to) { const p = route(to[0], to[1], { x, z }, swim); if (!p.length || Math.hypot(p.at(-1)[0] - to[0], p.at(-1)[1] - to[1]) > 2.5) continue; }
+      return [x, z];
+    }
+    return null;
+  }
+
   // ---- the hero walks: keys first, else along the way pointed out --------------------------------------------------------------
   const keys = new Set(), KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump' };
   let path = [], errand = null, chase = null, again = 0, stuck = 0, trail = [], led = null, leap = 0, hops = 0;   // led: the friend being followed
@@ -171,8 +184,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
     if (!n.over) {
       n.t += dt; const hl = Math.hypot(...a.head) || 1, ahead = ((hx - a.pos.x) * a.head[0] + (hz - a.pos.z) * a.head[1]) / hl > d * 0.45;   // within ~63 degrees of where he is looking
       const spot = seeks() && (d < 4.5 || (d < 15 && ahead)) && sight(a.pos, hero.pos, d);
-      if (spot) { if (!(n.seen > 0)) { say(['Hà hà! Thằng bé kia, đứng lại!', 'A ha! Ta thấy mày rồi!'][Math.floor(Math.random() * 2)], () => over(a)); a.jump = 1; n.again = 0; } n.seen = 3.5; n.last = [hx, hz]; }
-      else if (n.seen > 0 && (n.seen -= dt) <= 0) { say('Hừm... trốn đâu mất rồi?', () => over(a)); n.again = 0; }
+      if (spot && !(n.seen > 0)) { say(['Hà hà! Thằng bé kia, đứng lại!', 'A ha! Ta thấy mày rồi!'][Math.floor(Math.random() * 2)], () => over(a)); a.jump = 1; n.again = 0; n.seen = 1; }
+      if (n.seen > 0) n.last = [hx, hz];   // once he has seen Cuội he never lets go: it ends with Cuội in the sack or safe in a pagoda
       if (!(n.seen > 0) && d < 26 && (n.mutter -= dt) <= 0) { n.mutter = 9 + Math.random() * 6; say(['Đứa nào chưa đi ngủ đấy...', 'Hít hà... có mùi trẻ con!', 'Cái bị của ta còn rỗng lắm...'][Math.floor(Math.random() * 3)], () => over(a)); }
       document.body.classList.toggle('hunted', n.seen > 0);
       if (d < 1.2) return caught();
@@ -200,9 +213,12 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   function hunt() {
     rooms.leave(); clear(); on = true; clock(false); document.body.classList.add('quest'); plan = NIGHT; hero = cuoi; eyes.textContent = 'Mắt Cuội';
-    [hero.pos.x, hero.pos.z] = [-55.5, -17.4]; fold(hero, true); hero.mode = 'idle'; hero.drive = drive; trail = [];
-    [babi.pos.x, babi.pos.z] = ROUND[3]; babi.head = [-1, 0]; fold(babi, true); babi.drive = stalk;
-    env.hour = 20.8; env.rainT = 0; night = { seen: 0, last: null, bi: 3, path: [], again: 0, t: 0, over: false, dawn: false, mutter: 4, scent: null }; switches();
+    const P = SAFE.map((k) => V.doors[k]), home = spot(Math.random, null, (x, z) => P.every(([u, v]) => Math.hypot(x - u, z - v) > 40), P[0]) ?? [-55.5, -17.4];   // somewhere new every night, never next to a pagoda
+    const lair = spot(Math.random, [...home, 30, 60], (x, z) => P.every(([u, v]) => Math.hypot(x - u, z - v) > 12), home, false) ?? ROUND[3];   // out of sight, but he can walk to Cuội
+    [hero.pos.x, hero.pos.z] = home; fold(hero, true); hero.mode = 'idle'; hero.drive = drive; trail = [];
+    [babi.pos.x, babi.pos.z] = lair; babi.head = [-1, 0]; fold(babi, true); babi.drive = stalk;
+    const bi = ROUND.reduce((b, p, i) => (Math.hypot(p[0] - lair[0], p[1] - lair[1]) < Math.hypot(ROUND[b][0] - lair[0], ROUND[b][1] - lair[1]) ? i : b), 0);   // his round goes on from the nearest place on it
+    env.hour = 20.8; env.rainT = 0; night = { seen: 0, last: null, bi, path: [], again: 0, t: 0, over: false, dawn: false, mutter: 4, scent: null }; switches();
     cam.want.yaw = Math.round(cam.want.yaw / 360) * 360 + 90; look('back');
     speak([['Trốn ông Ba Bị', 'Đêm đã khuya. Chú Cuội mải chơi trong rừng tre, quên cả đường về...'], ['Trốn ông Ba Bị', 'Ông Ba Bị mắt đỏ rực, nanh nhọn, vác cái bị to tướng đang đi lùng bắt trẻ con quanh làng!'],
       ['Trốn ông Ba Bị', 'Hãy lẻn tới chùa làng ở đầu đông làng (hoặc chùa lớn sau con đê) để trốn đến sáng. Nấp sau nhà, sau cây cho ông ta khỏi thấy. Bị phát hiện thì chạy thật nhanh!']], () => enter(0));
@@ -334,5 +350,5 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   /** Through a door: the hero is somewhere else all at once, and any chicks behind come along. */
   function moved(x, z) { halt(); [hero.pos.x, hero.pos.z] = [x, z]; trail = []; for (const a of chicks) if (a.mine >= 0) [a.pos.x, a.pos.z] = [x, z]; }
-  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get hops() { return hops; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, set river(v) { river = v; }, rhythm: dojo.rhythm, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
+  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get hops() { return hops; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, set river(v) { river = v; }, rhythm: dojo.rhythm, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, spot, train, dojo };
 }

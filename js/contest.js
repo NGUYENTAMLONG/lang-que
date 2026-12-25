@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { riverZ } from './village.js';
 import { keep, kept } from './device.js';
 import { dialog, fixPace, toast } from './share.js';
+import { rng } from 'papercraft/lib/paperkit-2d.js';
 
 const make = (tag, o) => Object.assign(document.createElement(tag), o);
 /** name, what it is, how many it needs: as GAMES in server/worker.js */
@@ -54,6 +55,8 @@ export function buildContest({ H, env, cast, quest, rooms, sound, say, tell, not
     if (g.kind === 'babi') {
       env.shut = true; if (rooms.on) rooms.leave(); wasHour = env.hour; quest.follow(null);
       fixPace(g.it === me().id ? 1.15 : 1); babi.drive = chase; cast.fold(babi, true);   // Ba Bị a little quicker than the rest
+      const r = rng(g.start), hide = quest.spot(r, null), lair = hide && quest.spot(r, [...hide, 30, 60], undefined, hide, false);   // seeded by the start: the same two places for everybody
+      if (lair) { const i = g.players.indexOf(me().id), u = i * 2.4, x = hide[0] + Math.cos(u) * 1.2, z = hide[1] + Math.sin(u) * 1.2; quest.moved(...(g.it === me().id ? lair : quest.free(x, z) ? [x, z] : hide)); }   // all who hide start together, round one spot
       say2.textContent = g.it === me().id ? 'Bạn là ông Ba Bị! Đếm đến mười rồi đi bắt mọi người.' : `${name(g.it)} là ông Ba Bị! Chạy đi trốn mau!`;
     } else {
       const i = g.players.indexOf(me().id), n = g.players.length, x = START - 1.6 * Math.floor(i / 8), z = riverZ(START) - 2.6 + 5.2 * ((i % 8) + 0.5) / Math.min(8, n);

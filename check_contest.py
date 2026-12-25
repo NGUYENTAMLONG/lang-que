@@ -36,6 +36,7 @@ with sync_playwright() as p:
     for pg in (an, binh): assert abs(pg.evaluate('__game.env.hour') - 21.5) < 0.01 and pg.evaluate("__game.cast.actors.find((a) => a.name === 'Ông Ba Bị').hidden") is False, 'not night, or no Ba Bị'
     binh.evaluate("__game.rooms.enter('A')"); assert not binh.evaluate('__game.rooms.on'), 'a door opened during the game'
     it_an = 'Ba Bị' in an.text_content('#contest p') and 'Bạn là' in an.text_content('#contest p'); it, runner = (an, binh) if it_an else (binh, an)
+    (a, c), (e, f) = at(it), at(runner); assert ((a - e) ** 2 + (c - f) ** 2) ** 0.5 > 29, ('Ba Bị starts next to the others', at(it), at(runner))
     p0 = at(it); it.keyboard.down('ArrowUp'); run(it, 1); it.keyboard.up('ArrowUp'); assert at(it) == p0, 'Ba Bị moved before the count was done'
     soon(an, "/^Còn/.test(document.querySelector('#contest [role=timer]').textContent)", 'the count never ended', 60)
     x, z = at(it); runner.evaluate(f'__game.quest.command({{ ground: [{x}, {z}] }})'); it.evaluate(f'__game.quest.command({{ ground: [{x}, {z}] }})')
