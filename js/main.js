@@ -16,6 +16,9 @@ import { buildBar, buildPhoto } from './share.js';
 import { buildBook } from './book.js';
 import { buildTet } from './tet.js';
 import { buildOnline } from './online.js';
+import { openPrints } from './prints.js';
+import { buildEmotes, showEmote } from './emote.js';
+import { buildPlay } from './play.js';
 
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const Q = new URLSearchParams(location.search);
@@ -23,6 +26,7 @@ const env = { hour: +(Q.get('hour') ?? 7), auto: true, secondsPerHour: 9, rain: 
 
 async function main() {
   await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)));   // let the loading card paint first
+  const prints = await openPrints();   // the last visit's prints, if nothing has changed since
   const H = createHarness(lighter({
     bounds: { x0: -100, x1: 172, z0: -88, z1: 66 }, ground: C.ground, heroHeight: 2.8, stock: '#faf3e4',
     view: { pitch: HOME.pitch, dist: HOME.dist, target: [HOME.x, 1.5, HOME.z], fov: 26 }, turntable: true, roam: true,
@@ -32,7 +36,7 @@ async function main() {
   H.cam = cameraState();
   const photo = buildPhoto({ H, sound: { play: (...a) => sound.play(...a) } });
   const V = buildVillage(H);
-  let sky, quest, rooms, birds, book, tet, online, rescale = 0; const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s * 0.8 + 0.3 + (a.up || 0), a.pos.z];
+  let sky, quest, rooms, birds, book, tet, online, play, rescale = 0; const above = (a) => [a.pos.x, a.pos.y + a.P.h * a.s * 0.8 + 0.3 + (a.up || 0), a.pos.z];
   const fx = { ripple: (...a) => sky.ripple(...a), plunge: ({ pos: { x, z } }) => { sky.spray(x, z); sound.play('splash', { at: [x, z], k: 0.2 }); }, hearts: (a) => sky.hearts(...above(a)), say: (t, a) => { if (!a.hidden) say(t, () => above(a)); }, chat: (t, a) => { if (quest && !quest.on) fx.say(t, a); },
     drum: () => { const d = V.schoolDrum.spring; d.v += 2; d.atRest = false; d.locked = true; drums([-38, -20]); if (Math.hypot(cam.want.x + 38, cam.want.z + 20) < 50 && !rooms?.on) say('Tùng! Tùng! Tùng!', () => V.houses.trongtruong.mid); } };   // the school drum strikes itself (actors.js)
   const cast = buildActors(H, V, env, fx);
@@ -42,7 +46,7 @@ async function main() {
   // from afar nobody sees how thick the paper is: leaving the cut edges out halves the drawing calls of the whole picture
   const edges = () => { if (H.cam.dist > (PHONE ? 60 : 120) === far) return; far = !far; H.scene.traverse((m) => { const own = m.userData.whole ?? m.material; if (m.isMesh && own.length) own[1].visible = !far; }); };
   H.onStep((t, dt) => { if (rescale) { H.setRenderScale(rescale); rescale = 0; }   // here, before the frame is drawn: resizing clears the canvas
-    edges(); if (frame++ % (far ? 6 : 3) === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!sky) return; sky.step(t, dt); quest?.step(dt); online?.step(dt); rooms?.step(t, dt); cast.step(t, dt); birds?.step(dt); estateStep(V, env, dt); petals(dt); sound.step(dt); heard(dt); ui(dt); book?.step(dt); tet?.step(dt); photo.step(); });
+    edges(); if (frame++ % (far ? 6 : 3) === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!sky) return; sky.step(t, dt); quest?.step(dt); online?.step(dt); rooms?.step(t, dt); cast.step(t, dt); birds?.step(dt); estateStep(V, env, dt); petals(dt); sound.step(dt); heard(dt); ui(dt); book?.step(dt); tet?.step(dt); play?.step(dt); photo.step(); });
   let fall = 1; const petals = (dt) => { if ((fall -= dt) > 0) return; fall = (1.2 + Math.random() * 3) / (1 + env.wind + env.rain); if (env.indoors || env.folded) return; const [x, z] = V.gao; sky.bloom(x + (Math.random() - 0.5) * 11, moundY(x, z) + 8 + Math.random() * 8, z + (Math.random() - 0.5) * 3, { count: 1 }); };   // now and then the old kapok drops a flower
   // ---- sounds that follow from what is seen: doors, the hero's feet, the chase, the count of the training yard
   let inside = null, feet = 0, foot = 0, tick = 0; const YARD = [84, -51];
@@ -153,6 +157,7 @@ async function main() {
     if (now - t0 > 2500) { const fps = count / (now - t0) * 1000; window.__fps = fps; if (fps < 38 && scale > LEAST && performance.now() - born > 9000) { scale = Math.max(LEAST, scale - 0.12); rescale = window.__scale = scale; } count = 0; t0 = now; } requestAnimationFrame(watch); };
   const born = performance.now(); requestAnimationFrame(watch);
   rooms = buildRooms({ H, V, env, cast, cam, hero: () => (quest?.on ? quest.hero : null), moved: (x, z) => quest.moved(x, z) });
+  prints.done();
   $('loading').classList.add('off'); setTimeout(hideHint, 14000);
   book = buildBook({ H, V, env, photo, sound, project, rooms });
   quest = buildQuest({ H, V, env, cast, cam, sky, say, touch, clock: setAuto, rooms, sound, book });
@@ -160,7 +165,9 @@ async function main() {
   for (const b of document.querySelectorAll('#games button')) b.addEventListener('click', () => { $('games').open = false; });
   $('games').addEventListener('toggle', hideHint);
   tet = buildTet({ H, V, env, cast, cam, sky, sound, say, book });
-  online = buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, clock: setAuto });
-  window.__game = { H, V, env, actors, cast, sky, cam, hit, touch, project, quest, rooms, sound, photo, book, tet, online };
+  online = buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, clock: setAuto, fx });
+  buildEmotes({ can: () => quest.on && !quest.talking, pick: (i) => (online.on ? online.emote(i) : showEmote(quest.hero, i, { say, sound, hearts: fx.hearts })) });
+  play = buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book });
+  window.__game = { H, V, env, actors, cast, sky, cam, hit, touch, project, quest, rooms, sound, photo, book, tet, online, play };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });

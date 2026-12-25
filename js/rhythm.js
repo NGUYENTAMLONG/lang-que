@@ -30,7 +30,8 @@ export function buildRhythm({ sound }) {
     if (wordT > 0) { g.font = "700 26px Georgia, 'Noto Serif', serif"; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#fff6dd'; g.fillStyle = word === 'Hụt!' ? '#7a6a58' : '#c43c2a'; g.strokeText(word, w / 2, h * 0.4); g.fillText(word, w / 2, h * 0.4); }
   }
   /** notes: [[beat, lane], ...], gap: seconds a beat. led(lane) at each note's own time; struck(lane, mark) at each stroke; done({ share, stars, best }). */
-  function start({ name, notes, gap, led = () => {}, struck = () => {}, done }) {
+  function start({ name, notes, gap, led = () => {}, struck = () => {}, done, lanes = NAME }) {
+    pads.forEach((b, i) => { b.firstChild.textContent = lanes[i]; });   // nhảy sạp (play.js) names them its own way
     run = { t: 0, beat: -1, gap, notes: notes.map(([b, lane]) => ({ t: 3.2 + b * gap, lane })), row: 0, best: 0, stray: 0, led, struck, done }; title.textContent = name; box.hidden = false; document.body.classList.add('drilling'); wordT = 0; draw();
   }
   const stop = () => { run = null; box.hidden = true; document.body.classList.remove('drilling'); };

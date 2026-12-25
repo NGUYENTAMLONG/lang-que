@@ -24,15 +24,16 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   // ---- finding the way: one-unit squares, spread out from the hero until they reach the place pointed at ---------------------
   const X0 = Math.floor(WORLD.x - WORLD.rx), Z0 = Math.floor(WORLD.z - WORLD.rz), W = 2 * WORLD.rx + 1, N = W * (2 * WORLD.rz + 1);
   // what is underfoot. Nobody climbs the railing between the bridge and the river: there the two numbers add up to 10 or 11
-  const DRY = 1, SHALLOW = 2, DEEP = 3, DECK = 8, SWIM = 0.6;   // SWIM: of the speed on land
+  const DRY = 1, SHALLOW = 2, DEEP = 3, DECK = 8, SWIM = 0.6, BOAT = 1.5;   // SWIM, BOAT (rowing, contest.js): of the speed on land
   const land = (x, z, m = 0) => !inWorld(x, z, 0.955) || V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m) ? -1 : V.onWater(x, z, 0.25 + m) ? (V.onWater(x, z, -0.5) ? DEEP : SHALLOW) : deckY(x, z) ? DECK : DRY;
   const under = (x, z) => rooms.on ? (rooms.free(x, z) ? DRY : -1) : land(x, z), wet = (s) => s === SHALLOW || s === DEEP;
   const free = (x, z, m = 0) => { if (rooms.on) return rooms.free(x, z); const s = land(x, z, m); return s > 0 && !wet(s); };   // and dry
-  const can = (a, b, swim = true) => b > 0 && (swim || !wet(b)) && a + b !== DECK + SHALLOW && a + b !== DECK + DEEP;
+  let river = false;   // a race down the river (contest.js): deep water only, for everybody's way
+  const can = (a, b, swim = true) => b > 0 && (swim || !wet(b)) && (!river || b === DEEP) && a + b !== DECK + SHALLOW && a + b !== DECK + DEEP;
   const known = new Int8Array(N * 16), WQ = W * 4;   // asked of land() once for every quarter of a unit, and remembered: nothing in the village moves house
   const cell = (x, z) => { const a = Math.round((x - X0) * 4), b = Math.round((z - Z0) * 4), i = a + b * WQ; return a < 0 || b < 0 || a >= WQ || i >= known.length ? -1 : (known[i] ||= land(X0 + a / 4, Z0 + b / 4, 0.15)); };
   /** Is this one swimming just now, and how fast does that go? */
-  const wade = (a) => ((a.afloat = !rooms.on && cell(a.pos.x, a.pos.z) === DEEP) ? SWIM : 1);
+  const wade = (a) => { const deep = !rooms.on && cell(a.pos.x, a.pos.z) === DEEP; a.afloat = deep && !a.oars; a.rowing = deep && !!a.oars; return deep ? (a.oars ? BOAT : SWIM) : 1; };
   const at = (i) => [X0 + i % W, Z0 + Math.floor(i / W)];
   /** What going straight from a to b costs: its length, deep water counting double; Infinity if something is in the way. */
   const line = (a, b, swim) => {
@@ -333,5 +334,5 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, rooms
   }
   /** Through a door: the hero is somewhere else all at once, and any chicks behind come along. */
   function moved(x, z) { halt(); [hero.pos.x, hero.pos.z] = [x, z]; trail = []; for (const a of chicks) if (a.mine >= 0) [a.pos.x, a.pos.z] = [x, z]; }
-  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get hops() { return hops; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
+  return { step: tick, command, go, moved, start, stop, visit, free, route, along, bound, follow: (a) => { led = a; halt(); }, get led() { return led; }, get hops() { return hops; }, get pace() { return quick(); }, get steering() { return keys.size > 0; }, get on() { return on; }, get at() { return step; }, get target() { const s = plan[step]; return s && (s.who ? over(s.who) : s.where?.()); }, set river(v) { river = v; }, rhythm: dojo.rhythm, get talking() { return !!lines; }, get hero() { return hero; }, get night() { return night; }, hunt, train, dojo };
 }

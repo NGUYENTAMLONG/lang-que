@@ -44,8 +44,10 @@ export function buildPhoto({ H, sound }) {
   return { step, snap };
 }
 const PACES = [[0.7, 'Thong thả'], [1, 'Thường'], [1.5, 'Nhanh'], [2, 'Rất nhanh']], gear = () => { const i = PACES.findIndex(([v]) => v === kept.pace); return i < 0 ? 1 : i; };
-/** How fast whoever is being played goes, as a multiple of the usual. */
-export const pace = () => PACES[gear()][0];
+let fixed = null;
+/** How fast whoever is being played goes, as a multiple of the usual; a race sets it for everybody alike (fixPace, contest.js). */
+export const pace = () => fixed ?? PACES[gear()][0];
+export const fixPace = (v) => { fixed = v; };
 /** The button that changes it. */
 export function buildPace() {
   const b = $('pace'), paint = () => { b.textContent = `Tốc độ: ${PACES[gear()][1]}`; }; paint(); b.onclick = () => { keep({ pace: PACES[(gear() + 1) % PACES.length][0] }); paint(); };

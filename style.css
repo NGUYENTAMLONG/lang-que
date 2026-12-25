@@ -138,3 +138,25 @@ body:not(.quest) #task, .quest #games, .quest #book, .quest #tet, .indoors #game
 #door form { display: grid; gap: 14px; max-width: 460px; } #door p { margin: 0; font-size: 14px; line-height: 1.4; } #door label { font-weight: 700; } #door form > div { display: flex; gap: 8px; } #door button { min-height: 44px; } #door .go { background: #3f7d5c; box-shadow: 0 2px 0 #234a36; }
 #door [name=name] { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 0 12px; font: 18px Georgia, 'Noto Serif', serif; color: var(--ink); background: #fffaf0; border: 2px solid #cdb98a; border-radius: 4px; } #door :focus-visible { outline: 3px solid var(--lacquer); outline-offset: 1px; }
 #door fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin: 0; padding: 0; border: 0; } #door legend { margin-bottom: 5px; font-weight: 700; } #door fieldset label { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 3px 10px; font-size: 14px; font-weight: 400; background: #fffaf0; border: 2px solid #cdb98a; border-radius: 4px; cursor: pointer; } #door fieldset label:has(:checked) { border-color: var(--lacquer); font-weight: 700; } #door fieldset i { flex: none; width: 20px; height: 26px; border-radius: 4px; }
+/* the ring of feelings (emote.js) */
+#emotes { position: fixed; z-index: 6; left: 50%; top: 50%; width: 0; height: 0; }
+#emotes button { position: absolute; left: 0; top: 0; width: 66px; height: 66px; padding: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; background: radial-gradient(#fbf5e3, #efdfb4); color: var(--ink); border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(40, 15, 5, .5); transform: rotate(var(--u)) translateY(-104px) rotate(calc(-1 * var(--u))) translate(-50%, -50%); }
+#emotes button:hover, #emotes button:focus-visible { background: #fff6dd; outline: 3px solid var(--lacquer); }
+#emotes i { font-style: normal; font-size: 26px; line-height: 1; } #emotes small { font-size: 10px; font-weight: 700; }
+@media (max-width: 600px) { #emotes button { width: 56px; height: 56px; transform: rotate(var(--u)) translateY(-86px) rotate(calc(-1 * var(--u))) translate(-50%, -50%); } }
+/* a game for the whole room (contest.js) */
+#contest { position: fixed; z-index: 4; left: 50%; top: calc(var(--edge) + 64px); transform: translateX(-50%); width: min(300px, calc(100vw - 2 * var(--edge))); padding: 8px 10px; color: var(--ink); background: linear-gradient(#f9f1dbf2, #ead9aef2); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 10px rgba(40, 15, 5, .5); font-size: 13px; }
+#contest header { display: flex; justify-content: space-between; gap: 8px; } #contest header b { color: var(--lacquer); font-size: 15px; } #contest [role=timer] { font-weight: 700; font-variant-numeric: tabular-nums; }
+#contest p { margin: 4px 0; } #contest ol { margin: 4px 0 0; padding-left: 22px; max-height: 30dvh; overflow: auto; } #contest ol:not(.ranked) { list-style: none; padding-left: 0; }
+#contest li { display: flex; justify-content: space-between; gap: 8px; } #contest li.dim { opacity: .6; }
+.sheet .pick button { display: block; width: 100%; margin: 8px 0; padding: 9px 14px; text-align: left; font-size: 15px; background: #7d4a22; border: 2px solid var(--gold); } .sheet .pick small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; opacity: .9; }
+/* village games and seasons (play.js) */
+#folk { position: fixed; z-index: 5; left: 50%; bottom: calc(var(--edge) + 8px); transform: translateX(-50%); width: min(460px, calc(100vw - 2 * var(--edge) - 12px)); padding: 8px; color: var(--ink); background: linear-gradient(#f9f1db, #ead9ae); border: 3px solid var(--gold); border-radius: 8px; box-shadow: 0 6px 18px rgba(40, 15, 5, .6); touch-action: none; }
+#folk header { display: flex; justify-content: space-between; gap: 8px; } #folk header b { color: var(--lacquer); font-size: 16px; } #folk [role=status] { font-size: 13px; font-weight: 700; }
+#folk canvas { display: block; width: 100%; height: min(230px, 34dvh); margin-top: 6px; border-radius: 4px; cursor: pointer; } #folk p { margin: 6px 0; font-size: 12px; line-height: 1.35; }
+#folk div { display: flex; gap: 8px; justify-content: flex-end; } #folk div button { min-height: 38px; padding: 0 16px; } #folk .shut { background: #7a6a58; }
+.quest #folk, .drilling #season { display: none; }
+#season { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--edge) + 76px); transform: translateX(-50%); display: flex; gap: 8px; } #season button { min-height: 40px; padding: 0 16px; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(40, 15, 5, .5); }
+#moon { background: #37597a; } #moon[aria-pressed=true] { background: #e0aa3c; color: var(--deep); } #harvest { background: #7a6a28; } #harvest[aria-pressed=true] { background: #c9962c; color: var(--deep); }
+.quest #moon, .quest #harvest, .quest #season { display: none; }
+@media (max-height: 480px) { #bar { flex-wrap: wrap; max-width: 150px; } }   /* two rows of three, clear of the plate on a phone held sideways */

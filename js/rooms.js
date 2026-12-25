@@ -218,9 +218,9 @@ export function buildRooms({ H, V, env, cast, cam, hero, moved }) {
 
   const free = (x, z) => { const { w, d } = kit.r, lx = x, lz = z - AWAY; return Math.abs(lx) < w / 2 - 0.8 && Math.abs(lz) < d / 2 - 0.8 && !kit.rects.some(([a, b, c, e]) => lx > a - 0.35 && lx < b + 0.35 && lz > c - 0.35 && lz < e + 0.35); };
   const veil = () => { const el = $('veil'); el.classList.remove('lift'); void el.offsetWidth; el.classList.add('lift'); };
-  function offer(id) { offered = id; offerT = 9; $('enter').textContent = `Vào ${ROOMS[id].name.slice(6)}`; $('enter').hidden = false; }
+  function offer(id) { if (env.shut) return; offered = id; offerT = 9; $('enter').textContent = `Vào ${ROOMS[id].name.slice(6)}`; $('enter').hidden = false; }
   function enter(id) {
-    if (key || env.folded || !ROOMS[id]) return;
+    if (key || env.folded || !ROOMS[id] || env.shut) return;   // env.shut: every door closed while a game is on (contest.js)
     if (!built.has(id)) built.set(id, build(id));
     key = id; kit = built.get(id); kit.g.visible = yard.visible = env.indoors = true; offerT = 0; $('enter').hidden = true; look = 0;
     if (hero()) moved(0, AWAY + kit.r.d / 2 - 1.8);

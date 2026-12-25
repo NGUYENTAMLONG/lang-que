@@ -75,8 +75,27 @@ Mở **Chơi nhiệm vụ**, chọn **Chơi cùng bạn bè**, đặt tên, ch�
 - Vào nhà thì chỉ người trong cùng nhà thấy nhau
 - Dân làng, con vật, Tết thì mỗi máy tự chạy, không giống hệt nhau
 - Rớt mạng thì tự nối lại vào đúng phòng
+- **Biểu cảm**: nút **Biểu cảm** hoặc phím E mở vòng 8 biểu cảm (cười, vỗ tay, cúi chào, vẫy tay, ngạc nhiên, buồn, thả tim, nhảy múa), phím 1-8 để chọn. Hiện trên đầu nhân vật, cả phòng cùng thấy. Chơi một mình trong nhiệm vụ cũng dùng được
+- **Trò chơi** (cho cả phòng, ai đang ở trong phòng lúc bắt đầu thì được chơi, vào sau thì xem):
+  - **Trốn ông Ba Bị**: cần ít nhất 2 người. Máy chủ chọn ngẫu nhiên một người làm ông Ba Bị, đếm 10 giây rồi đi bắt; trời tối hẳn, mọi cửa nhà đóng. Máy chủ chỉ tính là bắt được khi hai người ở gần nhau. Ai trốn được đến hết giờ (2 phút rưỡi) là thắng
+  - **Đua bơi**: bơi xuôi dòng từ chân cầu tới cột cờ đỏ. **Đua thuyền**: ngồi thuyền chèo, nhanh gấp rưỡi đi bộ, đường xa gấp ba. Trong lúc đua ai cũng một tốc độ, chỉ được đi chỗ nước sâu. Có vạch xuất phát, đếm ngược, bảng xếp hạng; kỷ lục riêng của bạn được nhớ lại
 
 Muốn máy khác trong cùng Wi-Fi vào được thì chạy `npm run wifi` thay cho `npm start`, rồi mở game bằng địa chỉ của máy này, ví dụ `http://192.168.1.5:8750`, trước khi chép link. Chỉ dùng trên mạng tin cậy.
+
+## Trò chơi dân gian
+
+Mở **Chơi nhiệm vụ** → **Trò chơi dân gian**. Camera bay tới chỗ chơi, trò chơi hiện trên một tờ giấy ở dưới. Kỷ lục được nhớ lại.
+
+- **Nhảy dây**: bấm Space (hoặc chạm) để nhảy lúc dây sắp chạm đất; càng nhảy dây quay càng nhanh
+- **Nhảy sạp**: nhịp "cắc cắc tùng tùng" của võ đường; ← bước trái, ↓ nhảy, → bước phải
+- **Ô ăn quan**: chơi với ông Tư. Chọn ô (phím 1-5 hoặc chạm), chọn hướng (← → hoặc chạm nửa ô). Ăn quan 10 điểm, mỗi dân 1 điểm; hết quân thì phải bỏ 5 điểm ra rải
+- **Thả diều**: giữ Space để kéo dây khi gió lên, thả ra khi dây căng đỏ; giữ diều bay cao trong một phút
+- **Câu cá**: quăng câu, phao chìm thì giật ngay, rồi giữ để kéo nhưng đừng để đứt dây; hai phút câu được bao nhiêu cân
+
+## Trung thu và mùa gặt
+
+- Nút ngôi sao (**Tết Trung thu**): trời về tối, ai cũng cầm đèn ông sao, trẻ con rước đèn quanh làng, mâm cỗ bày ở sân đình. Bấm **Phá cỗ** để cả làng kéo ra sân đình
+- Nút bông lúa (**Mùa gặt**): lúa chín vàng khắp đồng, thóc phơi trước các nhà, trời mưa là cất thóc. Bấm **Thi gặt lúa**: bấm ← → xen kẽ thật đều tay để gặt nhanh hơn bác Hai, cô Ba
 
 ## Tết
 
@@ -105,7 +124,7 @@ Mở http://localhost:8741. Cần mạng vì three.js tải từ jsDelivr. Mở 
 
 ## Cập nhật trang web
 
-Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhánh `main` là trang tự cập nhật sau một hai phút. Giữ lại `lib/LICENSE`.
+Trang tĩnh trên GitHub Pages, không cần build. Lần mở thứ hai nhanh hơn nhiều (máy thử: 10,6 giây còn 3,8 giây) vì các bản in giấy được lưu trong trình duyệt (`js/prints.js`); đổi bất kỳ file code nào là tự in lại. Mở `?fresh` để bỏ qua bản lưu. Đẩy thay đổi lên nhánh `main` là trang tự cập nhật sau một hai phút. Giữ lại `lib/LICENSE`.
 
 ## Mã nguồn
 
@@ -123,4 +142,4 @@ Trang tĩnh trên GitHub Pages, không cần build. Đẩy thay đổi lên nhá
 - `js/online.js` phòng chung phía người chơi. `server/` máy chủ phòng chung (Cloudflare Worker và Durable Object): `worker.js` kiểm tra rồi chuyển tin, không chạy đồng hồ nên phòng vắng thì ngủ. `.assetsignore` những file máy chủ không phát ra
 - `og.jpg` ảnh hiện ra khi chia sẻ link
 - `js/travel.js` nút qua lại giữa làng và phố
-- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố, `check_online.py` của phòng chung (cần Playwright và Chrome)
+- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố, `check_online.py` của phòng chung, `check_contest.py` của biểu cảm và trò chơi cả phòng, `check_folk.py` của trò chơi dân gian, Trung thu, mùa gặt (cần Playwright và Chrome); `cd server && npm test` thử máy chủ không cần trình duyệt

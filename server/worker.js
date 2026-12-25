@@ -3,7 +3,9 @@
 // outlive a nap is in the sockets' attachments (who, where) or in storage (the sky).
 import { DurableObject } from 'cloudflare:workers';
 
-const MOST = 20, SECONDS_PER_HOUR = 9, GONE = 150_000, LINES = 8, LOOKS = 8, SAY = 120;   // GONE: ms without a ping; the rest as in the game
+const MOST = 20, SECONDS_PER_HOUR = 9, GONE = 150_000, LINES = 8, LOOKS = 8, SAY = 120, EMOTES = 8;   // GONE: ms without a ping; the rest as in the game
+/** The games a room plays together (js/contest.js): wait = the count before it starts, most = how long it may go on, least = players it needs; a race ends at x = line, never sooner than soonest after the start. */
+const GAMES = { babi: { wait: 10_000, most: 150_000, least: 2 }, boi: { wait: 5_000, most: 90_000, least: 1, line: 56, soonest: 8_000 }, thuyen: { wait: 5_000, most: 120_000, least: 1, line: 136, soonest: 10_000 } };
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;   // false for NaN too
 const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
@@ -13,6 +15,9 @@ function way({ x, z, tx, tz, place, v }) {
   const ok = place ? (a, b) => num(a, -30, 30) && num(b, 570, 630) : (a, b) => num(a, -105, 157) && num(b, -70, 48);
   return ok(x, z) && ok(tx, tz) ? { x, z, tx, tz, place, v: num(v, 0.5, 2.5) ? v : 1 } : null;   // v: how fast, as a multiple of the usual
 }
+/** Over: out of time, or nobody left to catch (everybody home, for a race). */
+const ended = (g, now, here) => !g || now >= g.end || (g.kind === 'babi' ? !here.includes(g.it) || g.players.every((id) => id === g.it || g.caught.includes(id) || !here.includes(id)) : g.players.every((id) => g.done.some((d) => d.id === id) || !here.includes(id)));
+const near = (a, b) => a.place === b.place && Math.min(...[[a.x, a.z], [a.tx, a.tz]].flatMap(([x, z]) => [[b.x, b.z], [b.tx, b.tz]].map(([u, v]) => Math.hypot(x - u, z - v)))) < 6;   // where they were and where they were bound: the server knows no more
 const skyOf = (s) => (s && num(s.hour, 0, 24) && num(s.rain, 0, 1) && num(s.wind, 0, 1) && typeof s.auto === 'boolean' ? { hour: s.hour, rain: s.rain, wind: s.wind, auto: s.auto } : null);
 /** One line of at most n letters, with nothing in it that hides, turns the writing round or piles marks up to the ceiling. */
 const clean = (s, n) => [...(typeof s === 'string' ? s.slice(0, 300) : '').normalize('NFC').replace(/\s+/g, ' ').replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim()].slice(0, n).join('').trim();
@@ -38,6 +43,7 @@ export class Room extends DurableObject {
   people() { return this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]).filter(([, a]) => a?.id); }
   tell(m, but) { const s = JSON.stringify(m); for (const [ws] of this.people()) if (ws !== but) try { ws.send(s); } catch { /* closing: webSocketClose follows */ } }
   public({ id, name, look, at, x, z, tx, tz, place, v }) { return { id, name, look, x, z, tx, tz, place, v, age: (Date.now() - at) / 1000 }; }
+  game(now = Date.now()) { const g = this.ctx.storage.kv.get('game'); return ended(g, now, this.people().map(([, a]) => a.id)) ? null : g; }
   sky() { const s = this.ctx.storage.kv.get('sky'); return s && { hour: (s.hour + (s.auto ? (Date.now() - s.at) / 1000 / SECONDS_PER_HOUR : 0)) % 24, rain: s.rain, wind: s.wind, auto: s.auto }; }
 
   async drop(ws, code = 1000, why = '') {
@@ -64,7 +70,7 @@ export class Room extends DurableObject {
       const all = this.people(); if (all.length >= MOST) return this.drop(ws, 4002, 'full');
       const you = { id: Math.max(0, ...all.map(([, a]) => a.id)) + 1, key: m.key, name: clean(m.name, 16) || 'Khách', look: m.look, seen: now, at: now, ...w };
       if (!this.ctx.storage.kv.get('sky')) this.ctx.storage.kv.put('sky', { ...sky, at: now });   // the first one in brings the weather
-      ws.serializeAttachment(you); ws.send(JSON.stringify({ t: 'room', you: you.id, name: you.name, sky: this.sky(), all: all.map(([, a]) => this.public(a)) })); this.tell({ t: 'join', ...this.public(you) }, ws);
+      ws.serializeAttachment(you); ws.send(JSON.stringify({ t: 'room', you: you.id, name: you.name, sky: this.sky(), all: all.map(([, a]) => this.public(a)), game: this.game(now), now })); this.tell({ t: 'join', ...this.public(you) }, ws);
       return;
     }
     if (!me.id) return this.drop(ws, 1008, 'join first');
@@ -74,6 +80,23 @@ export class Room extends DurableObject {
     else if (m.t === 'chat') {   // passed on to everybody, whoever said it too, and kept nowhere
       const s = clean(m.s, SAY), said = (this.said.get(ws) ?? []).filter((t) => now - t < 10_000); if (!s || said.length >= 6) return;
       this.said.set(ws, [...said, now]); this.tell({ t: 'chat', id: me.id, s });
+    }
+    else if (m.t === 'emote' && whole(m.i, EMOTES)) this.tell({ t: 'emote', id: me.id, i: m.i }, ws);
+    else if (m.t === 'play' && GAMES[m.kind]) {   // one game at a time; whoever is in the room when it starts plays
+      const all = this.people(), G = GAMES[m.kind]; if (this.game(now) || all.length < G.least) return;
+      const players = all.map(([, a]) => a.id), g = { kind: m.kind, by: me.id, start: now + G.wait, end: now + G.wait + G.most, players, caught: [], done: [] };
+      if (m.kind === 'babi') g.it = players[Math.floor(Math.random() * players.length)];
+      this.ctx.storage.kv.put('game', g); this.tell({ t: 'game', ...g, now });
+    }
+    else if (m.t === 'catch') {   // Ba Bị says he has caught somebody: believed if the game is on and the two were anywhere near each other
+      const g = this.game(now), it = this.people().find(([, a]) => a.id === m.id)?.[1];
+      if (!g || g.kind !== 'babi' || g.it !== me.id || now < g.start || !it || !g.players.includes(m.id) || g.caught.includes(m.id) || !near(me, it)) return;
+      g.caught.push(m.id); this.ctx.storage.kv.put('game', g); this.tell({ t: 'caught', id: m.id, by: me.id });
+    }
+    else if (m.t === 'finish') {  // past the line: no sooner than anybody could swim it, and from somewhere near it
+      const g = this.game(now), G = g && GAMES[g.kind];
+      if (!g || !G.line || !g.players.includes(me.id) || g.done.some((d) => d.id === me.id) || now < g.start + G.soonest || Math.max(me.x, me.tx) < G.line - 4 || me.place) return;
+      g.done.push({ id: me.id, ms: now - g.start }); this.ctx.storage.kv.put('game', g); this.tell({ t: 'done', id: me.id, ms: now - g.start, rank: g.done.length });
     }
     else if (m.t === 'sky' && skyOf(m.sky)) { this.ctx.storage.kv.put('sky', { ...skyOf(m.sky), at: now }); this.tell({ t: 'sky', sky: this.sky() }, ws); }
     else return this.drop(ws, 1008, 'bad message');

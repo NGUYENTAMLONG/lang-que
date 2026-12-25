@@ -2,6 +2,7 @@
 // from the village (../main.js): only the village's camera, sky and harness are used here, as they are.
 import * as THREE from 'three';
 import { createHarness } from '../harness.js';
+import { openPrints } from '../prints.js';
 import { buildSky } from '../sky.js';
 import { buildCamera, cameraState } from '../camera.js';
 import { C } from './art.js';
@@ -36,6 +37,7 @@ function onePiece(scene) {
 
 async function main() {
   await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)));   // let the loading card paint first
+  const prints = await openPrints();   // the last visit's prints, if nothing has changed since
   const H = createHarness(lighter({
     bounds: { x0: -72, x1: 72, z0: -74, z1: 66 }, ground: C.pave, heroHeight: 2.8, stock: '#faf3e4',
     view: { pitch: HOME.pitch, dist: HOME.dist, target: [HOME.x, 1.5, HOME.z], fov: 26 }, turntable: true, roam: true,
@@ -142,6 +144,7 @@ async function main() {
   const LEAST = PHONE ? 0.5 : 0.6; let scale = PHONE ? 0.85 : 1, count = 0, t0 = 0, lastF = performance.now(); const born = lastF;
   const watch = (now) => { if (now - lastF > 400 || document.hidden) { count = 0; t0 = now; } lastF = now; count++;
     if (now - t0 > 2500) { const fps = count / (now - t0) * 1000; window.__fps = fps; if (fps < 38 && scale > LEAST && performance.now() - born > 9000) { scale = Math.max(LEAST, scale - 0.12); rescale = window.__scale = scale; } count = 0; t0 = now; } requestAnimationFrame(watch); }; requestAnimationFrame(watch);
+  prints.done();
   $('loading').classList.add('off'); setTimeout(hideHint, 14000);
   quest = buildQuest({ H, V, env, cast, cam, sky, say, touch, clock: setAuto, traffic, show });
   buildBar({ sound, place: 'phố' });

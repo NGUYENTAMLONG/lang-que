@@ -62,6 +62,13 @@ Nối tới `/phong/<mã 16 ký tự>` bằng WebSocket, mỗi tin là một JSO
 | `chat` | cả hai | `s`: lời nhắn, tối đa 120 chữ. Máy chủ lọc ký tự lạ rồi gửi cho cả phòng, gồm cả người nói |
 | `hop` | cả hai | Vừa nhảy. Máy nhận cho người đó nhảy và đi nhanh hơn trong lúc nhảy, như máy gửi |
 | `sky` | cả hai | `hour, rain, wind, auto` |
+| `emote` | cả hai | `i`: biểu cảm thứ mấy (0-7, như `EMOTES` trong `js/emote.js`) |
+| `play` | lên | `kind`: `babi`, `boi` hay `thuyen`. Chỉ mở được khi không có ván nào đang chơi và đủ người |
+| `game` | xuống | Ván mới: `kind, by, start, end` (giờ máy chủ, ms), `players`, `it` (ai làm Ba Bị), `caught`, `done`, `now` (để máy khách tính lệch giờ). `room` cũng có `game` (ván đang chơi, nếu có) và `now` |
+| `catch` | lên | `id`: Ba Bị báo bắt được ai. Máy chủ chỉ tin khi người gửi là Ba Bị, ván đã bắt đầu, và chỗ đứng hay chỗ đang tới của hai người cách nhau dưới 6 bước |
+| `caught` | xuống | `id` bị bắt, `by` ai bắt |
+| `finish` | lên | Đã qua vạch đích. Máy chủ chỉ tin khi đã đủ thời gian tối thiểu từ lúc xuất phát (8 giây bơi, 10 giây thuyền) và chỗ người đó báo gần vạch |
+| `done` | xuống | `id`, `ms` thời gian, `rank` hạng |
 | `ping` / `pong` | | 25 giây một lần, Cloudflare tự trả lời, phòng không phải thức dậy |
 
 Mã đóng: `1008` tin sai hoặc gửi quá 20 tin/giây, `4000` im lặng quá 150 giây, `4001` đã vào lại ở đường dây khác, `4002` phòng đủ 20 người.
@@ -87,20 +94,26 @@ Mã đóng: `1008` tin sai hoặc gửi quá 20 tin/giây, `4000` im lặng quá
 ### Giới hạn đang có
 
 - Dân làng, con vật, Tết do mỗi máy tự chạy, không giống hệt nhau.
-- Máy chủ tin vị trí người chơi báo, chỉ kiểm tra còn nằm trong làng. Bước 2 có thắng thua nên phải kiểm tra thêm tốc độ và khoảng cách.
+- Máy chủ tin vị trí người chơi báo, chỉ kiểm tra còn nằm trong làng. Với trò chơi có thắng thua, máy chủ kiểm tra thêm: bắt chỉ tính khi hai người ở gần nhau, về đích không được sớm hơn thời gian tối thiểu. Người cố tình sửa code vẫn có thể gian lận một chút (ví dụ báo vị trí sai), chỉ hợp với phòng người quen.
+- Máy chủ không có đồng hồ: ván hết giờ do mỗi máy tự tính từ `end`, máy chủ chỉ biết ván đã xong khi có tin tiếp theo.
 - Ai có địa chỉ máy chủ đều mở được phòng mới, nhưng mỗi địa chỉ mạng chỉ nối được khoảng 60 lần mỗi phút (`ratelimits` trong `server/wrangler.jsonc`). Con số này là gần đúng và tính riêng từng trung tâm của Cloudflare.
 - Chat chưa có kiểm duyệt, chặn hay báo cáo: chỉ hợp với phòng toàn người quen.
 - Chưa thử trên điện thoại thật, chưa thử giữa hai máy khác nhau.
 
 ## Kiểm tra
 
-Cần Playwright và Chrome. Làng: `python3 -m http.server 8741`. Phòng chung: `cd server && npm start`.
+Máy chủ, không cần trình duyệt: `cd server && npm test` (tự bật `wrangler dev` ở cổng 8770-8789, khoảng nửa phút; hai lần chạy cách nhau một phút vì giới hạn 60 lần nối mỗi phút). Chưa có GitHub Actions: token đăng nhập trên máy thiếu quyền `workflow`, muốn thêm thì chạy `gh auth refresh -s workflow` trước khi đẩy file `.github/workflows/*.yml`.
+
+Các bài còn lại cần Playwright và Chrome. Làng: `python3 -m http.server 8741`. Phòng chung: `cd server && npm start`.
 
 | Bài | Kiểm tra |
 |---|---|
 | `check.py` | Làng, dân làng, nhà cửa, bơi, tốc độ, đêm hội, ông Ba Bị |
 | `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
 | `check_city.py` | Thành phố |
+| `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi) |
+| `check_folk.py` | Nhảy dây, ô ăn quan (không mất quân nào, chơi tới hết), thả diều, câu cá, nhảy sạp, thi gặt lúa, Trung thu, mùa gặt |
+| `server/test.mjs` | Máy chủ không cần trình duyệt: vào phòng, các loại tin, lọc chat, tin lạ, nối lại, Ba Bị, đua, phòng đầy |
 | `check_online.py` | Vào phòng, đi lại, nhà cửa, chào, chat, tốc độ, bám theo, bơi, thời tiết chung, nối lại, tin lạ, phòng đầy |
 
 Đo ngày 17/12 (Intel UHD 630, 1280×720): một mình 50 hình/giây, 20 người đứng yên 47, 20 người cùng đi 41. Đo lại sau khi có bơi và chat, lúc máy đang bận hơn: một mình 44, đứng yên 41, 20 người cùng đi, bơi, chat 43 (game tự hạ độ nét còn 88%). Tìm đường trung bình 16 ms, trước khi sửa `onWater()` là 33.
@@ -115,7 +128,7 @@ Cần Playwright và Chrome. Làng: `python3 -m http.server 8741`. Phòng chung:
   - [x] Chạy `python3 check_online.py https://<địa chỉ>/` (hai lần chạy cách nhau ít nhất một phút, vì bài này thử cả giới hạn)
   - [ ] Thử bằng hai điện thoại, hai mạng khác nhau
   - [ ] Tuỳ chọn: điền địa chỉ `wss://` vào `SERVER` trong `js/online.js` để nút hiện cả trên trang GitHub Pages. Không điền thì chơi thẳng ở địa chỉ Cloudflare, nơi đó phát luôn cả game
-- [ ] **Bước 2.** Trốn ông Ba Bị nhiều người: một người làm Ba Bị, ít người thì máy làm; máy chủ quyết định ai bị bắt
+- [x] **Bước 2.** Trốn ông Ba Bị nhiều người: máy chủ chọn người làm Ba Bị và quyết định ai bị bắt (cần ít nhất 2 người; chưa có máy làm Ba Bị khi chỉ có một người). Thêm đua bơi, đua thuyền, biểu cảm
 - [ ] **Bước 3.** Thử tải 20 đến 100 người giả, so với mức miễn phí
 - [ ] **Bước 4.** Nhiệm vụ chung, lưu tiến độ, tài khoản (chỉ khi mở rộng)
 

@@ -182,7 +182,9 @@ export function buildActors(H, V, env, fx) {
     if (a.kind === 'person') {
       const run = a.mode === 'flee' || a.mode === 'home' ? 0.85 : 0.55;
       let aF = -s * run * 0.8 * g, aB = s * run * 0.8 * g, head = Math.sin(t * 0.9) * 0.04, body = 0;
-      if (g < 0.3 && a.mode === 'idle') {
+      if (a.rowing) { const k = Math.sin(t * 5); aF = 1.3 + k * 0.6; aB = 1.3 - k * 0.6; tilt = 0.08 * k; sit = true; }   // in a boat (contest.js), pulling at the oars
+      else if (a.bow > 0) { a.bow -= dt; const k = Math.sin(Math.min(1, a.bow / 1.4) * Math.PI); tilt = -0.55 * k; aF = aB = 0.25 * k; head = -0.2 * k; }   // a bow (emote.js)
+      else if (g < 0.3 && a.mode === 'idle') {
         if (MOVES[act] && (a.pose || !a.still || Math.hypot(a.pos.x - a.home0[0], a.pos.z - a.home0[1]) < 0.6)) { const m = MOVES[act](a, beat); [aF, aB] = m; legs = [m[2], m[3]]; tilt = m[4]; y = m[5]; perch = m[6] || 0; if (a.look && !a.pose) a.head = [a.look, 0]; }
         else if (a.act === 'plant') { const k = 0.5 + 0.5 * Math.sin(t * 2.1); tilt = -0.28 - 0.3 * k; aF = 0.8 + 0.5 * k; aB = 0.5 + 0.7 * (1 - k); }
         else if (a.act === 'draw') { aF = 1.1 + Math.sin(t * 2.6) * 0.6; aB = 1.1 - Math.sin(t * 2.6) * 0.6; tilt = -0.06; }

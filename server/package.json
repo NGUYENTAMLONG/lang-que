@@ -3,7 +3,8 @@
   "type": "module",
   "scripts": {
     "start": "wrangler dev --port 8750",
-    "wifi": "wrangler dev --port 8750 --ip 0.0.0.0"
+    "wifi": "wrangler dev --port 8750 --ip 0.0.0.0",
+    "test": "node test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.175.0"
