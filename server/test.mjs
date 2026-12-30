@@ -130,6 +130,26 @@ test('a classroom quiz: one at a time, no answers too soon, then ranked', async 
   a.ws.close(); b.ws.close();
 });
 
+test('two in a house: asked, moves in turn, blows hidden till both, quit, and leaving ends it', async () => {
+  const r = code(), IN = { place: 'dinh', x: 0, z: 600, tx: 0, tz: 600 }, a = await join(r, IN), b = await join(r, IN), c = await join(r);
+  a.send({ t: 'ask', kind: 'co', to: c.me.you }); await c.none('ask', 300);   // not in the same house
+  a.send({ t: 'ask', kind: 'co', to: b.me.you }); const q = await b.next('ask'); assert.deepEqual([q.kind, q.from], ['co', a.me.you]);
+  b.send({ t: 'yes', from: a.me.you }); const d = await a.next('duel'); assert.deepEqual([d.kind, d.a, d.b], ['co', a.me.you, b.me.you]); await b.next('duel');
+  b.send({ t: 'move', m: [5, 10] }); await a.none('move', 300);   // not b's turn
+  a.send({ t: 'move', m: [20, 15] }); assert.deepEqual((await b.next('move')).m, [20, 15]);
+  a.send({ t: 'move', m: [21, 16] }); await b.none('move', 300);   // twice running
+  b.send({ t: 'move', m: [4, 99] }); await a.none('move', 300);   // off the board
+  b.send({ t: 'move', m: [4, 9] }); assert.deepEqual((await a.next('move')).m, [4, 9]);
+  a.send({ t: 'quit' }); assert.equal((await b.next('quit')).by, a.me.you);
+  b.send({ t: 'ask', kind: 'vo', to: a.me.you }); await a.next('ask'); a.send({ t: 'no', from: b.me.you }); assert.equal((await b.next('no')).by, a.me.you);
+  a.send({ t: 'yes', from: b.me.you }); await b.none('duel', 300);   // that ask is gone
+  b.send({ t: 'ask', kind: 'vo', to: a.me.you }); await a.next('ask'); a.send({ t: 'yes', from: b.me.you }); await a.next('duel'); await b.next('duel');
+  a.send({ t: 'pick', i: 2 }); await b.none('picks', 300);   // not shown till both have picked
+  a.send({ t: 'pick', i: 0 }); b.send({ t: 'pick', i: 1 }); const p = await a.next('picks'); assert.deepEqual([p.a, p.b], [1, 2]); await b.next('picks');   // a's second pick did not count
+  b.send({ t: 'move', m: [0, 5] }); await a.none('move', 300);   // no moves in a fight
+  b.ws.close(); assert.equal((await a.next('quit')).by, b.me.you); a.ws.close(); c.ws.close();
+});
+
 test('twenty in a room, not twenty-one', async () => {
   const r = code(), all = []; for (let i = 0; i < 20; i++) all.push(await join(r));
   const c = line(r); await c.open; c.send({ t: 'join', key: c.key, name: '', look: 0, x: 0, z: 0, tx: 0, tz: 0, place: '', v: 1, sky: SKY }); assert.equal(await c.shut(), 4002);

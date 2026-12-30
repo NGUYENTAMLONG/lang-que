@@ -65,6 +65,12 @@ Nối tới `/phong/<mã 16 ký tự>` bằng WebSocket, mỗi tin là một JSO
 | `emote` | cả hai | `i`: biểu cảm thứ mấy (0-7, như `EMOTES` trong `js/emote.js`) |
 | `play` | lên | `kind`: `babi`, `boi`, `thuyen`, hoặc `van`, `chu`, `tinh` (thi đố của ba lớp học, mở từ trong lớp). Chỉ mở được khi không có ván nào đang chơi và đủ người |
 | `game` | xuống | Ván mới: `kind, by, start, end` (giờ máy chủ, ms), `players`, `it` (ai làm Ba Bị), `caught`, `done`, `now` (để máy khách tính lệch giờ). `room` cũng có `game` (ván đang chơi, nếu có) và `now` |
+| `ask` | lên / xuống | Lên: `kind` (`co` cờ gánh, `vo` đấu võ), `to`: mời một người đang ở cùng nhà, khi cả hai chưa đấu ván nào. Xuống (chỉ người được mời): `kind, from`. Lời mời có hạn 60 giây |
+| `yes` / `no` | lên | `from`: nhận lời hay từ chối. `no` báo lại người mời (`no {by}`); `yes` mở ván |
+| `duel` | xuống | Ván hai người: `kind, a, b`. `a` là người mời, đi trước, ở phía dưới bàn cờ |
+| `move` | lên / xuống | Cờ gánh: `m: [từ, tới]`, hai điểm 0-24. Máy chủ chỉ nhận đúng lượt và chuyển cho người kia (`move {m, by}`); nước có hợp luật hay không do hai bàn cờ tự xét |
+| `pick` / `picks` | lên / xuống | Đấu võ: `pick {i}` (0 Đấm, 1 Đỡ, 2 Đá). Máy chủ giữ kín đến khi cả hai đã ra đòn, rồi gửi `picks {a, b}` cho cả hai |
+| `quit` | lên / xuống | Bỏ ván, hoặc ván đã xong. Người kia nhận `quit {by}`; người rời phòng cũng tính là bỏ ván |
 | `catch` | lên | `id`: Ba Bị báo bắt được ai. Máy chủ chỉ tin khi người gửi là Ba Bị, ván đã bắt đầu, và chỗ đứng hay chỗ đang tới của hai người cách nhau dưới 6 bước |
 | `caught` | xuống | `id` bị bắt, `by` ai bắt |
 | `finish` | lên | Đã qua vạch đích. Máy chủ chỉ tin khi đã đủ thời gian tối thiểu từ lúc xuất phát (8 giây bơi, 10 giây thuyền) và chỗ người đó báo gần vạch. Với thi đố: làm xong 10 câu, sau ít nhất 5 giây. Máy chủ không chấm đáp án, chỉ hợp chơi với người quen |
@@ -111,10 +117,10 @@ Các bài còn lại cần Playwright và Chrome. Làng: `python3 -m http.server
 | `check.py` | Làng, dân làng, nhà cửa, bơi, tốc độ, đêm hội, ông Ba Bị |
 | `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
 | `check_city.py` | Thành phố |
-| `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi), thi đố cả phòng (cùng câu hỏi, xếp hạng) |
-| `check_house.py` | Trò chơi trong nhà: ba lớp thi đố (bằng phím và chạm), gõ mõ ở chùa, xin quẻ ở miếu, in tranh Đông Hồ lưu vào sổ tay, nút Chơi ở đây cả khi đang nhập vai |
+| `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi), thi đố cả phòng (cùng câu hỏi, xếp hạng), cờ gánh hai người (mời, nhận lời, hai bàn cờ như nhau, bỏ ván), đấu võ hai người (không thấy trước đòn của nhau, cùng một kết quả) |
+| `check_house.py` | Trò chơi trong nhà: ba lớp thi đố (bằng phím và chạm), gõ mõ ở chùa, xin quẻ ở miếu, in tranh Đông Hồ lưu vào sổ tay, luật cờ gánh (gánh, vây, máy biết ăn quân, một ván máy với máy tới cùng), cờ gánh với ông thủ từ, đấu võ với võ sư, nút Chơi ở đây cả khi đang nhập vai |
 | `check_folk.py` | Nhảy dây, ô ăn quan (không mất quân nào, chơi tới hết), thả diều, câu cá, nhảy sạp, thi gặt lúa, Trung thu, mùa gặt |
-| `server/test.mjs` | Máy chủ không cần trình duyệt: vào phòng, các loại tin, lọc chat, tin lạ, nối lại, Ba Bị (2 và 4 người), đua, thi đố lớp học, phòng đầy |
+| `server/test.mjs` | Máy chủ không cần trình duyệt: vào phòng, các loại tin, lọc chat, tin lạ, nối lại, Ba Bị (2 và 4 người), đua, thi đố lớp học, ván hai người (mời, đúng lượt, giữ kín đòn, bỏ ván, rời phòng), phòng đầy |
 | `check_online.py` | Vào phòng, đi lại, nhà cửa, chào, chat, tốc độ, bám theo, bơi, thời tiết chung, nối lại, tin lạ, phòng đầy |
 
 Đo ngày 17/12 (Intel UHD 630, 1280×720): một mình 50 hình/giây, 20 người đứng yên 47, 20 người cùng đi 41. Đo lại sau khi có bơi và chat, lúc máy đang bận hơn: một mình 44, đứng yên 41, 20 người cùng đi, bơi, chat 43 (game tự hạ độ nét còn 88%). Tìm đường trung bình 16 ms, trước khi sửa `onWater()` là 33.

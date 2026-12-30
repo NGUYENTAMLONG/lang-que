@@ -72,9 +72,38 @@ with sync_playwright() as p:
     soon(an, "/^Còn/.test(document.querySelector('#contest [role=timer]').textContent)", 'the quiz never started', 30); both(0.3)
     q = "__game.play.house.L2.q.q"; assert an.evaluate(q) == binh.evaluate(q), 'not the same question'
     for pg in (binh, an):   # Bình first; at a human pace, none faster than the server believes
+        soon(pg, "__game.play.house.L2.wait <= 0", 'the quiz is not open yet')
         for _ in range(10): pg.evaluate("(() => { const Q = __game.play.house.L2; Q.pick(Q.q.opts.indexOf(Q.q.a)); })()"); run(pg, 0.6); pg.wait_for_timeout(600)
+        assert pg.evaluate("__game.play.house.L2.n") == 10, pg.evaluate("(() => { const Q = __game.play.house.L2; return [Q.n, Q.run, Q.wait, Q.end, !!Q.live, __game.play.game === Q]; })()")
     soon(an, "document.querySelectorAll('#contest li:not(.dim)').length === 2", 'not both handed in', 30)
     assert an.evaluate("[...document.querySelectorAll('#contest li b')].map((b) => b.textContent)") == ['Bình', 'Bạn'], 'wrong order'
+    both(9); an.keyboard.press('Escape'); binh.keyboard.press('Escape')
+
+    # cờ gánh with a friend in the communal house: asked, said yes, a move each way; one leaves the board, the other is told
+    for pg in (an, binh): pg.evaluate("__game.rooms.leave(); __game.rooms.enter('dinh')")
+    soon(an, "[...__game.online.friends.values()][0].here", 'Bình is not seen in the đình'); an.click('#here'); assert an.text_content('#folk .all') == 'Mời bạn'; an.click('#folk .all'); an.click('#duel-pick .pick button')
+    soon(binh, "document.getElementById('duel-ask')?.open", 'Bình was not asked'); binh.click('#duel-ask .yes')
+    CO = '__game.play.house.dinh'; soon(an, f"{CO}.live && {CO}.run", 'An is not at the board'); soon(binh, f"{CO}.live && {CO}.run", 'Bình is not at the board')
+    assert an.evaluate(f"[{CO}.me, {CO}.turn]") == [1, 1] and binh.evaluate(f"[{CO}.me, {CO}.turn]") == [2, 1] and binh.is_hidden('#folk .go'), 'who goes first'
+    mv = "(() => { const C = %s; for (let p = 0; p < 25; p++) if (C.b[p] === C.me) for (let q = 0; q < 25; q++) { C.choose(p); C.choose(q); if (C.turn !== C.me) return [p, q]; } })()" % CO
+    m1 = an.evaluate(mv); soon(binh, f"{CO}.plies === 1", "An's move did not come"); assert an.evaluate(f"{CO}.b") == binh.evaluate(f"{CO}.b"), 'two boards'
+    binh.evaluate(f"{CO}.choose(0)"); m2 = binh.evaluate(mv); soon(an, f"{CO}.plies === 2", "Bình's move did not come"); assert an.evaluate(f"{CO}.b") == binh.evaluate(f"{CO}.b"), ('two boards', m1, m2)
+    an.click('#folk .shut'); soon(binh, f"{CO}.end.includes('bỏ ván')", 'Bình was not told'); binh.keyboard.press('Escape')
+
+    # đấu võ at the school: Bình asks, An says yes; the blows meet; An wins, both see the same fight
+    for pg in (an, binh): pg.evaluate("__game.rooms.leave(); __game.rooms.enter('voduong')")
+    soon(binh, "[...__game.online.friends.values()][0].here", 'An is not seen at the school'); both(0.5)
+    assert binh.is_visible('#here'), binh.evaluate("[__game.rooms.on, !!__game.play.game, __game.play.game?.name, document.getElementById('folk').hidden, __game.quest.rhythm.on, __game.env.shut, document.activeElement?.tagName]")
+    binh.click('#here'); binh.click('#folk .all'); both(0.2)
+    assert binh.evaluate("document.getElementById('duel-pick')?.open"), binh.evaluate("[document.getElementById('toast')?.textContent, [...__game.online.friends.values()].map((f) => [f.name, f.here, f.place]), __game.rooms.on, __game.play.game?.name]") + an.evaluate("[__game.rooms.on, __game.env.shut, __game.quest.on, __game.online.on]")
+    binh.click('#duel-pick .pick button')
+    soon(an, "document.getElementById('duel-ask')?.open", 'An was not asked'); an.click('#duel-ask .yes')
+    VO = '__game.play.house.voduong'; soon(an, f"{VO}.live && {VO}.run", 'no fight'); soon(binh, f"{VO}.live && {VO}.run", 'no fight for Bình')
+    for _ in range(5):
+        an.evaluate(f"{VO}.choose(0)"); both(0.3); assert binh.evaluate(f"{VO}.theirs") is None, 'Bình saw the blow coming'; binh.evaluate(f"{VO}.choose(2)")   # Đấm beats Đá
+        soon(an, f"{VO}.show > 0 || !{VO}.run", 'the blows did not meet'); both(1.6)
+    soon(an, f"!!{VO}.end", 'the fight did not end'); assert 'hạ được' in an.evaluate(f"{VO}.end") and 'thắng' in binh.evaluate(f"{VO}.end"), (an.evaluate(f"{VO}.end"), binh.evaluate(f"{VO}.end"))
+    assert an.evaluate(f"{VO}.hp") == binh.evaluate(f"{VO}.hp")[::-1], 'two fights'
     b.close()
 assert not errors, errors
 print('check_contest: ok')

@@ -6,6 +6,8 @@ import { DurableObject } from 'cloudflare:workers';
 const MOST = 20, SECONDS_PER_HOUR = 9, GONE = 150_000, LINES = 8, LOOKS = 8, SAY = 120, EMOTES = 8;   // GONE: ms without a ping; the rest as in the game
 /** The games a room plays together (js/contest.js): wait = the count before it starts, most = how long it may go on, least = players it needs; a race ends at x = line, never sooner than soonest after the start. */
 const QUIZ = { wait: 5_000, most: 120_000, least: 1, soonest: 5_000, quiz: true };   // the classrooms' quizzes (js/house.js): ten answers right, the first done wins
+/** Two-player games in a house (js/duel.js): cờ gánh moves in turn, a point 0-24 to a point; đấu võ shows both blows at once, 0-2. */
+const DUELS = ['co', 'vo'], ASKED = 60_000;
 const GAMES = { babi: { wait: 10_000, most: 150_000, least: 2 }, boi: { wait: 5_000, most: 90_000, least: 1, line: 56, soonest: 8_000 }, thuyen: { wait: 5_000, most: 120_000, least: 1, line: 136, soonest: 10_000 }, ...Object.fromEntries(['van', 'chu', 'tinh'].map((k) => [k, QUIZ])) };
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;   // false for NaN too
 const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
@@ -44,13 +46,18 @@ export class Room extends DurableObject {
   people() { return this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]).filter(([, a]) => a?.id); }
   tell(m, but) { const s = JSON.stringify(m); for (const [ws] of this.people()) if (ws !== but) try { ws.send(s); } catch { /* closing: webSocketClose follows */ } }
   public({ id, name, look, at, x, z, tx, tz, place, v }) { return { id, name, look, x, z, tx, tz, place, v, age: (Date.now() - at) / 1000 }; }
+  /** The one somebody is talking to, by id, and nobody else. */
+  to(id, m) { const ws = this.people().find(([, a]) => a.id === id)?.[0]; try { ws?.send(JSON.stringify(m)); } catch { /* closing */ } }
+  duels() { return this.ctx.storage.kv.get('duels') ?? []; }
   game(now = Date.now()) { const g = this.ctx.storage.kv.get('game'); return ended(g, now, this.people().map(([, a]) => a.id)) ? null : g; }
   sky() { const s = this.ctx.storage.kv.get('sky'); return s && { hour: (s.hour + (s.auto ? (Date.now() - s.at) / 1000 / SECONDS_PER_HOUR : 0)) % 24, rain: s.rain, wind: s.wind, auto: s.auto }; }
 
   async drop(ws, code = 1000, why = '') {
     const { id } = ws.deserializeAttachment() || {}; ws.serializeAttachment({});
     try { ws.close(code, why); } catch { /* closed already */ }
-    if (id) { this.tell({ t: 'left', id }); if (!this.people().length) await this.ctx.storage.deleteAll(); }
+    if (id) {
+      const d = this.duels(), mine = d.find((q) => q.a === id || q.b === id); if (mine) { this.ctx.storage.kv.put('duels', d.filter((q) => q !== mine)); this.to(mine.a === id ? mine.b : mine.a, { t: 'quit', by: id }); }
+      this.tell({ t: 'left', id }); if (!this.people().length) await this.ctx.storage.deleteAll(); }
   }
   /** Whoever lost their line without a goodbye is taken out when somebody else stirs. */
   sweep() {
@@ -98,6 +105,29 @@ export class Room extends DurableObject {
       const g = this.game(now), G = g && GAMES[g.kind];
       if (!g || !(G.line || G.quiz) || !g.players.includes(me.id) || g.done.some((d) => d.id === me.id) || now < g.start + G.soonest || (G.line && (Math.max(me.x, me.tx) < G.line - 4 || me.place))) return;   // shortcut: a quiz's answers are taken on trust, fine among friends; check them here if strangers play
       g.done.push({ id: me.id, ms: now - g.start }); this.ctx.storage.kv.put('game', g); this.tell({ t: 'done', id: me.id, ms: now - g.start, rank: g.done.length });
+    }
+    else if (m.t === 'ask' && DUELS.includes(m.kind)) {   // to somebody in the same house, neither of you already at a game of two
+      const it = this.people().find(([, a]) => a.id === m.to)?.[1], d = this.duels(); if (!it || it.id === me.id || it.place !== me.place || !me.place || d.some((q) => [q.a, q.b].some((x) => x === me.id || x === it.id))) return;
+      const asks = (this.ctx.storage.kv.get('asks') ?? []).filter((q) => q.from !== me.id && now - q.at < ASKED); this.ctx.storage.kv.put('asks', [...asks, { kind: m.kind, from: me.id, to: it.id, at: now }]);
+      this.to(it.id, { t: 'ask', kind: m.kind, from: me.id });
+    }
+    else if (m.t === 'yes' || m.t === 'no') {
+      const asks = this.ctx.storage.kv.get('asks') ?? [], q = asks.find((x) => x.from === m.from && x.to === me.id && now - x.at < ASKED); if (!q) return;
+      this.ctx.storage.kv.put('asks', asks.filter((x) => x !== q)); if (m.t === 'no') return this.to(q.from, { t: 'no', by: me.id });
+      const d = this.duels(); if (!this.people().some(([, a]) => a.id === q.from) || d.some((x) => [x.a, x.b].some((y) => y === me.id || y === q.from))) return;
+      const g = { kind: q.kind, a: q.from, b: me.id, n: 0, picks: {} }; this.ctx.storage.kv.put('duels', [...d, g]);   // a plays first, from the bottom of the board
+      for (const id of [g.a, g.b]) this.to(id, { t: 'duel', kind: g.kind, a: g.a, b: g.b });
+    }
+    else if (m.t === 'move' || m.t === 'pick' || m.t === 'quit') {
+      const d = this.duels(), g = d.find((q) => q.a === me.id || q.b === me.id); if (!g) return; const other = g.a === me.id ? g.b : g.a;
+      if (m.t === 'quit') { this.ctx.storage.kv.put('duels', d.filter((q) => q !== g)); return this.to(other, { t: 'quit', by: me.id }); }
+      if (m.t === 'move') {   // in turn; where to is a point of the board, whether the move is fair is the two boards' business
+        if (g.kind !== 'co' || (g.n % 2 ? g.b : g.a) !== me.id || !Array.isArray(m.m) || m.m.length !== 2 || !m.m.every((p) => Number.isInteger(p) && p >= 0 && p < 25)) return;
+        g.n++; this.ctx.storage.kv.put('duels', d); return this.to(other, { t: 'move', m: m.m, by: me.id });
+      }
+      if (g.kind !== 'vo' || !whole(m.i, 3) || g.picks[me.id] !== undefined) return;   // kept here until both have picked: nobody sees the other's blow coming
+      g.picks[me.id] = m.i; if (g.picks[other] !== undefined) { const p = { t: 'picks', a: g.picks[g.a], b: g.picks[g.b] }; g.picks = {}; for (const id of [g.a, g.b]) this.to(id, p); }
+      this.ctx.storage.kv.put('duels', d);
     }
     else if (m.t === 'sky' && skyOf(m.sky)) { this.ctx.storage.kv.put('sky', { ...skyOf(m.sky), at: now }); this.tell({ t: 'sky', sky: this.sky() }, ws); }
     else return this.drop(ws, 1008, 'bad message');

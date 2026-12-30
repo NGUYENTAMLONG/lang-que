@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { keep, kept } from './device.js';
 import { dialog, toast } from './share.js';
 import { buildHouse } from './house.js';
+import { buildDuel } from './duel.js';
 
 const $ = (id) => document.getElementById(id), make = (tag, o) => Object.assign(document.createElement(tag), o), rnd = (a, b) => a + Math.random() * (b - a);
 const COURT = [-4, -13.4], POND = [16.2, -2], FIELD = [84, -12], LOOP = [[-4, -8.6], [6, -8], [8.6, -1.6], [1, 1.8], [-10, 1.6], [-14.6, -5]];
@@ -20,7 +21,7 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book, 
   box.innerHTML = '<header><b></b><span role="status"></span></header><canvas></canvas><p></p><div><button class="all" hidden>Thi cả phòng</button><button class="go">Chơi</button><button class="shut">Thôi</button></div>';
   const [title, state] = box.querySelector('header').children, cv = box.querySelector('canvas'), g = cv.getContext('2d'), help = box.querySelector('p'), goB = box.querySelector('.go'), allB = box.querySelector('.all');
   let game = null, held = false;
-  function open(G) { game = G; title.textContent = G.name; help.textContent = G.help; box.hidden = false; box.classList.toggle('house', !!G.house); goB.hidden = false; allB.hidden = !(G.room && online?.on); goB.textContent = 'Chơi'; G.reset(); goB.focus({ preventScroll: true }); }
+  function open(G) { game = G; title.textContent = G.name; help.textContent = G.help; box.hidden = false; box.classList.toggle('house', !!G.house); goB.hidden = false; allB.hidden = !((G.room || G.invite) && online?.on); allB.textContent = G.room ? 'Thi cả phòng' : 'Mời bạn'; goB.textContent = 'Chơi'; G.reset(); goB.focus({ preventScroll: true }); }
   function close() { game?.stop?.(); game = null; box.hidden = true; held = false; }
   cv.tabIndex = 0; goB.onclick = () => { game.start(); goB.textContent = 'Chơi lại'; cv.focus({ preventScroll: true }); };   // the keys go to the game, not back to the button
   box.querySelector('.shut').onclick = close;
@@ -29,7 +30,7 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book, 
   addEventListener('pointerup', () => { if (held) press(false); });
   addEventListener('keydown', (e) => {
     if (!game || box.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, dialog')) return;
-    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); return; }   // the sheet only: not out of the house as well
     if (game.key?.(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) press(true); }
   }, true);
@@ -198,9 +199,10 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book, 
 
   const GAMES = { day: DAY, sap: SAP, oan: OAN, dieu: DIEU, ca: CA };
   // ---- the games inside the houses (house.js): "Chơi ở đây" while you are in one, whether on a quest or not --------------------
-  const HOUSE = buildHouse({ g, word, state, best, sound, quest, book, online, close }).games, hereB = $('here'), launch = (G) => { if (G.sheet === false) { game = G; G.start(); } else open(G); };
+  const two = buildDuel({ g, word, state, sound, book, online, rooms, begin: (G, live) => { close(); open(G); G.start(live); goB.hidden = allB.hidden = true; cv.focus({ preventScroll: true }); } });   // with a friend: no starting over alone
+  const HOUSE = { ...buildHouse({ g, word, state, best, sound, quest, book, online, close }).games, dinh: two.games.co, voduong: two.games.vo }, hereB = $('here'), launch = (G) => { if (G.sheet === false) { game = G; G.start(); } else open(G); };
   hereB.onclick = () => { const G = HOUSE[rooms.on]; if (G) launch(G); };
-  allB.onclick = () => { online.contest.play(game.room); };
+  allB.onclick = () => { if (game.room) online.contest.play(game.room); else two.invite(game); };
   if (online) online.contest.quiz = (kind, seed, ms, done) => { const G = Object.values(HOUSE).find((q) => q.room === kind); close(); open(G); G.start({ seed, ms, done }); goB.hidden = allB.hidden = true; cv.focus({ preventScroll: true }); };   // the whole room's quiz: no starting over alone
   let menu = null; $('folk-games').onclick = () => {
     menu ??= dialog('folk-menu', `<h2>Trò chơi dân gian</h2><div class="pick">${Object.entries(GAMES).map(([k, G]) => `<button data-game="${k}">${G.name}<small>${G.help.split('.')[0]}.</small></button>`).join('')}</div><p><button data-close>Để sau</button></p>`);

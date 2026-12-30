@@ -92,7 +92,7 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
   }
 
   // ---- the line ----------------------------------------------------------------------------------------------------------------------
-  const contest = buildContest({ H, env, cast, quest, rooms, sound, say, tell, note, room: () => ({ me, friends }) });
+  let duel = {}; const contest = buildContest({ H, env, cast, quest, rooms, sound, say, tell, note, room: () => ({ me, friends }) });
   $('contests').onclick = () => contest.menu();
   const skyNow = () => ({ hour: env.hour % 24, rain: env.rainT, wind: env.windT, auto: env.auto });
   function setSky(s) { sky = { hour: s.hour, t: now() }; env.rainT = s.rain; env.windT = s.wind; clock(s.auto); }
@@ -112,6 +112,7 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
     sky(m) { setSky(m.sky); },
     emote(m) { const f = friends.get(m.id); if (!f || !EMOTES[m.i]) return; note(f, `${EMOTES[m.i][1]} ${EMOTES[m.i][0].toLowerCase()}`); if (f.here) showEmote(f.a, m.i, { say, sound, hearts: fx.hearts }); },
     ...contest.hear,
+    ...Object.fromEntries(['ask', 'no', 'duel', 'move', 'picks', 'quit'].map((t) => [t, (m) => duel[t]?.(m)])),   // games of two (duel.js)
   };
   const start = () => { for (let i = 0; i < 20; i++) { const u = Math.random() * 6.28, x = HOME[0] + Math.cos(u) * 1.8, z = HOME[1] + Math.sin(u) * 1.2; if (quest.free(x, z)) return [x, z]; } return HOME; };
   function connect() {
@@ -179,5 +180,5 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
   const weather = () => { if (me) { sky = { hour: env.hour, t: now() }; skyNew = true; } };
   /** Emote i, seen by the whole room. */
   function emote(i) { if (!me?.a || emote.t > now()) return; emote.t = now() + 0.8; showEmote(me.a, i, { say, sound, hearts: fx.hearts }); note(me, `${EMOTES[i][1]} ${EMOTES[i][0].toLowerCase()}`); tell({ t: 'emote', i }); }
-  return { step, weather, wave, emote, contest, ask, chat: (s) => tell({ t: 'chat', s }), follow, get on() { return !!me; }, get room() { return room; }, get friends() { return friends; }, get line() { return ws; } };
+  return { step, weather, wave, emote, contest, ask, chat: (s) => tell({ t: 'chat', s }), send: tell, set duel(h) { duel = h; }, get me() { return me; }, follow, get on() { return !!me; }, get room() { return room; }, get friends() { return friends; }, get line() { return ws; } };
 }
