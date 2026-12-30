@@ -46,6 +46,8 @@
 <div id="quest" role="group" aria-label="Nhiệm vụ">
   <a id="travel" href="index.html">Về làng</a>
   <button id="play">Nhập vai: Bờm lên phố</button>
+  <button id="doom" aria-pressed="false">Thiên thạch</button>
+  <div id="doomkit" role="group" aria-label="Thiên thạch" hidden><p id="doomnote" aria-live="polite"></p><button id="shower">Mưa thiên thạch</button> <button id="mend">Dựng lại phố</button></div>
   <div id="bar" role="group" aria-label="Tiện ích"><button id="photo" title="Chụp ảnh" aria-label="Chụp ảnh"><svg viewBox="0 0 24 24"><path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg></button><button id="sound" title="Âm thanh" aria-label="Âm thanh"><svg viewBox="0 0 24 24"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/><path class="no" d="M3 3l18 18"/></svg></button></div>
   <div id="task"><small>Nhiệm vụ</small><b id="goal" aria-live="polite"></b>
     <div id="views" role="group" aria-label="Kiểu nhìn"><button data-view="top">Trên cao</button><button data-view="back">Theo sau</button><button data-view="eyes">Mắt Bờm</button><button id="pace" title="Đổi tốc độ đi"></button><button id="quit" title="Thôi nhiệm vụ, về ngắm phố">Thoát</button></div></div>
@@ -62,6 +64,8 @@
   <button id="wide" class="txt">Toàn cảnh</button>
   <button id="follow" class="txt" aria-pressed="false"><span id="followname">Đi theo</span></button>
 </div>
+<div id="rocks" hidden></div>
+<div id="flash" aria-hidden="true"></div>
 <div id="bubbles" aria-live="polite"></div>
 <div id="tip" aria-hidden="true"></div>
 <div id="hint"><em>Kéo tranh</em> hoặc giữ <em>phím mũi tên</em> để bay khắp phố, <em>kéo chuột phải</em> để xoay, <em>lăn chuột</em> để lại gần hay ra xa. Kéo <em>mặt trời</em> sang ngang, kéo <em>đám mây</em> và <em>chong chóng</em> xuống. Chạm vào mọi thứ xem sao nhé!</div>

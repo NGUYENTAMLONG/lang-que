@@ -132,6 +132,7 @@ Bấm **Lên phố chơi** (hoặc mở `city.html`) để sang cảnh thành ph
 - Cư dân đủ nghề: bác sĩ, cô giáo, cảnh sát giao thông, thợ xây, shipper, gánh hàng rong, nhạc công, cô dâu chú rể... Trời mưa thì bật ô, khuya thì về nhà
 - Nhà cao nào đứng chắn tầm nhìn thì tự gập xuống
 - Nhiệm vụ **Bờm lên phố**: mang cốm cho bác sĩ, tìm ba quả bóng bay, gạt cầu dao thắp sáng đêm hội
+- Nút **Thiên thạch** (khi không nhập vai): ghim đỏ hiện trên các điểm của phố, chạm ghim nào là một khối thiên thạch rực lửa lao xuống đó. Trời lóe sáng, tranh rung, vòng bụi lan ra; nhà gần đó nghiêng rồi vỡ thành mảnh giấy và gập xuống, cây đổ, xe bị hất lật, người dân la hét bỏ chạy; khói lửa bốc trên đống đổ nát. Rơi xuống hồ thì tung cột nước. **Mưa thiên thạch** thả năm khối liền nhau. Khoảng 30 giây sau phố tự dựng lại, hoặc bấm **Dựng lại phố**. Vẫn xoay, phóng to, thu nhỏ như thường để xem từng góc
 
 ## Bàn phím
 

@@ -168,6 +168,7 @@ export function buildCity(H) {
   V.unveil = (eye, x, z, wide) => {
     const dx = eye.x - x, dz = eye.z - z, d = Math.hypot(dx, dz) || 1;
     for (const t of V.towers) {
+      if (t.h.broken) continue;   // knocked down by a meteor: it stands up when the picture mends
       const s = ((t.x - x) * dx + (t.z - z) * dz) / d, side = Math.abs((t.x - x) * dz - (t.z - z) * dx) / d, down = !!t.h.manual, slack = down ? 1.5 : 0;   // the slack keeps one on the edge from flapping
       const hide = wide !== null && s > 1 && s - t.r < d + 2 && side < t.r + wide + slack && 1.2 + (eye.y - 1.2) * Math.max(0, s - t.r - wide * 0.8) / d < t.top + slack * 0.5;
       if (hide !== down) { t.h.manual = hide; H.fold(t.h, !hide, 0); }

@@ -53,6 +53,11 @@ with sync_playwright() as p:
       for (const q of Object.values(G.V.places)) G.touch({ place: q, at: q.mid }); G.touch({ signal: G.V.signals[0], at: [0, 5, 0] }); G.touch({ tree: G.V.trees[0], at: [0, 5, 0] }); G.touch({ water: [0, -3] }); G.touch({ bridge: [12, -8] }); G.touch({ ground: [0, 5] }); }''')
     run(6); pg.click('#fold'); run(12); assert pg.evaluate('Math.max(...__game.H.hinges.map(h => h.p))') < 0.2, 'did not fold'
     pg.click('#fold'); run(16); assert pg.evaluate('__game.V.towers.every(t => t.h.manual || t.h.p > 0.9)'), 'did not stand up'; run(20); assert not lost(), lost()
+    # a meteor on the square: things fall, people are thrown or run, cars brake; then the picture mends and the town goes on
+    pg.click('#doom'); run(0.3); i = pg.evaluate("__game.doom.spots.findIndex(s => s.key === 'square')"); pg.locator('#rocks .pin').nth(i).click(); run(4)
+    hurt = pg.evaluate("[__game.H.hinges.filter(h => h.broken).length, __game.actors.filter(a => a.blow || a.panic > 0).length, __game.env.alarm > 0]"); assert hurt[0] >= 5 and hurt[1] >= 5 and hurt[2], hurt
+    pg.click('#mend'); run(8); assert pg.evaluate("!__game.H.hinges.some(h => h.broken) && !__game.traffic.fleet.some(v => v.wreck) && !__game.doom.damage && __game.V.towers.every(t => t.h.manual || t.h.p > 0.9)"), 'did not mend'
+    pg.click('#doom'); run(30); assert not lost(), lost()
 
     # the story: each view, the arrow keys, then Bờm is sent to wherever the mark is
     Q = lambda s: pg.evaluate(f'__game.quest.{s}')

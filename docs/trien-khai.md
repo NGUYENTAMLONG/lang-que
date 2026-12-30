@@ -116,7 +116,7 @@ Các bài còn lại cần Playwright và Chrome. Làng: `python3 -m http.server
 |---|---|
 | `check.py` | Làng, dân làng, nhà cửa, bơi, tốc độ, đêm hội, ông Ba Bị |
 | `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
-| `check_city.py` | Thành phố |
+| `check_city.py` | Thành phố (cả thiên thạch: nhà đổ, người chạy, rồi phố dựng lại) |
 | `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi), thi đố cả phòng (cùng câu hỏi, xếp hạng), cờ gánh hai người (mời, nhận lời, hai bàn cờ như nhau, bỏ ván), đấu võ hai người (không thấy trước đòn của nhau, cùng một kết quả) |
 | `check_house.py` | Trò chơi trong nhà: ba lớp thi đố (bằng phím và chạm), gõ mõ ở chùa, xin quẻ ở miếu, in tranh Đông Hồ lưu vào sổ tay, luật cờ gánh (gánh, vây, máy biết ăn quân, một ván máy với máy tới cùng), cờ gánh với ông thủ từ, đấu võ với võ sư, tám trò ở nhà dân, chợ và dinh phú ông (Bờm đổi quạt, bà kể chuyện, bán hàng có phạt khi trả sai, gói bánh chưng, bày mâm cỗ không cho chọn khi đang nhìn mẫu, dệt hoa văn, vá lưới, giã gạo), nút Chơi ở đây cả khi đang nhập vai |
 | `check_folk.py` | Nhảy dây, ô ăn quan (không mất quân nào, chơi tới hết), thả diều, câu cá, nhảy sạp, thi gặt lúa, Trung thu, mùa gặt |

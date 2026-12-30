@@ -12,6 +12,7 @@ import { buildActors } from './actors.js';
 import { buildShow } from './show.js';
 import { buildQuest } from './quest.js';
 import { oneDraw } from './batch.js';
+import { buildDisaster } from './disaster.js';
 import { PHONE, lighter } from '../device.js';
 import { buildSound } from '../sound.js';
 import { buildBar, buildPhoto, pace } from '../share.js';
@@ -49,11 +50,12 @@ async function main() {
   const V = buildCity(H), traffic = buildTraffic(H, V, env);
   let sky, quest, cam, show, rescale = 0, frame = 0, tidy = 0; const fx = { ripple: (...a) => sky.ripple(...a) };
   const cast = buildActors(H, V, env, fx, traffic), { actors } = cast;
+  const doom = buildDisaster(H, V, env, cast, traffic, { get sky() { return sky; }, get sound() { return sound; }, get quest() { return quest; }, get cam() { return cam; }, say: (...a) => say(...a) });
   H.renderer.shadowMap.autoUpdate = false; onePiece(H.scene);
   H.onStep((t, dt) => {
     if (rescale) { H.setRenderScale(rescale); rescale = 0; }   // here, before the frame is drawn: resizing clears the canvas
     if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!quest) return;
-    sky.step(t, dt); quest.step(dt); traffic.step(t, dt, actors); cast.step(t, dt); lake(t, dt); H.folded = env.folded; show.step(dt, t); ui(dt); sound.step(dt); walk(dt); photo.step();
+    sky.step(t, dt); quest.step(dt); traffic.step(t, dt, actors); cast.step(t, dt); doom.step(dt, t); lake(t, dt); H.folded = env.folded; show.step(dt, t); ui(dt); sound.step(dt); walk(dt); photo.step();
     if (!env.folded) { V.crane.arm.rotation.y += V.crane.v * dt; V.crane.v += (0.12 - V.crane.v) * dt * 0.5; V.crane.arm.position.y = 16; V.crane.arm.rotation.z = Math.sin(t * 0.7) * 0.004 * (1 + env.wind * 3); }
     if ((tidy -= dt) <= 0 && !env.folded) { tidy = 0.2; const c = H.camera.position; quest.on && !quest.orbit ? V.unveil(c, quest.hero.pos.x, quest.hero.pos.z, cam.eyes ? null : 1.2) : V.unveil(c, cam.now.x, cam.now.z, Math.min(8, cam.now.dist * 0.1)); }
   });
@@ -149,6 +151,6 @@ async function main() {
   quest = buildQuest({ H, V, env, cast, cam, sky, say, touch, clock: setAuto, traffic, show });
   buildBar({ sound, place: 'phố' });
   const drawn = oneDraw(H, V.sheet);
-  window.__game = { drawn, H, V, env, actors, cast, sky, cam, hit, touch, project, quest, traffic, show, sound, photo };
+  window.__game = { drawn, H, V, env, actors, cast, sky, cam, hit, touch, project, quest, traffic, show, sound, photo, doom };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });

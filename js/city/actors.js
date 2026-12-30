@@ -87,7 +87,7 @@ export function buildActors(H, V, env, fx, traffic) {
     for (const [ox, oz, r] of V.obstacles) { const ex = p.x - ox, ez = p.z - oz, e = Math.hypot(ex, ez), R = r + 0.35; if (e > R + 0.8 || e < 1e-3 || Math.hypot(a.tx - ox, a.tz - oz) < R) continue; const toward = -(vx * ex + vz * ez) / e; if (toward <= 0) continue; const side = Math.sign(ex * vz - ez * vx) || 1, k = clamp((R + 0.8 - e) / 0.8, 0, 1); vx = lerp(vx, -ez / e * side, k); vz = lerp(vz, ex / e * side, k); if (e < R) { vx += ex / e * 0.7; vz += ez / e * 0.7; } }
     const l = Math.hypot(vx, vz) || 1; let nx = p.x + vx / l * m, nz = p.z + vz / l * m;
     if (V.onWater(nx, nz, 0.5)) { const q = Math.atan2((nz - LAKE.z) / LAKE.rz, (nx - LAKE.x) / LAKE.rx); nx = LAKE.x + Math.cos(q) * (LAKE.rx + 0.55); nz = LAKE.z + Math.sin(q) * (LAKE.rz + 0.55); }      // along the shore
-    a.waits = false; if (onRoad(nx, nz) && !onRoad(p.x, p.z)) { const q = zebraAt(nx, nz, 0.5); if (!q) return true; if (!traffic.mayCross(q, 7 / sp)) { a.waits = true; a.head = [dx, dz]; return false; } }
+    a.waits = false; if (!a.panic && onRoad(nx, nz) && !onRoad(p.x, p.z)) { const q = zebraAt(nx, nz, 0.5); if (!q) return true; if (!traffic.mayCross(q, 7 / sp)) { a.waits = true; a.head = [dx, dz]; return false; } }
     const moved = Math.hypot(nx - p.x, nz - p.z); a.stuck = (a.stuck || 0) + (moved < m * 0.3 ? dt : -a.stuck * 0.1); if (moved > 0.002) a.head = [nx - p.x, nz - p.z];
     p.x = nx; p.z = nz; a.ph += moved / (a.P.h * a.s) * 5.2; return a.stuck > 2.5;
   }
@@ -101,6 +101,7 @@ export function buildActors(H, V, env, fx, traffic) {
         else if (a.act === 'dance') { const b = H.wind.time * 2.6; aF = 1.6 + Math.sin(b) * 1.2; aB = 1.6 - Math.sin(b) * 1.2; tilt = Math.sin(b * 0.5) * 0.12; y = Math.abs(Math.sin(b)) * 0.12; } else if (a.act === 'chess') { aF = Math.sin(t * 0.7) > 0.5 ? 1.2 : 0.5; head = -0.16; } else if (a.act === 'wave') { aB = 2.4 + Math.sin(t * 3) * 0.2; } else if (a.act === 'play') { aF = 1.6 + Math.sin(t * 7) * 0.5; aB = 1.6 - Math.sin(t * 7) * 0.5; y = Math.abs(Math.sin(t * 4.5)) * 0.35; } }
       if (j.brolly) { j.brolly.visible = up; if (up) { aF = Math.min(aF, 0.9); aF = Math.max(aF, 0.7); j.brolly.rotation.z = H.wind.lean * 1.5 - tilt + Math.sin(t * 2) * 0.03; } }
       if (!up && env.rain > 0.2 && a.mode === 'home') { aF = 2.7; aB = 2.5; } if (a.wave > 0) { a.wave -= dt; aB = 2.5 + Math.sin(t * 11) * 0.4; if (!up) aF = Math.max(aF, 1.2); }
+      if (a.panic > 0 && a.mode === 'flee') { aF = 2.6 + Math.sin(t * 15) * 0.45; aB = 2.4 + Math.sin(t * 13 + 1) * 0.45; }   // arms up, running from the meteor
       if (j.pole) { aF = 1.9; aB = 0.2; j.pole.rotation.z = Math.sin(a.ph * 0.5) * 0.04 * g; j.baskL.rotation.z = Math.sin(a.ph + 0.6) * 0.16 * g + H.wind.lean; j.baskR.rotation.z = Math.sin(a.ph) * 0.16 * g + H.wind.lean; } if (j.balloons) j.balloons.rotation.z = Math.sin(t * 1.2) * 0.05 - H.wind.lean * 3;
       j.armF.rotation.z = damp(j.armF.rotation.z, aF, 12, dt); j.armB.rotation.z = damp(j.armB.rotation.z, aB, 12, dt); j.legF.rotation.z = s * run * g; j.legB.rotation.z = -s * run * g; j.head.rotation.z = damp(j.head.rotation.z, head, 8, dt); y += Math.abs(Math.cos(a.ph)) * 0.09 * g; tilt += (a.brisk ? -0.1 : -0.05) * g;
     } else if (j.fF) { j.fF.rotation.z = j.bB.rotation.z = s * 0.6 * g; j.fB.rotation.z = j.bF.rotation.z = -s * 0.6 * g; y = Math.abs(s) * 0.05 * g; let hd = Math.sin(t * 1.1) * 0.05; if (g < 0.3 && a.act === 'lick') hd = Math.max(0, Math.sin(t * 0.6)) * (-0.45 + Math.sin(t * 6) * 0.12); if (a.wave > 0) { a.wave -= dt; hd = 0.35 + Math.sin(t * 14) * 0.12; } j.head.rotation.z = damp(j.head.rotation.z, hd, 8, dt); if (j.tail) j.tail.rotation.z = Math.sin(t * (a.act === 'wag' ? 9 : 2.2)) * (a.act === 'wag' ? 0.42 : 0.22); }
@@ -139,5 +140,5 @@ export function buildActors(H, V, env, fx, traffic) {
   /** Touch somebody: they speak and react. */
   function poke(a) { const say = a.says[(a.si = ((a.si ?? -1) + 1)) % a.says.length]; a.jump = 1; a.wave = 1.6; if ((a.kind === 'cat' || a.kind === 'dog') && a.area) target(a, lerp(a.area[0], a.area[1], Math.random()), lerp(a.area[2], a.area[3], Math.random()), 'flee'); return say; }
   const splash = (x, z) => { if (Math.random() < 0.35 && oldT < 0) { oldT = 0; oldAt = [x, z]; return 'Cụ Rùa nổi kìa!'; } fishT = 0; fishAt = [x, z]; fishDir = Math.random() < 0.5 ? -1 : 1; fx.ripple(x - fishDir * 1.5 * Math.cos(H.cam.yaw), z + fishDir * 1.5 * Math.sin(H.cam.yaw)); return null; };
-  return { actors, step, poke, splash, fold };
+  return { actors, step, poke, splash, fold, target };
 }
