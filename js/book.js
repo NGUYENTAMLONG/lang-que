@@ -41,7 +41,9 @@ const PAGES = [
     ['wide', 'Toàn cảnh', 'Lùi thật xa để thấy hết bức tranh.', 'Làng, sông, đồi, rừng tre, võ đường, dinh thự: tất cả trên một tờ giấy.'], ['behind', 'Mặt sau bức tranh', 'Xoay góc nhìn ngược hẳn lại.', 'Nhìn từ phía bắc, làng quay lưng lại mà vẫn ngay ngắn.']]],
   ['Việc đã làm', [
     ['q-fete', 'Đêm hội làng', 'Chơi nhiệm vụ Đêm hội làng.', 'Nhờ Bờm, hội làng năm nay đủ xôi, đủ gà, đủ trống.'], ['q-night', 'Thoát ông Ba Bị', 'Chơi Trốn ông Ba Bị và vào được chùa.', 'Ông Ba Bị: "ba bị chín quai, mười hai con mắt", người lớn hay đem ra dọa trẻ không chịu ngủ.'],
-    ['q-dojo', 'Một ngày ở võ đường', 'Chơi nhiệm vụ Một ngày ở võ đường.', 'Quét sân, tập quyền, chạy thóc, lùa trâu: học võ là học làm việc trước.'], ['q-star', 'Quyền đúng nhịp', 'Được ba sao ở cả hai bài tập võ.', 'Đúng nhịp thì nhẹ như không. Đại sư huynh cũng phải gật đầu.']]],
+    ['q-dojo', 'Một ngày ở võ đường', 'Chơi nhiệm vụ Một ngày ở võ đường.', 'Quét sân, tập quyền, chạy thóc, lùa trâu: học võ là học làm việc trước.'], ['q-star', 'Quyền đúng nhịp', 'Được ba sao ở cả hai bài tập võ.', 'Đúng nhịp thì nhẹ như không. Đại sư huynh cũng phải gật đầu.'],
+    ['h-hoc', 'Học trò chăm', 'Vào một lớp ở trường làng, làm xong bài thi.', '"Muốn biết phải hỏi, muốn giỏi phải học."'], ['h-mo', 'Tiếng mõ chùa', 'Vào chùa, gõ mõ được hai sao trở lên.', 'Mõ gỗ giữ nhịp cho lời tụng kinh, tiếng chuông thỉnh mở đầu và khép lại mỗi đoạn.'],
+    ['h-que', 'Xin quẻ ở miếu', 'Vào miếu nhỏ, tung hai đồng xu xin quẻ.', 'Xin âm dương: một sấp một ngửa là quẻ Thánh, được; hai ngửa là thánh cười, hỏi lại; hai sấp là chưa nên.'], ['h-tranh', 'Tranh tự in', 'In xong một bức ở nhà làm tranh Đông Hồ.', 'Tranh Đông Hồ in bằng ván gỗ, mỗi màu một ván, ván nét đen in sau cùng, trên giấy dó quét điệp óng ánh.']]],
   ['Ngày Tết', [
     ['t-chu', 'Xin chữ đầu năm', 'Bật Đón Tết, tìm ông đồ ở sân đình.', 'Chữ Phúc, chữ Lộc, chữ An... viết trên giấy điều, treo cả năm.'], ['t-lan', 'Múa lân', 'Bật Đón Tết, theo tiếng trống.', 'Lân đến nhà nào là mang may mắn đến nhà ấy.'], ['t-lixi', 'Lì xì', 'Chúc Tết một em nhỏ áo đỏ.', 'Phong bao đỏ mừng tuổi: mong trẻ chóng lớn, ngoan ngoãn.'],
     ['t-banh', 'Nồi bánh chưng', 'Bếp lửa ngoài trời, khi Đón Tết.', 'Bánh chưng luộc mười đến mười hai tiếng, cả nhà thức canh bên bếp lửa.'], ['t-phao', 'Pháo hoa giao thừa', 'Đón Tết, đợi đến nửa đêm.', 'Giao thừa là lúc năm cũ giao lại cho năm mới.']]],
@@ -51,15 +53,16 @@ const TITLES = [[0, 'Khách ghé làng'], [6, 'Người quen của làng'], [18,
 
 export function buildBook({ H, env, photo, sound, project, rooms, V }) {
   const got = kept.book && typeof kept.book === 'object' ? kept.book : {}, count = () => ALL.filter(([id]) => got[id]).length, titleAt = (n) => TITLES.findLast(([k]) => n >= k)[1];
-  /** Stamp it, once. at: the point of the picture to keep a snapshot of ([x, y, z] and its size), or none for the whole view. */
-  function stamp(id, at = null, size = 2.4) {
+  /** Stamp it, once. at: the point of the picture to keep a snapshot of ([x, y, z] and its size), or none for the whole view; pic: a canvas to keep instead (house.js: a print). */
+  function stamp(id, at = null, size = 2.4, pic = null) {
     if (got[id] || !KNOWN.has(id)) return; got[id] = 1;
-    photo.snap((src) => {
-      const c = document.createElement('canvas'), k = src.height / innerHeight; c.width = c.height = 144; let s = Math.min(src.width, src.height) * 0.8, x = src.width / 2, y = src.height / 2;
+    const save = (src) => {
+      const c = document.createElement('canvas'), k = src.height / innerHeight; c.width = c.height = 144; let s = Math.min(src.width, src.height) * (pic ? 1 : 0.8), x = src.width / 2, y = src.height / 2;
       if (at) { const p = project(at), q = project([at[0], at[1] + size, at[2]]); s = Math.max(60 * k, Math.abs(p.y - q.y) * k * 2.1); x = p.x * k; y = p.y * k; } s = Math.min(s, src.width, src.height); x = Math.min(src.width - s, Math.max(0, x - s / 2)); y = Math.min(src.height - s, Math.max(0, y - s / 2));
       c.getContext('2d').drawImage(src, x, y, s, s, 0, 0, 144, 144); got[id] = c.toDataURL('image/jpeg', 0.8); keep({ book: got });
       const n = count(), up = TITLES.some(([t]) => t === n); toast(`Sổ tay thêm: ${KNOWN.get(id)[1]} (${n}/${ALL.length})${up ? `\nDanh hiệu mới: ${titleAt(n)}!` : ''}`, got[id]); sound.play(up ? 'chime' : 'thunk', { k: up ? 0.3 : 0.45 });
-    });
+    };
+    if (pic) save(pic); else photo.snap(save);
   }
   const meet = (a) => { const id = KNOWN.has(a.name) ? a.name : a.name === 'Cô gái' ? 'Chàng trai' : a.kind === 'buffalo' ? 'buffalo' : KNOWN.has(a.kind) ? a.kind : null, h = a.P.h * a.s; if (id) stamp(id, [a.pos.x, a.pos.y + h * 0.5 + (a.up || 0), a.pos.z], h * 0.62); };
 

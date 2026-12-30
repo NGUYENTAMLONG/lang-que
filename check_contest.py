@@ -65,6 +65,16 @@ with sync_playwright() as p:
     soon(binh, "document.querySelectorAll('#contest li:not(.dim)').length === 2", 'not both home by boat', 60)
     an.screenshot(path=sys.argv[2] if len(sys.argv) > 2 else '/tmp/contest.png')
     both(9); assert not an.evaluate('__game.quest.hero.oars'), 'still in a boat'
+
+    # a classroom quiz for the whole room: called from inside the class, the same questions on both sheets, ranked
+    an.evaluate("__game.rooms.enter('L2')"); both(1); an.click('#here'); assert an.is_visible('#folk .all'), 'no Thi cả phòng with a friend in the room'; an.click('#folk .all')
+    soon(binh, "!document.getElementById('folk').hidden && __game.play.game?.room === 'tinh'", 'Bình got no quiz'); assert binh.is_hidden('#folk .go'), 'a room quiz may be started over alone'
+    soon(an, "/^Còn/.test(document.querySelector('#contest [role=timer]').textContent)", 'the quiz never started', 30); both(0.3)
+    q = "__game.play.house.L2.q.q"; assert an.evaluate(q) == binh.evaluate(q), 'not the same question'
+    for pg in (binh, an):   # Bình first; at a human pace, none faster than the server believes
+        for _ in range(10): pg.evaluate("(() => { const Q = __game.play.house.L2; Q.pick(Q.q.opts.indexOf(Q.q.a)); })()"); run(pg, 0.6); pg.wait_for_timeout(600)
+    soon(an, "document.querySelectorAll('#contest li:not(.dim)').length === 2", 'not both handed in', 30)
+    assert an.evaluate("[...document.querySelectorAll('#contest li b')].map((b) => b.textContent)") == ['Bình', 'Bạn'], 'wrong order'
     b.close()
 assert not errors, errors
 print('check_contest: ok')

@@ -119,6 +119,17 @@ test('a swimming race: no finish too soon or far from the line, then ranked', as
   a.ws.close(); b.ws.close(); late.ws.close();
 });
 
+test('a classroom quiz: one at a time, no answers too soon, then ranked', async () => {
+  const r = code(), a = await join(r), b = await join(r, { place: 'L2', x: 0, z: 600, tx: 0, tz: 600 });
+  b.send({ t: 'play', kind: 'tinh' }); const g = await a.next('game'); assert.equal(g.kind, 'tinh'); assert.equal(g.players.length, 2); await b.next('game');
+  a.send({ t: 'play', kind: 'van' }); await a.none('game', 200);   // one game at a time
+  await sleep(g.start - g.now + 1000); b.send({ t: 'finish' }); await a.none('done', 300);   // a second in: nobody answers ten that fast
+  await sleep(4000); b.send({ t: 'finish' }); const d = await a.next('done'); assert.deepEqual([d.id, d.rank], [b.me.you, 1]);   // indoors is fine for a quiz
+  await b.next('done'); a.send({ t: 'finish' }); assert.equal((await b.next('done')).rank, 2);
+  a.send({ t: 'play', kind: 'boi' }); assert.equal((await b.next('game')).kind, 'boi');   // both done: over
+  a.ws.close(); b.ws.close();
+});
+
 test('twenty in a room, not twenty-one', async () => {
   const r = code(), all = []; for (let i = 0; i < 20; i++) all.push(await join(r));
   const c = line(r); await c.open; c.send({ t: 'join', key: c.key, name: '', look: 0, x: 0, z: 0, tx: 0, tz: 0, place: '', v: 1, sky: SKY }); assert.equal(await c.shut(), 4002);

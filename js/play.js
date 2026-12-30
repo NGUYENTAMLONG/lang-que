@@ -5,23 +5,25 @@
 import * as THREE from 'three';
 import { keep, kept } from './device.js';
 import { dialog, toast } from './share.js';
+import { buildHouse } from './house.js';
 
 const $ = (id) => document.getElementById(id), make = (tag, o) => Object.assign(document.createElement(tag), o), rnd = (a, b) => a + Math.random() * (b - a);
 const COURT = [-4, -13.4], POND = [16.2, -2], FIELD = [84, -12], LOOP = [[-4, -8.6], [6, -8], [8.6, -1.6], [1, 1.8], [-10, 1.6], [-14.6, -5]];
 const INK = '#3a2016', RED = '#c43c2a', GOLD = '#e0aa3c', PAPER = '#f6ecd2';
 
-export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book }) {
+export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book, rooms, online }) {
   const best = (id, n, more = true) => { const b = kept.folk?.[id]; if (b === undefined || (more ? n > b : n < b)) { keep({ folk: { ...kept.folk, [id]: n } }); return true; } return false; };
   const look = ([x, z], dist = 30) => { cam.ride?.(null); Object.assign(cam.want, { x, z, dist, pitch: 28 }); };
 
   // ---- the sheet the games are played on ------------------------------------------------------------------------------------------
   const box = document.body.appendChild(make('section', { id: 'folk', hidden: true })); box.setAttribute('aria-label', 'Trò chơi dân gian');
-  box.innerHTML = '<header><b></b><span role="status"></span></header><canvas></canvas><p></p><div><button class="go">Chơi</button><button class="shut">Thôi</button></div>';
-  const [title, state] = box.querySelector('header').children, cv = box.querySelector('canvas'), g = cv.getContext('2d'), help = box.querySelector('p'), goB = box.querySelector('.go');
+  box.innerHTML = '<header><b></b><span role="status"></span></header><canvas></canvas><p></p><div><button class="all" hidden>Thi cả phòng</button><button class="go">Chơi</button><button class="shut">Thôi</button></div>';
+  const [title, state] = box.querySelector('header').children, cv = box.querySelector('canvas'), g = cv.getContext('2d'), help = box.querySelector('p'), goB = box.querySelector('.go'), allB = box.querySelector('.all');
   let game = null, held = false;
-  function open(G) { game = G; title.textContent = G.name; help.textContent = G.help; box.hidden = false; goB.textContent = 'Chơi'; G.reset(); goB.focus({ preventScroll: true }); }
+  function open(G) { game = G; title.textContent = G.name; help.textContent = G.help; box.hidden = false; box.classList.toggle('house', !!G.house); goB.hidden = false; allB.hidden = !(G.room && online?.on); goB.textContent = 'Chơi'; G.reset(); goB.focus({ preventScroll: true }); }
   function close() { game?.stop?.(); game = null; box.hidden = true; held = false; }
-  cv.tabIndex = 0; goB.onclick = () => { game.start(); goB.textContent = 'Chơi lại'; cv.focus({ preventScroll: true }); };   // the keys go to the game, not back to the button box.querySelector('.shut').onclick = close;
+  cv.tabIndex = 0; goB.onclick = () => { game.start(); goB.textContent = 'Chơi lại'; cv.focus({ preventScroll: true }); };   // the keys go to the game, not back to the button
+  box.querySelector('.shut').onclick = close;
   const press = (yes) => { held = yes; if (yes) game?.press?.(); };
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); if (game?.tap) game.tap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); else press(true); });
   addEventListener('pointerup', () => { if (held) press(false); });
@@ -33,7 +35,7 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book }
   }, true);
   addEventListener('keyup', (e) => { if (e.code === 'Space' && held) press(false); });
   const fit = () => { const k = Math.min(2, devicePixelRatio), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); } g.setTransform(k, 0, 0, k, 0, 0); return [w, h]; };
-  const word = (text, x, y, size = 22, color = RED) => { g.font = `700 ${size}px Georgia, 'Noto Serif', serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#fff6dd'; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y); };
+  const word = (text, x, y, size = 22, color = RED) => { g.font = `700 ${size}px Georgia, 'Noto Serif', serif`; g.textAlign = 'center'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fff6dd'; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y); };
   const kid = (x, y, shirt, up = 0) => { g.fillStyle = INK; g.beginPath(); g.arc(x, y - 44 - up, 8, 0, 7); g.fill(); g.fillStyle = shirt; g.fillRect(x - 8, y - 36 - up, 16, 20); g.fillStyle = '#37597a'; g.fillRect(x - 7, y - 16 - up, 6, 16); g.fillRect(x + 1, y - 16 - up, 6, 16); };
 
   // ---- nhảy dây: two turn the rope, you jump it (Space or a tap) --------------------------------------------------------------------
@@ -195,6 +197,11 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book }
     } };
 
   const GAMES = { day: DAY, sap: SAP, oan: OAN, dieu: DIEU, ca: CA };
+  // ---- the games inside the houses (house.js): "Chơi ở đây" while you are in one, whether on a quest or not --------------------
+  const HOUSE = buildHouse({ g, word, state, best, sound, quest, book, online, close }).games, hereB = $('here'), launch = (G) => { if (G.sheet === false) { game = G; G.start(); } else open(G); };
+  hereB.onclick = () => { const G = HOUSE[rooms.on]; if (G) launch(G); };
+  allB.onclick = () => { online.contest.play(game.room); };
+  if (online) online.contest.quiz = (kind, seed, ms, done) => { const G = Object.values(HOUSE).find((q) => q.room === kind); close(); open(G); G.start({ seed, ms, done }); goB.hidden = allB.hidden = true; cv.focus({ preventScroll: true }); };   // the whole room's quiz: no starting over alone
   let menu = null; $('folk-games').onclick = () => {
     menu ??= dialog('folk-menu', `<h2>Trò chơi dân gian</h2><div class="pick">${Object.entries(GAMES).map(([k, G]) => `<button data-game="${k}">${G.name}<small>${G.help.split('.')[0]}.</small></button>`).join('')}</div><p><button data-close>Để sau</button></p>`);
     for (const b of menu.querySelectorAll('[data-game]')) b.onclick = () => { menu.close(); $('games').open = false; const G = GAMES[b.dataset.game]; look(G.at); if (G.sheet === false) { game = G; G.start(); } else open(G); };
@@ -251,6 +258,7 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book }
   $('harvest').onclick = () => harvest(!ripe); $('gat').onclick = () => { look(GAT.at, 34); open(GAT); };
 
   function step(dt) {
+    const G = !game && !quest.rhythm.on && HOUSE[rooms.on]; if (hereB.hidden === !!G) { hereB.hidden = !G; if (G) hereB.textContent = `Chơi ở đây: ${G.name}`; }
     if (game) { game.step(dt); if (game && !box.hidden) { const [w, h] = fit(); game.draw(w, h); } else if (game?.sheet === false && !quest.rhythm.on) game = null; }   // a game may close itself as it steps
     if (mid && moon) {
       const { lamps, o } = moon; if (moon.party > 0 && (moon.party -= dt) <= 0) { for (const a of moon.walkers) a.path = null; for (const c of moon.cakes) c.visible = true; }
@@ -263,5 +271,5 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book }
     }
     if (ripe && crop) { const wet = env.rain > 0.3; if (wet !== crop.wet) { crop.wet = wet; for (const m of crop.mats) m.visible = !wet; if (wet) say('Mưa rồi! Cất thóc mau!', () => [MATS[0][0], 3, MATS[0][1] + 2.8], 2.6); } }
   }
-  return { step, open: (k) => { const G = GAMES[k] ?? (k === 'gat' ? GAT : null); if (G?.sheet === false) { game = G; G.start(); } else if (G) open(G); }, get game() { return game; }, moon: moonOn, harvest, get trungthu() { return mid; }, get ripe() { return ripe; }, games: { ...GAMES, gat: GAT } };
+  return { step, open: (k) => { const G = GAMES[k] ?? (k === 'gat' ? GAT : null); if (G?.sheet === false) { game = G; G.start(); } else if (G) open(G); }, get game() { return game; }, moon: moonOn, harvest, get trungthu() { return mid; }, get ripe() { return ripe; }, games: { ...GAMES, gat: GAT }, house: HOUSE };
 }

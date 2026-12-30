@@ -155,8 +155,8 @@ body:not(.quest) #task, .quest #games, .quest #book, .quest #tet, .indoors #game
 #folk header { display: flex; justify-content: space-between; gap: 8px; } #folk header b { color: var(--lacquer); font-size: 16px; } #folk [role=status] { font-size: 13px; font-weight: 700; }
 #folk canvas { display: block; width: 100%; height: min(230px, 34dvh); margin-top: 6px; border-radius: 4px; cursor: pointer; } #folk p { margin: 6px 0; font-size: 12px; line-height: 1.35; }
 #folk div { display: flex; gap: 8px; justify-content: flex-end; } #folk div button { min-height: 38px; padding: 0 16px; } #folk .shut { background: #7a6a58; }
-.quest #folk, .drilling #season { display: none; }
+.quest #folk:not(.house), .drilling #season, .talking #here { display: none; }
 #season { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--edge) + 76px); transform: translateX(-50%); display: flex; gap: 8px; } #season button { min-height: 40px; padding: 0 16px; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(40, 15, 5, .5); }
 #moon { background: #37597a; } #moon[aria-pressed=true] { background: #e0aa3c; color: var(--deep); } #harvest { background: #7a6a28; } #harvest[aria-pressed=true] { background: #c9962c; color: var(--deep); }
-.quest #moon, .quest #harvest, .quest #season { display: none; }
+.quest #moon, .quest #harvest, .quest #season > :not(#here) { display: none; }
 @media (max-height: 480px) { #bar { flex-wrap: wrap; max-width: 150px; } }   /* two rows of three, clear of the plate on a phone held sideways */

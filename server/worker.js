@@ -5,7 +5,8 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MOST = 20, SECONDS_PER_HOUR = 9, GONE = 150_000, LINES = 8, LOOKS = 8, SAY = 120, EMOTES = 8;   // GONE: ms without a ping; the rest as in the game
 /** The games a room plays together (js/contest.js): wait = the count before it starts, most = how long it may go on, least = players it needs; a race ends at x = line, never sooner than soonest after the start. */
-const GAMES = { babi: { wait: 10_000, most: 150_000, least: 2 }, boi: { wait: 5_000, most: 90_000, least: 1, line: 56, soonest: 8_000 }, thuyen: { wait: 5_000, most: 120_000, least: 1, line: 136, soonest: 10_000 } };
+const QUIZ = { wait: 5_000, most: 120_000, least: 1, soonest: 5_000, quiz: true };   // the classrooms' quizzes (js/house.js): ten answers right, the first done wins
+const GAMES = { babi: { wait: 10_000, most: 150_000, least: 2 }, boi: { wait: 5_000, most: 90_000, least: 1, line: 56, soonest: 8_000 }, thuyen: { wait: 5_000, most: 120_000, least: 1, line: 136, soonest: 10_000 }, ...Object.fromEntries(['van', 'chu', 'tinh'].map((k) => [k, QUIZ])) };
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;   // false for NaN too
 const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
@@ -93,9 +94,9 @@ export class Room extends DurableObject {
       if (!g || g.kind !== 'babi' || g.it !== me.id || now < g.start || !it || !g.players.includes(m.id) || g.caught.includes(m.id) || !near(me, it)) return;
       g.caught.push(m.id); this.ctx.storage.kv.put('game', g); this.tell({ t: 'caught', id: m.id, by: me.id });
     }
-    else if (m.t === 'finish') {  // past the line: no sooner than anybody could swim it, and from somewhere near it
+    else if (m.t === 'finish') {  // past the line (no sooner than anybody could swim it, and from somewhere near it), or the quiz answered
       const g = this.game(now), G = g && GAMES[g.kind];
-      if (!g || !G.line || !g.players.includes(me.id) || g.done.some((d) => d.id === me.id) || now < g.start + G.soonest || Math.max(me.x, me.tx) < G.line - 4 || me.place) return;
+      if (!g || !(G.line || G.quiz) || !g.players.includes(me.id) || g.done.some((d) => d.id === me.id) || now < g.start + G.soonest || (G.line && (Math.max(me.x, me.tx) < G.line - 4 || me.place))) return;   // shortcut: a quiz's answers are taken on trust, fine among friends; check them here if strangers play
       g.done.push({ id: me.id, ms: now - g.start }); this.ctx.storage.kv.put('game', g); this.tell({ t: 'done', id: me.id, ms: now - g.start, rank: g.done.length });
     }
     else if (m.t === 'sky' && skyOf(m.sky)) { this.ctx.storage.kv.put('sky', { ...skyOf(m.sky), at: now }); this.tell({ t: 'sky', sky: this.sky() }, ws); }

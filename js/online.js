@@ -179,5 +179,5 @@ export function buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, cl
   const weather = () => { if (me) { sky = { hour: env.hour, t: now() }; skyNew = true; } };
   /** Emote i, seen by the whole room. */
   function emote(i) { if (!me?.a || emote.t > now()) return; emote.t = now() + 0.8; showEmote(me.a, i, { say, sound, hearts: fx.hearts }); note(me, `${EMOTES[i][1]} ${EMOTES[i][0].toLowerCase()}`); tell({ t: 'emote', i }); }
-  return { step, weather, wave, emote, contest, ask, follow, get on() { return !!me; }, get room() { return room; }, get friends() { return friends; }, get line() { return ws; } };
+  return { step, weather, wave, emote, contest, ask, chat: (s) => tell({ t: 'chat', s }), follow, get on() { return !!me; }, get room() { return room; }, get friends() { return friends; }, get line() { return ws; } };
 }

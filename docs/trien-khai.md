@@ -63,11 +63,11 @@ Nối tới `/phong/<mã 16 ký tự>` bằng WebSocket, mỗi tin là một JSO
 | `hop` | cả hai | Vừa nhảy. Máy nhận cho người đó nhảy và đi nhanh hơn trong lúc nhảy, như máy gửi |
 | `sky` | cả hai | `hour, rain, wind, auto` |
 | `emote` | cả hai | `i`: biểu cảm thứ mấy (0-7, như `EMOTES` trong `js/emote.js`) |
-| `play` | lên | `kind`: `babi`, `boi` hay `thuyen`. Chỉ mở được khi không có ván nào đang chơi và đủ người |
+| `play` | lên | `kind`: `babi`, `boi`, `thuyen`, hoặc `van`, `chu`, `tinh` (thi đố của ba lớp học, mở từ trong lớp). Chỉ mở được khi không có ván nào đang chơi và đủ người |
 | `game` | xuống | Ván mới: `kind, by, start, end` (giờ máy chủ, ms), `players`, `it` (ai làm Ba Bị), `caught`, `done`, `now` (để máy khách tính lệch giờ). `room` cũng có `game` (ván đang chơi, nếu có) và `now` |
 | `catch` | lên | `id`: Ba Bị báo bắt được ai. Máy chủ chỉ tin khi người gửi là Ba Bị, ván đã bắt đầu, và chỗ đứng hay chỗ đang tới của hai người cách nhau dưới 6 bước |
 | `caught` | xuống | `id` bị bắt, `by` ai bắt |
-| `finish` | lên | Đã qua vạch đích. Máy chủ chỉ tin khi đã đủ thời gian tối thiểu từ lúc xuất phát (8 giây bơi, 10 giây thuyền) và chỗ người đó báo gần vạch |
+| `finish` | lên | Đã qua vạch đích. Máy chủ chỉ tin khi đã đủ thời gian tối thiểu từ lúc xuất phát (8 giây bơi, 10 giây thuyền) và chỗ người đó báo gần vạch. Với thi đố: làm xong 10 câu, sau ít nhất 5 giây. Máy chủ không chấm đáp án, chỉ hợp chơi với người quen |
 | `done` | xuống | `id`, `ms` thời gian, `rank` hạng |
 | `ping` / `pong` | | 25 giây một lần, Cloudflare tự trả lời, phòng không phải thức dậy |
 
@@ -111,9 +111,10 @@ Các bài còn lại cần Playwright và Chrome. Làng: `python3 -m http.server
 | `check.py` | Làng, dân làng, nhà cửa, bơi, tốc độ, đêm hội, ông Ba Bị |
 | `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
 | `check_city.py` | Thành phố |
-| `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi) |
+| `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi), thi đố cả phòng (cùng câu hỏi, xếp hạng) |
+| `check_house.py` | Trò chơi trong nhà: ba lớp thi đố (bằng phím và chạm), gõ mõ ở chùa, xin quẻ ở miếu, in tranh Đông Hồ lưu vào sổ tay, nút Chơi ở đây cả khi đang nhập vai |
 | `check_folk.py` | Nhảy dây, ô ăn quan (không mất quân nào, chơi tới hết), thả diều, câu cá, nhảy sạp, thi gặt lúa, Trung thu, mùa gặt |
-| `server/test.mjs` | Máy chủ không cần trình duyệt: vào phòng, các loại tin, lọc chat, tin lạ, nối lại, Ba Bị, đua, phòng đầy |
+| `server/test.mjs` | Máy chủ không cần trình duyệt: vào phòng, các loại tin, lọc chat, tin lạ, nối lại, Ba Bị (2 và 4 người), đua, thi đố lớp học, phòng đầy |
 | `check_online.py` | Vào phòng, đi lại, nhà cửa, chào, chat, tốc độ, bám theo, bơi, thời tiết chung, nối lại, tin lạ, phòng đầy |
 
 Đo ngày 17/12 (Intel UHD 630, 1280×720): một mình 50 hình/giây, 20 người đứng yên 47, 20 người cùng đi 41. Đo lại sau khi có bơi và chat, lúc máy đang bận hơn: một mình 44, đứng yên 41, 20 người cùng đi, bơi, chat 43 (game tự hạ độ nét còn 88%). Tìm đường trung bình 16 ms, trước khi sửa `onWater()` là 33.

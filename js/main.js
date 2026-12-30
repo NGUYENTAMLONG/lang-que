@@ -167,7 +167,7 @@ async function main() {
   tet = buildTet({ H, V, env, cast, cam, sky, sound, say, book });
   online = buildOnline({ H, V, env, cast, cam, quest, rooms, say, sound, clock: setAuto, fx });
   buildEmotes({ can: () => quest.on && !quest.talking, pick: (i) => (online.on ? online.emote(i) : showEmote(quest.hero, i, { say, sound, hearts: fx.hearts })) });
-  play = buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book });
+  play = buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book, rooms, online });
   window.__game = { H, V, env, actors, cast, sky, cam, hit, touch, project, quest, rooms, sound, photo, book, tet, online, play };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });

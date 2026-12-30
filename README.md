@@ -92,6 +92,17 @@ Mở **Chơi nhiệm vụ** → **Trò chơi dân gian**. Camera bay tới chỗ
 - **Thả diều**: giữ Space để kéo dây khi gió lên, thả ra khi dây căng đỏ; giữ diều bay cao trong một phút
 - **Câu cá**: quăng câu, phao chìm thì giật ngay, rồi giữ để kéo nhưng đừng để đứt dây; hai phút câu được bao nhiêu cân
 
+## Trò chơi trong nhà
+
+Vào một số ngôi nhà, ở đáy màn hình hiện nút **Chơi ở đây**. Nút có cả khi đang chơi nhiệm vụ lẫn khi đi chơi tự do.
+
+- **Ba lớp ở trường làng**: lớp vỡ lòng thi đánh vần (nhìn hình chọn chữ đúng), lớp học chữ thi điền ca dao, lớp học tính thi tính nhẩm. Trả lời đúng 10 câu càng nhanh càng tốt (phím 1-4 hoặc chạm). Khi có bạn trong phòng chung, bấm **Thi cả phòng** để mọi người cùng làm một bộ câu hỏi, ai xong trước là nhất
+- **Chùa làng, chùa lớn**: gõ mõ tụng kinh theo nhịp: ← mõ nhỏ, ↓ chuông, → mõ lớn
+- **Miếu nhỏ**: xin quẻ âm dương bằng hai đồng xu, kèm một câu tục ngữ
+- **Nhà làm tranh Đông Hồ**: in tranh con lợn, mỗi màu một ván khắc. Bấm lúc ván nằm khớp khung, ván nét đen in sau cùng. Bức tranh in xong được dán vào sổ tay
+
+Khi chơi phòng chung, kết quả gõ mõ và quẻ xin được hiện lên khung chat cho cả phòng xem.
+
 ## Trung thu và mùa gặt
 
 - Nút ngôi sao (**Tết Trung thu**): trời về tối, ai cũng cầm đèn ông sao, trẻ con rước đèn quanh làng, mâm cỗ bày ở sân đình. Bấm **Phá cỗ** để cả làng kéo ra sân đình
@@ -142,4 +153,4 @@ Trang tĩnh trên GitHub Pages, không cần build. Lần mở thứ hai nhanh h
 - `js/online.js` phòng chung phía người chơi. `server/` máy chủ phòng chung (Cloudflare Worker và Durable Object): `worker.js` kiểm tra rồi chuyển tin, không chạy đồng hồ nên phòng vắng thì ngủ. `.assetsignore` những file máy chủ không phát ra
 - `og.jpg` ảnh hiện ra khi chia sẻ link
 - `js/travel.js` nút qua lại giữa làng và phố
-- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố, `check_online.py` của phòng chung, `check_contest.py` của biểu cảm và trò chơi cả phòng, `check_folk.py` của trò chơi dân gian, Trung thu, mùa gặt (cần Playwright và Chrome); `cd server && npm test` thử máy chủ không cần trình duyệt
+- `check.py` bài tự kiểm tra của làng, `check_play.py` của âm thanh, sổ tay, võ đường, Tết và điện thoại, `check_city.py` của thành phố, `check_online.py` của phòng chung, `check_contest.py` của biểu cảm và trò chơi cả phòng, `check_folk.py` của trò chơi dân gian, Trung thu, mùa gặt, `check_house.py` của trò chơi trong nhà (cần Playwright và Chrome); `cd server && npm test` thử máy chủ không cần trình duyệt
