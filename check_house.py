@@ -73,6 +73,50 @@ with sync_playwright() as p:
         run(1.7); pg.keyboard.press('Digit' + str(1 + _ % 3))
     assert pg.evaluate(f"{vo}.end") and min(pg.evaluate(f"{vo}.hp")) <= 0, pg.evaluate(f"[{vo}.hp, {vo}.end]")
 
+    # the homes' questions: the change is right and among four different answers; every tale has five steps of four answers
+    bad = pg.evaluate('''async () => { const H = await import('./js/homes.js'), out = [];
+      for (let i = 0; i < 300; i++) { const q = H.sale([['cam', 'quả', 3], ['bưởi', 'quả', 8], ['bánh chưng', 'chiếc', 9]]), [, n, price, paid] = q.q.match(/mua (\\d+) .*?, (\\d+) nghìn .*?đưa (\\d+) nghìn/).map(Number);
+        if (q.a !== `${paid - n * price} nghìn` || paid < n * price || new Set(q.opts).size !== 4 || !q.opts.includes(q.a) || q.opts.some((o) => parseInt(o) < 0)) out.push(q); }
+      for (const [name, steps] of H.TALES) if (steps.length !== 5 || steps.some(([, a, o]) => new Set([a, ...o]).size !== 4)) out.push(name);
+      for (let i = 0; i < 50; i++) { const f = H.four('a', ['a', 'b', 'c', 'd', 'e']); if (new Set(f).size !== 4 || !f.includes('a')) out.push(f); } return out; }''')
+    assert not bad, bad[:3]
+    right = lambda k: pg.evaluate(f"(() => {{ const Q = {G(k)}; Q.pick(Q.q.opts.indexOf(Q.q.a)); }})()")
+    for k, rounds, more in (('C', 5, 'xôi'), ('A', 5, 'Đúng'), ('S0', 8, 'giây'), ('S1', 8, 'giây'), ('S2', 8, 'giây'), ('bepphu', 8, 'giây'), ('phuong', 5, 'Mâm cỗ')):
+        out(); inside(k); pg.click('#folk .go'); run(0.2)
+        if k == 'phuong': right(k); assert pg.evaluate(f"{G(k)}.i") == 0, 'answered while the tray is still shown'; run(5.5)
+        if k == 'S0': wrong = pg.evaluate(f"{G('S0')}.q.opts.findIndex((o) => o !== {G('S0')}.q.a)"); t0 = pg.evaluate(f"{G('S0')}.t"); pg.evaluate(f"{G('S0')}.pick({wrong})"); assert pg.evaluate(f"[{G('S0')}.i, {G('S0')}.t >= {t0} + 3]") == [0, True], 'a wrong change cost nothing'
+        if k == 'C':   # Bờm by touch
+            box = pg.locator('#folk canvas').bounding_box()
+            for _ in range(rounds): i = pg.evaluate(f"{G(k)}.q.opts.indexOf({G(k)}.q.a)"); pg.mouse.click(box['x'] + box['width'] * (0.75 if i % 2 else 0.25), box['y'] + box['height'] * (0.88 if i > 1 else 0.62)); run(0.1)
+        else:
+            for _ in range(rounds): right(k); run(0.1)
+        end = pg.evaluate(f"{G(k)}.end"); assert more in end and pg.evaluate(f"{G(k)}.right") == rounds - (k == 'S0' and 0), (k, end)
+
+    # the weaver's: three rounds right by the keys, then a wrong colour
+    out(); inside('E'); pg.click('#folk .go'); pg.focus('#folk canvas'); D = G('E')
+    for n in range(1, 4):
+        for _ in range(60):
+            if pg.evaluate(f"{D}.phase") == 'you': break
+            run(0.2)
+        for c in pg.evaluate(f"{D}.seq"): pg.keyboard.press(f'Digit{c + 1}')
+        assert pg.evaluate(f"{D}.rows.length") == n, ('a row not woven', n)
+    for _ in range(60):
+        if pg.evaluate(f"{D}.phase") == 'you': break
+        run(0.2)
+    pg.keyboard.press(f"Digit{(pg.evaluate(f'{D}.seq[0]') + 1) % 4 + 1}"); assert 'Dệt được 3' in pg.evaluate(f"{D}.end"), pg.evaluate(f"{D}.end")
+
+    # the fisherman's: a tap on a whole bit costs 2 seconds; every torn one mended by touch
+    out(); inside('D'); pg.click('#folk .go'); run(0.2); L = G('D'); box = pg.locator('#folk canvas').bounding_box()
+    spot = lambda i: pg.evaluate(f"(() => {{ const T = {L}, [a, b] = [[0, 1]][0] && (() => {{ let k = 0; const out = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {{ if (c < 7) out.push([r * 8 + c, r * 8 + c + 1]); if (r < 3) out.push([r * 8 + c, (r + 1) * 8 + c]); }} return out[{i}]; }})(), [ax, ay] = T.knot(a), [bx, by] = T.knot(b); return [(ax + bx) / 2, (ay + by) / 2]; }})()")
+    whole = pg.evaluate(f"[...Array(52).keys()].find((i) => !{L}.torn.has(i))"); x, y = spot(whole); t0 = pg.evaluate(f"{L}.t"); pg.mouse.click(box['x'] + x, box['y'] + y); assert pg.evaluate(f"{L}.t") >= t0 + 2, 'a whole bit was mended'
+    for i in pg.evaluate(f"[...{L}.torn]"): x, y = spot(i); pg.mouse.click(box['x'] + x, box['y'] + y); run(0.05)
+    assert 'Vá xong' in pg.evaluate(f"{L}.end"), pg.evaluate(f"[{L}.end, [...{L}.torn]]")
+
+    # the farmer's: the pestle to the beat
+    out(); inside('B'); assert pg.evaluate('__game.quest.rhythm.on'), 'no beat at the farmer\'s'
+    pg.evaluate("(() => { const R = __game.quest.rhythm; for (let i = 0; i < 2000 && R.run; i++) { for (const q of R.run.notes) if (q.mark === undefined && Math.abs(q.t - R.run.t) < 0.05) R.strike(q.lane); __papercraft.step(0.02, 50); } })()")
+    run(0.5); assert not pg.evaluate('__game.quest.rhythm.on') and kept()['folk']['gia'] >= 90, kept().get('folk')
+
     # on a quest too: indoors the button is there, and the sheet shows
     out(); pg.click('#games summary'); pg.click('#play'); pg.wait_for_timeout(300)
     while pg.evaluate('__game.quest.talking'): pg.click('#next')

@@ -104,6 +104,15 @@ Vào một số ngôi nhà, ở đáy màn hình hiện nút **Chơi ở đây**
 - **Đình làng**: cờ gánh trên bàn 5×5, mỗi bên 8 quân. Đi vào giữa hai quân địch trên một đường là gánh được cả hai; quân bị vây hết đường đi cũng về tay mình; ăn hết quân là thắng. Đánh với ông thủ từ (máy tính trước hai nước)
 - **Võ đường**: đấu võ, mỗi hiệp ra một đòn trong 4 giây: Đấm (←), Đỡ (↓), Đá (→). Đỡ chặn Đấm, Đấm nhanh hơn Đá, Đá phá Đỡ; hết 5 máu là thua. Đấu với võ sư, ông ấy hay đoán đòn quen tay của bạn
 
+- **Nhà ngói ba gian**: bà kể chuyện cổ tích (Cây khế, Thánh Gióng, Sự tích trầu cau), thỉnh thoảng dừng lại hỏi "rồi sao nữa?"
+- **Nhà Bờm**: Bờm đổi quạt, chọn đúng câu ca dao Bờm trả lời phú ông
+- **Nhà tranh nhà nông**: giã gạo theo nhịp: ← chày trái, ↓ đảo gạo, → chày phải
+- **Nhà ngói bên sông**: vá lưới, tìm mắt lưới rách (chạm, hoặc ← → rồi Space); chạm nhầm chỗ lành mất 2 giây
+- **Nhà dệt vải**: dệt hoa văn, nhớ thứ tự màu thoi rồi đưa lại (phím 1-4); mỗi lượt dài thêm một màu
+- **Ba hàng ở chợ** (quả, rau, bánh): trông hàng, tính tiền trả lại 8 khách; trả sai mất 3 giây
+- **Nhà bếp phú ông**: gói bánh chưng đúng từng bước; sai mất 2 giây
+- **Dinh thự phú ông**: nhìn mâm cỗ mẫu 5 giây rồi bày lại từng món đúng chỗ
+
 Khi chơi phòng chung, kết quả gõ mõ và quẻ xin được hiện lên khung chat cho cả phòng xem. Ở đình và võ đường, bấm **Mời bạn** để chọn một bạn đang ở cùng trong nhà; bạn ấy nhận lời là hai người đấu với nhau (người mời đi trước). Đóng khung là bỏ ván.
 
 ## Trung thu và mùa gặt

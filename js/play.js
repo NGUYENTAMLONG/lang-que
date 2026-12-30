@@ -7,6 +7,7 @@ import { keep, kept } from './device.js';
 import { dialog, toast } from './share.js';
 import { buildHouse } from './house.js';
 import { buildDuel } from './duel.js';
+import { buildHomes } from './homes.js';
 
 const $ = (id) => document.getElementById(id), make = (tag, o) => Object.assign(document.createElement(tag), o), rnd = (a, b) => a + Math.random() * (b - a);
 const COURT = [-4, -13.4], POND = [16.2, -2], FIELD = [84, -12], LOOP = [[-4, -8.6], [6, -8], [8.6, -1.6], [1, 1.8], [-10, 1.6], [-14.6, -5]];
@@ -200,7 +201,7 @@ export function buildPlay({ H, V, env, cast, cam, sky, sound, say, quest, book, 
   const GAMES = { day: DAY, sap: SAP, oan: OAN, dieu: DIEU, ca: CA };
   // ---- the games inside the houses (house.js): "Chơi ở đây" while you are in one, whether on a quest or not --------------------
   const two = buildDuel({ g, word, state, sound, book, online, rooms, begin: (G, live) => { close(); open(G); G.start(live); goB.hidden = allB.hidden = true; cv.focus({ preventScroll: true }); } });   // with a friend: no starting over alone
-  const HOUSE = { ...buildHouse({ g, word, state, best, sound, quest, book, online, close }).games, dinh: two.games.co, voduong: two.games.vo }, hereB = $('here'), launch = (G) => { if (G.sheet === false) { game = G; G.start(); } else open(G); };
+  const HOUSE = { ...buildHomes({ g, word, state, best, sound, quest, close }).games, ...buildHouse({ g, word, state, best, sound, quest, book, online, close }).games, dinh: two.games.co, voduong: two.games.vo }, hereB = $('here'), launch = (G) => { if (G.sheet === false) { game = G; G.start(); } else open(G); };
   hereB.onclick = () => { const G = HOUSE[rooms.on]; if (G) launch(G); };
   allB.onclick = () => { if (game.room) online.contest.play(game.room); else two.invite(game); };
   if (online) online.contest.quiz = (kind, seed, ms, done) => { const G = Object.values(HOUSE).find((q) => q.room === kind); close(); open(G); G.start({ seed, ms, done }); goB.hidden = allB.hidden = true; cv.focus({ preventScroll: true }); };   // the whole room's quiz: no starting over alone
