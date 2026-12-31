@@ -116,6 +116,7 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
   function tick(dt) {
     time += dt; float(dt, time); if (!on || env.folded) return; if (hourTo !== null) { const gap = hourTo - env.hour; env.hour = damp(env.hour, hourTo, 0.9, dt); if (Math.abs(gap) < 0.03) hourTo = null; }
     const s = STEPS[step]; if (s && !lines) {
+      const w = s.who, ar = w?.area; if (ar && !w.hidden && !w.blow && !w.twist && w.mode !== 'flee' && Math.hypot(w.pos.x - (ar[0] + ar[1]) / 2, w.pos.z - (ar[2] + ar[3]) / 2) > 6) { fold(w, false); [w.pos.x, w.pos.z] = [(ar[0] + ar[1]) / 2, (ar[2] + ar[3]) / 2]; w.mode = 'idle'; w.panic = 0; w.t = 0.6; }   // a disaster ran them off: back to their post, where Bờm can find them (actors.js unfolds them)
       if (s.who && far(s.who) < 2.6) { const a = s.who, dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z; hero.head = [dx, dz]; a.head = [-dx, -dz]; a.mode = 'idle'; speak(s.talk, next); if (!cam.high) { const to = ((Math.atan2(-dx, -dz) * 180 / Math.PI - cam.want.yaw) % 360 + 540) % 360 - 180; cam.want.yaw += cam.eyes ? to : [to - 60, to + 60].sort((p, q) => cam.roomAt(cam.want.yaw + q) - cam.roomAt(cam.want.yaw + p) || Math.abs(p) - Math.abs(q))[0]; } } else s.tick?.();
       const g = STEPS[step]?.goal() ?? ''; if (g !== wasGoal) $('goal').textContent = wasGoal = g;
     }
