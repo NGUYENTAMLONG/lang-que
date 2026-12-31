@@ -1,6 +1,6 @@
 # Sổ triển khai
 
-Ghi lại đã làm gì, nằm ở đâu, vì sao làm thế, và còn phải làm gì. Cách chơi và cách chạy nằm ở [README](../README.md). Cập nhật lần cuối: 17/12/2026.
+Ghi lại đã làm gì, nằm ở đâu, vì sao làm thế, và còn phải làm gì. Cách chơi và cách chạy nằm ở [README](../README.md). Cập nhật lần cuối: 31/12/2026.
 
 ## Đã làm
 
@@ -15,8 +15,31 @@ Ghi lại đã làm gì, nằm ở đâu, vì sao làm thế, và còn phải l�
 | Radar, nút Ba Bị dò tìm, vật cản chớp mờ | 17/12 | nhánh `phong-chung` |
 | Phòng chung, bước 1 của bản online | 17/12 | nhánh `phong-chung` |
 | Chat tự do, tốc độ đi, bám theo bạn, bơi qua sông | 17/12 | nhánh `phong-chung` |
+| Thành phố: thiên thạch | 30/12 | `47e42c8` |
+| Thành phố: bão lũ, lốc xoáy, động đất, công viên sáng sớm, phố cổ, hầm chui, cầu vượt, tháp Bitexco, cháy tháp, Bờm xem thiên tai | 31/12 | commit "Thành phố: thiên tai..." trên `main` (`git log --grep 'Bờm xem thiên tai'`) |
 
 Xem một phần đã đổi những gì: `git show <mã>`. Xem lịch sử một file: `git log -p -- js/quest.js`.
+
+## Thành phố: thiên tai và công trình mới (31/12)
+
+Mọi thứ nằm trong `js/city/`, `city.html`, `city.css`, không đụng logic làng (riêng `js/camera.js` có thêm xoay 360 độ, kéo nghiêng, nút và lăn chuột phóng to, dùng chung cho cả hai).
+
+| Phần | File | Ghi chú |
+|---|---|---|
+| Bộ đồ nghề chung của thiên tai | `disaster.js` | Thiên thạch và `kit`: mảnh vỡ, khói, lửa, nhà đổ, người ngã, `walkers()` (không bao giờ có Bờm), `mend()` dựng lại phố |
+| Bão lũ | `flood.js` | Nước tràn từ hồ, người vào nhà, ghim **Cứu!** gửi xuồng, sét, nước rút để lại bùn |
+| Lốc xoáy | `tornado.js` | Thả từ trên cao, cuốn người, xe, mái tôn lên trời rồi rơi xuống |
+| Động đất | `quake.js` | Chạm là tâm chấn, vết nứt, sóng loang, dư chấn, nhà đổ theo độ mạnh |
+| Xe cứu thương, cứu hỏa | `rescue.js` | Tới chỗ người ngã và đám cháy dưới đất |
+| Tiếng kêu theo nghề | `cries.js` | Câu la hét của từng người khi có thiên tai |
+| Công viên sáng sớm, phố cổ vỉa hè | `park.js`, `actors.js`, `map.js` | Người tập, cầu lông, chim bồ câu, đá bóng; hàng quán vỉa hè |
+| Hầm chui, cầu vượt, vạch qua đường | `crossings.js`, `map.js`, `traffic.js` | Xe chui hầm, người lên cầu vượt |
+| Thanh nút thu gọn | `main.js`, `city.css` | Thu thành cột biểu tượng, nhớ lựa chọn |
+| Tháp Bitexco, vườn anh đào, trực thăng | `bitexco.js` | Tháp cao 42, sân đỗ ở 30,6; trực thăng đáp định kỳ; vườn có người tập, shipper |
+| Cháy tháp | `blaze.js` | Nổ ở tầng cao, lửa lan, người chạy, hai trực thăng cứu hỏa phun nước tới khi tắt |
+| Bờm xem thiên tai | `roam.js`, `quest.js` (`roam()`) | Bờm dạo tự do; bảng nhỏ có bản đồ chọn chỗ, gọi thiên tai trước mặt Bờm; camera luôn theo Bờm |
+
+Không làm: cảnh máy bay đâm vào tháp (mô phỏng vụ khủng bố có thật), thay bằng cháy tháp. Chưa có sóng thần riêng: dùng Bão lũ.
 
 ## Radar, dò tìm, vật cản chớp mờ
 
@@ -116,7 +139,7 @@ Các bài còn lại cần Playwright và Chrome. Làng: `python3 -m http.server
 |---|---|
 | `check.py` | Làng, dân làng, nhà cửa, bơi, tốc độ, đêm hội, ông Ba Bị |
 | `check_play.py` | Âm thanh, sổ tay, võ đường, radar, vật cản, Tết, bố cục điện thoại |
-| `check_city.py` | Thành phố (cả thiên thạch: nhà đổ, người chạy, rồi phố dựng lại) |
+| `check_city.py` | Thành phố (cả thiên thạch: nhà đổ, người chạy, rồi phố dựng lại; và bão lũ: nước dâng, người vào nhà, xuồng cứu đủ người trên mái, sét, nước rút, phố dọn dẹp; và công viên, phố cổ: người ra vào đúng giờ, quả cầu bay, bồ câu bay lên rồi đáp; và lốc xoáy: cuốn người, giật đổ đồ, tan, phố dọn dẹp; và bờ sông, sân bóng, nhà hát: thuyền chạy, bóng lăn, khán giả tối đến, xe rác ra đêm; và cứu hộ: xe cứu hỏa dập lửa, xe cấp cứu tới; và động đất: khung rung, đất nứt, đồ đổ, người núp hoặc chạy, rồi phố dựng lại; và hầm chui, cầu vượt: có xe xuống hầm, chạm mở nắp hầm, có người trên cầu; và tháp Bitexco: trực thăng đáp xuống sân đỗ, thiên thạch làm tháp đổ thì trực thăng bỏ đi, phố dựng lại thì tháp đứng lên; cháy tháp: lửa bùng, người chạy, hai trực thăng cứu hỏa phun nước tới khi tắt lửa; Bờm xem thiên tai: bảng nhỏ gọi động đất, lốc xoáy trước mặt Bờm, camera vẫn theo Bờm; và thanh nút thu gọn rồi mở lại) |
 | `check_contest.py` | Biểu cảm, Trốn ông Ba Bị nhiều người (đêm, đóng cửa, bắt, hết ván), đua bơi (đứng yên trước khi xuất phát, xếp hạng, kỷ lục), đua thuyền (nhanh hơn bơi), thi đố cả phòng (cùng câu hỏi, xếp hạng), cờ gánh hai người (mời, nhận lời, hai bàn cờ như nhau, bỏ ván), đấu võ hai người (không thấy trước đòn của nhau, cùng một kết quả) |
 | `check_house.py` | Trò chơi trong nhà: ba lớp thi đố (bằng phím và chạm), gõ mõ ở chùa, xin quẻ ở miếu, in tranh Đông Hồ lưu vào sổ tay, luật cờ gánh (gánh, vây, máy biết ăn quân, một ván máy với máy tới cùng), cờ gánh với ông thủ từ, đấu võ với võ sư, tám trò ở nhà dân, chợ và dinh phú ông (Bờm đổi quạt, bà kể chuyện, bán hàng có phạt khi trả sai, gói bánh chưng, bày mâm cỗ không cho chọn khi đang nhìn mẫu, dệt hoa văn, vá lưới, giã gạo), nút Chơi ở đây cả khi đang nhập vai |
 | `check_folk.py` | Nhảy dây, ô ăn quan (không mất quân nào, chơi tới hết), thả diều, câu cá, nhảy sạp, thi gặt lúa, Trung thu, mùa gặt |

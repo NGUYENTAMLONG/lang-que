@@ -4,13 +4,13 @@
 // (MEND seconds after the last blast) or "Dựng lại phố" is pressed. Everything is cut paper: scraps, blocks, flat flames, puffs.
 import * as THREE from 'three';
 import { onWater } from './map.js';
+import { cry } from './cries.js';
 
 const $ = (id) => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)], PI = Math.PI;
 const R = 9, FALL = 2.4, MEND = 30, G = 20;   // blast radius, seconds in the sky, seconds before the picture mends, gravity
 /** Where the pins stand: a place of the map by its key, or [key, name, x, z, pin height] for open ground. */
-const SPOTS = [['square', 'Quảng trường', 2.8, 20.6, 2.5], ['lake', 'Giữa hồ', 1.6, -5.4, 2], ['cross', 'Ngã tư Hồ Đông', 23, 10, 2.5], 'mall', 'bank', 'hotel', 'cine', 'w2', 'ne', 's2', 'dieu', 'nw2'];
+const SPOTS = [['square', 'Quảng trường', 2.8, 20.6, 2.5], ['lake', 'Giữa hồ', 1.6, -5.4, 2], ['cross', 'Ngã tư Hồ Đông', 23, 10, 2.5], 'mall', 'bank', 'hotel', 'cine', 'w2', 'ne', 's2', 'dieu', 'nw2', 'over', 'ham', ['bitexco', 'Tháp Bitexco', -6.5, -42.8, 24]];
 const FIRE = ['#ffd257', '#ffb03a', '#ff8a2a', '#ff5a1f', '#e8361a', '#fff2b0'], SMOKE = ['#3a3532', '#4a4440', '#5c5550', '#6e6762'], DUST = ['#bfae92', '#a89a84', '#c9b9a0', '#97897a'];
-const SCREAM = ['Chạy mau!', 'Thiên thạch kìa!', 'Á á á!', 'Cứu với!', 'Trời ơi!', 'Nấp đi!', 'Mẹ ơi!'];
 
 export function buildDisaster(H, V, env, cast, traffic, ctx) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, _o = new THREE.Object3D(), _c = new THREE.Color(), _v = new THREE.Vector3(), cv = H.renderer.domElement;
@@ -36,7 +36,7 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
   const auraMat = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const ringGeo = new THREE.RingGeometry(2.3, 3, 40).rotateX(-PI / 2), shadeGeo = new THREE.CircleGeometry(3, 32).rotateX(-PI / 2), waveGeo = new THREE.RingGeometry(0.9, 1, 64).rotateX(-PI / 2);
   const flat = (geo, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...o })); H.scene.add(m); return m; };
-  const rocks = [], waves = [], craters = [], emitters = [], falls = [], wrecks = [], blown = [], later = [];
+  const rocks = [], waves = [], craters = [], emitters = [], falls = [], wrecks = [], blown = [], later = [], onMend = [];
   let shake = 0, flash = 0, mendT = 0, on = false, damage = false;
   const jag = (r, k, n = 18, off = 0) => new THREE.Shape(Array.from({ length: n }, (_, i) => { const a = (i + off) / n * PI * 2, q = r * (1 - k + k * 2 * Math.random()); return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); }));
   const layer = (geo, mat, y, k) => { const m = new THREE.Mesh(geo.rotateX(-PI / 2), mat); m.position.y = y; m.receiveShadow = true; mat.polygonOffset = true; mat.polygonOffsetFactor = -1 - k; mat.polygonOffsetUnits = -4 - k; return m; };
@@ -53,12 +53,12 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
 
   // ---- what happens -------------------------------------------------------------------------------------------------------------------
   const rest = (p) => { p.still = true; return p; };
-  const say = (a, line) => ctx.say(line, () => [a.pos.x, a.P.h * a.s + a.hop + 0.3, a.pos.z]);
+  const say = (a, line) => ctx.say(line, () => [a.pos.x, a.pos.y + a.P.h * a.s + a.hop + 0.3, a.pos.z]);
   const walkers = () => cast.actors.filter((a) => !a.hidden && !a.swan && !a.drive && !a.hero && a.h.group.visible && a.kind !== 'boat');
   const away = (a, x, z, k = 1) => { const dx = a.pos.x - x, dz = a.pos.z - z, d = Math.hypot(dx, dz) || 1, far = rand(14, 22) * k; return [Math.max(-60, Math.min(60, a.pos.x + dx / d * far)), Math.max(-60, Math.min(54, a.pos.z + dz / d * far))]; };
   function panic(x, z, inner) {
     const near = walkers().map((a) => [a, Math.hypot(a.pos.x - x, a.pos.z - z)]).filter(([, d]) => d < 34 && d >= inner).sort((p, q) => p[1] - q[1]);
-    near.forEach(([a], i) => later.push({ t: rand(0.1, 0.9), f: () => { if (a.blow) return; a.jump = 1; a.panic = 10; cast.target(a, ...away(a, x, z), 'flee'); if (i < 3) say(a, pick(SCREAM)); } }));
+    near.forEach(([a], i) => later.push({ t: rand(0.1, 0.9), f: () => { if (a.blow) return; a.jump = 1; a.panic = 10; cast.target(a, ...away(a, x, z), 'flee'); if (i < 3) say(a, cry(a, 'meteor')); } }));
   }
   /** One rock, from up and to the left of the view, onto (x, z). */
   function drop(x, z, glide = true) {
@@ -70,7 +70,7 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
     env.alarm = Math.max(env.alarm || 0, 14); ctx.sound.play('thunder', { at: [x, z], k: 0.35, reach: 120 }); ctx.sound.play('whoosh', { k: 0.3, wait: FALL - 0.5 }); panic(x, z, 0);
   }
   function hinges() {   // everything that stands on a hinge and may fall, but the people, the traffic and the rainbow
-    const skip = new Set([...cast.actors.map((a) => a.h), ...traffic.fleet.map((v) => v.h), V.rainbow, ...V.towers.map((t) => t.h)]);
+    const skip = new Set([...cast.actors.map((a) => a.h), ...traffic.fleet.map((v) => v.h), V.rainbow, V.pit?.h, ...V.towers.map((t) => t.h)]);   // the underpass is dug in: it never folds
     return H.hinges.filter((h) => !skip.has(h) && h.group.parent === H.scene);
   }
   function palette(h) {
@@ -106,11 +106,14 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
     for (const v of traffic.fleet) { if (v.wreck || !v.h.group.visible) continue; const d = Math.hypot(v.pos.x - x, v.pos.z - z); if (d > R * 1.35) continue; const ux = (v.pos.x - x) / (d || 1), uz = (v.pos.z - z) / (d || 1), k = 1.4 - d / (R * 1.35), vy = rand(8, 12) * k + 3, roll = v.box ? pick([PI / 2, -PI / 2, PI]) : pick([PI / 2, -PI / 2]), tall = v.box ? Math.max(...v.K.top.map((q) => q[1])) : 0;
       v.wreck = { vx: ux * rand(6, 10) * k, vy, vz: uz * rand(6, 10) * k, T: 2 * vy / G, roll: roll + pick([0, 2 * PI]), rest: roll === PI ? tall : v.box ? v.w / 2 : 0.06, rest0: roll, y0: v.pos.y, t: 0, yaw: v.h.group.rotation.y }; v.h.group.rotation.order = 'YXZ'; v.v = 0; wrecks.push(v); damage = true; }
     for (const a of walkers()) { const d = Math.hypot(a.pos.x - x, a.pos.z - z); if (d > R * 1.2) continue; const ux = (a.pos.x - x) / (d || 1), uz = (a.pos.z - z) / (d || 1), k = 1.3 - d / (R * 1.2);
-      a.blow = { vx: ux * rand(5, 9) * k, vy: rand(5, 8) * k + 2, vz: uz * rand(5, 9) * k, t: 0, down: 0, side: Math.random() < 0.5 ? -1 : 1 }; a.mode = 'idle'; a.t = 99; blown.push(a); if (Math.random() < 0.4) say(a, pick(['Á á á!', 'Ối!', 'Cứu với!'])); }
+      knock(a, ux * rand(5, 9) * k, rand(5, 8) * k + 2, uz * rand(5, 9) * k); if (Math.random() < 0.4) say(a, pick(['Á á á!', 'Ối!', 'Cứu với!', 'Nổ rồi!'])); }
     panic(x, z, R * 1.2); env.alarm = Math.max(env.alarm || 0, 12); mendT = MEND;
   }
+  /** Off their feet: thrown (vx, vy, vz), down on the ground a while, then up and running. */
+  function knock(a, vx, vy, vz) { if (a.blow) return; a.blow = { vx, vy, vz, t: 0, down: 0, side: Math.random() < 0.5 ? -1 : 1 }; a.mode = 'idle'; a.t = 99; blown.push(a); }
   /** The picture mends itself: the scraps fade, the craters close, everything stands up again one after another. */
   function mend() {
+    for (const f of onMend) f();
     for (const p of [...shards.P, ...blocks.P]) if (p && !p.gone) p.fade = p.fade ?? 1;
     emitters.length = 0; for (const c of craters) c.closing = true; for (const r of rocks) r.t = 99;
     let i = 0; for (const h of H.hinges) if (h.broken) { h.broken = h.manual = false; h.group.rotation.x = h.group.rotation.z = 0; H.fold(h, true, 0.3 + i++ * 0.08); }
@@ -142,15 +145,16 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
       else { b.down += dt; c.rotation.z = b.side * PI / 2 * Math.max(0, Math.min(1, (2.2 - b.down) / 0.4)); if (b.down > 2.2) { a.blow = null; blown.splice(blown.indexOf(a), 1); a.panic = 10; cast.target(a, ...away(a, a.pos.x - b.vx, a.pos.z - b.vz), 'flee'); } } }
     for (const a of cast.actors) if (a.panic > 0 && (a.panic -= dt) <= 0) a.panic = 0;
     // the pieces
-    for (const p of shards.P) { if (!p || p.gone) continue; p.t += dt; let s = 1;
+    for (const p of shards.P) { if (!p || p.gone || p.float) continue; p.t += dt; let s = 1;   // floating ones are flood.js's
       if (!p.still) { p.vy = Math.max(p.drop ? -30 : -5.5, p.vy - (p.drop ? G : 9) * dt); const drag = p.drop ? 0 : 1.1; p.vx *= 1 - drag * dt; p.vz *= 1 - drag * dt; p.x += (p.vx + Math.sin(p.t * p.fl * 2) * p.fl * 0.4) * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
         if (p.y <= 0.05 && p.vy < 0) { if (p.drop || onWater(p.x, p.z)) { p.gone = true; if (Math.random() < 0.15) ctx.sky.ripple(p.x, p.z, 0.5); s = 0; } else { rest(p); p.y = 0.05 + Math.random() * 0.03; p.rx = -PI / 2 + rand(-0.15, 0.15); p.rz = 0; } } }
       if (p.fade !== undefined) { p.fade -= dt * 0.8; s = Math.max(0, p.fade); if (s === 0) p.gone = true; }
       _o.position.set(p.x, p.y, p.z); _o.rotation.set(p.rx, p.ry, p.rz); _o.scale.set(p.sx * s, p.sy * s, s); if (p.gone) _o.scale.setScalar(0); _o.updateMatrix(); shards.m.setMatrixAt(p.i, _o.matrix); }
-    for (const p of blocks.P) { if (!p || p.gone) continue; let s = 1;
+    for (const p of blocks.P) { if (!p || p.gone || p.float) continue; let s = 1;
       if (!p.still) { p.vy -= G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.wx * dt; p.rz += p.wz * dt; if (p.y <= p.sy * 0.5 && p.vy < 0) { if (onWater(p.x, p.z)) { p.gone = true; ctx.sky.ripple(p.x, p.z, 0.7); } else if (p.vy < -5) { p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; p.y = p.sy * 0.5; } else { rest(p); p.y = p.sy * 0.45; p.rx = rand(-0.3, 0.3); p.rz = rand(-0.3, 0.3); } } }
       if (p.fade !== undefined) { p.fade -= dt * 0.8; s = Math.max(0, p.fade); if (s === 0) p.gone = true; }
       _o.position.set(p.x, p.y, p.z); _o.rotation.set(p.rx, p.ry, p.rz); _o.scale.set(p.s * s, p.sy * s, p.s * s); if (p.gone) _o.scale.setScalar(0); _o.updateMatrix(); blocks.m.setMatrixAt(p.i, _o.matrix); }
+    for (let i = emitters.length - 1; i >= 0; i--) if ((emitters[i].life -= dt) <= 0) emitters.splice(i, 1);   // life: undefined burns till mended
     for (const e of emitters) { e.acc += e.smoke * dt; e.facc += e.fire * dt;
       while (e.acc > 1) { e.acc--; puffs.add({ x: e.x + rand(-e.r, e.r), y: (e.y ?? 0.4) + 0.4, z: e.z + rand(-e.r, e.r), vx: env.wind * 1.2, vy: rand(1.2, 2.4), vz: rand(-0.2, 0.2), s0: rand(0.6, 1.1), s1: rand(2.2, 3.6), life: rand(3.5, 5.5) }, pick(SMOKE)); }
       while (e.facc > 1) { e.facc--; fires.add({ x: e.x + rand(-e.r, e.r), y: (e.y ?? 0) + rand(0.2, 0.6), z: e.z + rand(-e.r, e.r), vx: 0, vy: rand(0.6, 1.8), vz: 0, s: rand(0.7, 1.5), life: rand(0.5, 0.9), r: rand(-0.3, 0.3) }, pick(FIRE)); } }
@@ -162,7 +166,7 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
     // the flash, the light of the blast, the shaking page
     flash = Math.max(0, flash - dt * 1.6); $('flash').style.opacity = (flash * flash).toFixed(3); light.intensity *= Math.exp(-dt * 2.2); if (light.intensity < 1) light.intensity = 0; else if (emitters.length) light.intensity += Math.sin(t * 23) * 1.5;
     shake = Math.max(0, shake - dt * 1.3); cv.style.transform = shake > 0 ? `translate(${(Math.random() - 0.5) * 18 * shake}px,${(Math.random() - 0.5) * 14 * shake}px) scale(${1 + 0.03 * shake})` : '';
-    if (damage && !rocks.length && (mendT -= dt) <= 0) mend();
+    if (damage && !rocks.length && !(env.flood > 0) && (mendT -= dt) <= 0) mend();   // not while the streets are under water
     if (on) { box.classList.toggle('busy', rocks.length > 0 || flash > 0 || shake > 0.2); for (const s of spots) { _v.set(s.x, s.y, s.z).project(H.camera); const el = s.el, show = _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05; el.hidden = !show; if (show) el.style.transform = `translate(${(_v.x + 1) / 2 * innerWidth}px,${(1 - _v.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
       const n = $('doomnote'), txt = damage ? `Phố tự dựng lại sau ${Math.ceil(Math.max(0, mendT))} giây` : 'Chạm vào một ghim để thả thiên thạch'; if (n.textContent !== txt) n.textContent = txt; }
   }
@@ -174,5 +178,7 @@ export function buildDisaster(H, V, env, cast, traffic, ctx) {
   $('doom').onclick = () => setOn(!on);
   $('shower').onclick = () => { const left = spots.filter((s) => s.key !== 'lake').sort(() => Math.random() - 0.5).slice(0, 5); left.forEach((s, i) => later.push({ t: i * 0.9, f: () => drop(s.x, s.z, false) })); };
   $('mend').onclick = () => mend();
-  return { step, drop, mend, setOn, spots, get on() { return on; }, get damage() { return damage; } };
+  /** What flood.js shares: the paper pieces, the falling, the flash, and the mending. */
+  const kit = { shards, blocks, fires, puffs, emitters, wrecks, topple, knock, say, walkers, hinges, palette, rest, onMend, mend, flash: (v) => { flash = Math.max(flash, v); }, hurt: () => { damage = true; mendT = MEND; }, setMend: (s) => { mendT = s; }, get mendLeft() { return mendT; }, get damage() { return damage; } };
+  return { step, drop, mend, setOn, spots, kit, get on() { return on; }, get damage() { return damage; } };
 }

@@ -21,3 +21,67 @@ button:hover { background: #2f757a; }
 #flash { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fffbe8 0%, #ffe2b0 45%, rgba(255, 150, 60, .7) 100%); }
 #rocks.busy .pin { opacity: .3; transition: opacity .3s; }
 @media (max-height: 480px) { #doomkit { padding: 5px 7px; } #doomkit p { display: none; } }
+/* Storm and flood (js/city/flood.js): its button and panel, the water gauge, the lifebuoy pins over people waiting on roofs. */
+#flood { display: block; margin-top: 8px; min-height: 42px; padding: 0 16px; font-size: 14px; background: #2f5f8a; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(40, 15, 5, .5); } #flood:hover { background: #3a73a5; } #flood[aria-pressed=true] { background: #3f7d5c; }
+#doom, #flood { display: inline-block; margin-right: 6px; }
+#floodkit { margin-top: 8px; padding: 8px 10px; color: var(--ink); background: linear-gradient(#eef3ec, #d6e2d8); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 10px rgba(40, 15, 5, .4); }
+#floodkit p { margin: 0 0 7px; font-size: 13px; font-weight: 700; } #floodkit small { display: block; margin-top: 4px; font-size: 12px; } #storm[aria-pressed=true] { background: #2f5f8a; }
+#floodkit .tide { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; font-weight: 700; } #tide { flex: 1; accent-color: #2f6f8a; min-height: 28px; }
+.flood #play, .flood #hint, .flood #doom, .doom #flood, .quest #flood, .quest #floodkit { display: none; }
+#rocks .pin.help i { background: radial-gradient(circle, transparent 38%, #fbf7ec 40%, #fbf7ec 62%, transparent 64%), conic-gradient(#c43c2a 0 25%, #fbf7ec 0 50%, #c43c2a 0 75%, #fbf7ec 0); border-color: #7a2018; box-shadow: 0 0 0 5px rgba(80, 160, 220, .3), 0 3px 6px rgba(40, 15, 5, .5); }
+#rocks .pin.help[disabled] { opacity: .75; } #rocks .pin.help[disabled] i { animation: none; }
+@media (max-height: 480px) { #floodkit { padding: 5px 7px; } #floodkit small { display: none; } }
+.flood #rocks .pin:not(.help) { display: none; }
+/* Tornado (js/city/tornado.js): its button and panel. */
+#twist { display: inline-block; margin-top: 8px; min-height: 42px; padding: 0 16px; font-size: 14px; background: #5a5148; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(40, 15, 5, .5); } #twist:hover { background: #71665a; } #twist[aria-pressed=true] { background: #3f7d5c; }
+#twistkit { margin-top: 8px; padding: 8px 10px; color: var(--ink); background: linear-gradient(#f1ede4, #dcd4c4); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 10px rgba(40, 15, 5, .4); }
+#twistkit p { margin: 0 0 7px; font-size: 13px; font-weight: 700; } #twistkit small { display: block; margin-top: 6px; font-size: 12px; }
+.twist #play, .twist #hint, .twist #doom, .twist #flood, .doom #twist, .flood #twist, .quest #twist, .quest #twistkit { display: none; }
+@media (max-height: 480px) { #twistkit { padding: 5px 7px; } #twistkit small { display: none; } }
+/* Earthquake (js/city/quake.js): its button and panel. */
+#quake { background: #6b4a2a; } #quake:hover { background: #845c36; } #quake[aria-pressed=true] { background: #3f7d5c; }
+#quakekit { padding: 8px 10px; color: var(--ink); background: linear-gradient(#f4ecdc, #e0cfae); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 10px rgba(40, 15, 5, .4); }
+#quakekit p { margin: 0 0 7px; font-size: 13px; font-weight: 700; } #quakekit small { display: block; margin-top: 4px; font-size: 12px; } #quakekit button { margin-top: 2px; }
+#quakekit .tide { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; font-weight: 700; } #quakemag { flex: 1; accent-color: #845c36; min-height: 28px; }
+.quake #play, .quake #hint, .quake #doom, .quake #flood, .quake #twist, .doom #quake, .flood #quake, .twist #quake, .quest #quake, .quest #quakekit { display: none; }
+@media (max-height: 480px) { #quakekit { padding: 5px 7px; } #quakekit small { display: none; } }
+/* The play buttons sit in a dock down the left; it folds to a rail of icons (js/city/main.js keeps the choice). The panels open beside it. */
+#quest { --dockw: 196px; display: flex; align-items: flex-end; gap: 8px; max-width: none; } #quest.slim { --dockw: 56px; }
+#quest { pointer-events: none; } #dock, #kits > * { pointer-events: auto; }   /* the empty room beside the dock still lets the town be dragged */
+#dock { display: flex; flex-direction: column; gap: 6px; width: var(--dockw); box-sizing: border-box; padding: 6px; background: rgba(18, 58, 61, .6); border: 2px solid var(--gold); border-radius: 8px; box-shadow: 0 4px 12px rgba(10, 30, 30, .45); }
+#dock > button, #dock > a { display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; min-height: 40px; margin: 0; padding: 0 10px; font-size: 14px; line-height: 1.15; text-align: left; border: 2px solid var(--gold); border-radius: 4px; box-shadow: 0 2px 6px rgba(40, 15, 5, .4); }
+#dock > button::before, #dock > a::before { content: ''; flex: none; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+#dockbtn { background: #1d4c50; font-size: 13px; } #dock .sect { margin: 3px 2px -2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #f3e3b6; }
+#dock #bar { flex-wrap: wrap; margin-top: 2px; }
+#kits { display: flex; flex-direction: column; gap: 8px; width: min(300px, calc(100vw - 2 * var(--edge) - var(--dockw) - 40px)); } @media (max-width: 900px) { #kits { width: min(300px, calc(100vw - 2 * var(--edge) - var(--dockw) - 86px)); } }   /* clear of the camera column */ #kits > div { margin-top: 0; } #kits { align-self: flex-start; }   /* beside the top of the dock, clear of the plate */
+#quest.slim #dock > button, #quest.slim #dock > a { width: 40px; min-height: 40px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+#quest.slim #dock > button::before, #quest.slim #dock > a::before { width: 22px; height: 22px; } #quest.slim #dockbtn::before { transform: scaleX(-1); }
+#quest.slim .sect { height: 2px; margin: 2px 3px; font-size: 0; background: var(--gold); } #quest.slim #bar { flex-direction: column; } #quest.slim #bar button { width: 40px; min-height: 40px; }
+@media (max-height: 560px) { #dock { display: grid; grid-template-columns: 1fr 1fr; width: calc(var(--dockw) * 1.9); } #quest.slim #dock { grid-template-columns: 40px 40px; width: auto; } #dock .sect, #dock #bar { grid-column: 1 / -1; } #quest.slim #bar { flex-direction: row; } }
+.quest #quest { flex-direction: column-reverse; align-items: flex-start; } .quest #dockbtn, .quest #dock .sect { display: none; }
+.quest #dock { width: auto; padding: 0; background: none; border: 0; box-shadow: none; } .quest #kits { width: min(330px, calc(100vw - 2 * var(--edge) - 72px)); } .quest #quest.slim #bar { flex-direction: row; }
+#dockbtn { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M13 6l-6 6 6 6M19 6l-6 6 6 6'/></svg>"); }
+#travel { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11l9-7 9 7M6 9.5V20h12V9.5M10 20v-5h4v5'/></svg>"); }
+#play { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 9l9-5 9 5z'/><path d='M12 9v1M12 13v4M8 21l4-4 4 4M7.5 14.5h9'/></svg>"); }
+#doom { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='8.5' cy='15.5' r='4.5'/><path d='M12 12l8-8M13.5 16l7-4.5M8 11l4-7.5'/></svg>"); }
+#flood { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 8c3-2.5 6 2.5 10 0s7-2.5 10 0M2 13c3-2.5 6 2.5 10 0s7-2.5 10 0M2 18c3-2.5 6 2.5 10 0s7-2.5 10 0'/></svg>"); }
+#twist { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h18M5 8.5h13M8 13h9M9 17.5h5M11 21h2'/></svg>"); }
+#quake { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 12h4l2-6 3 12 3-15 3 11 1.5-2H22'/></svg>"); }
+/* The tower fire (js/city/blaze.js): one press sets the Bitexco tower burning; the button waits while the helicopters put it out. */
+#blaze { background: #a8401f; } #blaze:hover { background: #c04f28; } #blaze:disabled { background: #7a5a48; cursor: progress; }
+.doom #blaze, .flood #blaze, .twist #blaze, .quake #blaze, .quest #blaze { display: none; }
+#blaze { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3c.6 3.6 5 5.4 5 10a5 5 0 0 1-10 0c0-2.6 1.4-4 2.4-5.6.4 1.8 1.2 2.8 2.6 3.3C12.4 8.6 11.2 6 12 3z'/></svg>"); }
+/* Bờm and the disasters (js/city/roam.js): a button to roam the town free, and a little panel with a map to bring disasters down near Bờm. */
+#roam { background: #8a4a2a; } #roam:hover { background: #a55a33; }
+.quest #roam, .doom #roam, .flood #roam, .twist #roam, .quake #roam, body:not(.roam) #bomkit, .talking #bomkit { display: none; }
+.roam #goal { margin-bottom: 6px; font-size: 14px; }
+#bomkit { padding: 8px 10px; color: var(--ink); background: linear-gradient(#f9f1db, #ead9ae); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 10px rgba(40, 15, 5, .4); }
+#bomnote { margin: 0 0 6px; font-size: 12px; font-weight: 700; }
+#minimap { display: block; width: 100%; max-width: 224px; height: auto; margin: 0 auto 6px; border: 2px solid #8a6a3a; border-radius: 4px; background: #cfdcd2; cursor: crosshair; touch-action: manipulation; }
+#bomkit .aim, #bomkit .acts { display: flex; flex-wrap: wrap; gap: 5px; } #bomkit .aim { margin-bottom: 6px; }
+#bomkit button { min-height: 32px; margin: 0; padding: 0 9px; font-size: 12px; } #bomkit button:disabled { opacity: .55; cursor: default; }
+#bomnear[aria-pressed=true] { background: #3f7d5c; } #bomgo { background: #1d4c50; }
+#bomkit [data-dis=doom] { background: #7a2f1c; } #bomkit [data-dis=quake] { background: #6b4a2a; } #bomkit [data-dis=twist] { background: #5a5148; } #bomkit [data-dis=flood] { background: #2f5f8a; } #bomkit [data-dis=blaze] { background: #a8401f; } #bomkit [data-dis=mend] { background: #7a6a58; }
+@media (max-width: 900px), (max-height: 600px) { #minimap { max-width: 150px; } #bomnote { display: none; } #bomkit { padding: 6px 7px; } }
+#roam { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z'/><circle cx='12' cy='12' r='2.6'/></svg>"); }
+@media (max-width: 600px) { #bomkit { display: grid; grid-template-columns: 112px 1fr; gap: 5px; align-items: start; } #minimap { grid-row: span 2; max-width: 112px; margin: 0; } #bomkit .aim { margin: 0; } #bomkit button { min-height: 28px; padding: 0 6px; font-size: 11px; } .roam #task small, .roam #goal { display: none; } }

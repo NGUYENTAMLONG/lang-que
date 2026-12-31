@@ -44,13 +44,33 @@
 
 <div id="plate"><button id="auto" aria-pressed="true" title="Cho giờ tự trôi hoặc dừng lại"></button><div><strong>Thành phố bên hồ</strong><span id="status" aria-live="off"></span></div><button id="fold" title="Gấp bức tranh lại hoặc mở ra">Gấp tranh</button></div>
 <div id="quest" role="group" aria-label="Nhiệm vụ">
-  <a id="travel" href="index.html">Về làng</a>
-  <button id="play">Nhập vai: Bờm lên phố</button>
-  <button id="doom" aria-pressed="false">Thiên thạch</button>
-  <div id="doomkit" role="group" aria-label="Thiên thạch" hidden><p id="doomnote" aria-live="polite"></p><button id="shower">Mưa thiên thạch</button> <button id="mend">Dựng lại phố</button></div>
+ <div id="dock" role="group" aria-label="Nút chơi">
+  <button id="dockbtn" aria-expanded="true" aria-controls="dock" title="Thu gọn thanh nút">Thu gọn</button>
+  <a id="travel" href="index.html" title="Về làng">Về làng</a>
+  <button id="play" title="Nhập vai: Bờm lên phố">Nhập vai: Bờm lên phố</button>
+  <button id="roam" title="Đóng vai Bờm đi khắp phố, tự gọi thiên tai và xem cận cảnh">Bờm xem thiên tai</button>
+  <small class="sect">Thiên tai</small>
+  <button id="doom" aria-pressed="false" title="Thiên thạch">Thiên thạch</button>
+  <button id="flood" aria-pressed="false" title="Bão lũ">Bão lũ</button>
+  <button id="twist" aria-pressed="false" title="Lốc xoáy">Lốc xoáy</button>
+  <button id="quake" aria-pressed="false" title="Động đất">Động đất</button>
+  <button id="blaze" title="Cháy tháp Bitexco: trực thăng cứu hỏa bay tới dập lửa">Cháy tháp</button>
   <div id="bar" role="group" aria-label="Tiện ích"><button id="photo" title="Chụp ảnh" aria-label="Chụp ảnh"><svg viewBox="0 0 24 24"><path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg></button><button id="sound" title="Âm thanh" aria-label="Âm thanh"><svg viewBox="0 0 24 24"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/><path class="no" d="M3 3l18 18"/></svg></button></div>
+ </div>
+ <div id="kits">
+  <div id="quakekit" role="group" aria-label="Động đất" hidden><p id="quakenote" aria-live="polite"></p><button id="quaker">Gây động đất</button> <button id="still">Dừng rung</button> <button id="quakefix">Dựng lại phố</button>
+    <label class="tide">Độ mạnh <input id="quakemag" type="range" min="35" max="100" value="75"></label><small>Chạm vào chỗ nào trên phố là tâm chấn ở đó. Sau trận chính còn vài dư chấn.</small></div>
+  <div id="twistkit" role="group" aria-label="Lốc xoáy" hidden><p id="twistnote" aria-live="polite"></p><button id="twister">Thả lốc xoáy</button> <button id="calm">Tan lốc</button><small>Chạm vào chỗ nào trên phố là lốc xoáy từ trên mây đổ xuống chỗ đó (tối đa 3 cơn).</small></div>
+  <div id="floodkit" role="group" aria-label="Bão lũ" hidden><p id="floodnote" aria-live="polite"></p><button id="storm" aria-pressed="false">Gọi bão</button> <button id="zap">Gọi sét</button> <button id="drain">Rút nước</button>
+    <label class="tide">Mực nước <input id="tide" type="range" min="0" max="100" value="0"></label><small>Chạm vào phố để sét đánh. Chạm ghim <b>Cứu!</b> để gửi xuồng.</small></div>
+  <div id="doomkit" role="group" aria-label="Thiên thạch" hidden><p id="doomnote" aria-live="polite"></p><button id="shower">Mưa thiên thạch</button> <button id="mend">Dựng lại phố</button></div>
+  <div id="bomkit" role="group" aria-label="Bảng thiên tai của Bờm"><p id="bomnote" aria-live="polite"></p>
+    <canvas id="minimap" width="224" height="176" role="img" aria-label="Bản đồ nhỏ của phố: chấm đỏ là Bờm, chạm để chọn chỗ gây thiên tai"></canvas>
+    <div class="aim"><button id="bomnear" aria-pressed="true">Trước mặt Bờm</button><button id="bomgo" disabled>Bờm chạy tới đó</button></div>
+    <div class="acts"><button data-dis="doom">Thiên thạch</button><button data-dis="quake">Động đất</button><button data-dis="twist">Lốc xoáy</button><button data-dis="flood">Bão lũ</button><button data-dis="blaze">Cháy tháp</button><button data-dis="mend">Dựng lại phố</button></div></div>
   <div id="task"><small>Nhiệm vụ</small><b id="goal" aria-live="polite"></b>
     <div id="views" role="group" aria-label="Kiểu nhìn"><button data-view="top">Trên cao</button><button data-view="back">Theo sau</button><button data-view="eyes">Mắt Bờm</button><button id="pace" title="Đổi tốc độ đi"></button><button id="quit" title="Thôi nhiệm vụ, về ngắm phố">Thoát</button></div></div>
+ </div>
 </div>
 <button id="act" hidden>Gạt cầu dao</button>
 <div id="mark" hidden aria-hidden="true"><svg viewBox="-30 -30 60 60"><path class="pin" d="M0 26L-9 12H9z" fill="#c43c2a"/><circle r="17" fill="#e0aa3c" stroke="#8a2a1c" stroke-width="3.5"/><path d="M0-9V3M0 8.6v.1" stroke="#5a1810" stroke-width="5" stroke-linecap="round"/></svg><span></span></div>
@@ -68,7 +88,7 @@
 <div id="flash" aria-hidden="true"></div>
 <div id="bubbles" aria-live="polite"></div>
 <div id="tip" aria-hidden="true"></div>
-<div id="hint"><em>Kéo tranh</em> hoặc giữ <em>phím mũi tên</em> để bay khắp phố, <em>kéo chuột phải</em> để xoay, <em>lăn chuột</em> để lại gần hay ra xa. Kéo <em>mặt trời</em> sang ngang, kéo <em>đám mây</em> và <em>chong chóng</em> xuống. Chạm vào mọi thứ xem sao nhé!</div>
+<div id="hint"><em>Giữ chuột và kéo</em> để xoay phố đủ 360 độ và nghiêng lên xuống, <em>kéo chuột phải</em>, hai ngón tay hoặc giữ <em>phím mũi tên</em> để bay khắp phố, <em>lăn chuột</em> hoặc nút <em>+ −</em> để lại gần hay ra xa. Kéo <em>mặt trời</em> sang ngang, kéo <em>đám mây</em> và <em>chong chóng</em> xuống. Chạm vào mọi thứ xem sao nhé!</div>
 
 <div id="loading"><div><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 62h104" stroke="#235a5e" stroke-width="3" stroke-linecap="round"/><g class="pop a"><path d="M24 62V26h20v36zM74 62V34h18v28z" fill="#d9694a"/></g><g class="pop b"><path d="M48 62V10h22v52z" fill="#e0aa3c"/><path d="M53 18h4v5h-4zM61 18h4v5h-4zM53 30h4v5h-4zM61 30h4v5h-4zM53 42h4v5h-4zM61 42h4v5h-4z" fill="#fff6dd"/></g></svg><p>Đang dựng phố…</p></div></div>
 <script type="module" src="js/travel.js"></script>

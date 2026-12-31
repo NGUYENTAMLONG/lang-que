@@ -6,13 +6,20 @@ import { openPrints } from '../prints.js';
 import { buildSky } from '../sky.js';
 import { buildCamera, cameraState } from '../camera.js';
 import { C } from './art.js';
-import { buildCity, deckY, onWater, onRoad, LAKE } from './map.js';
+import { buildCity, deckY, onWater, onRoad, onRiver, LAKE } from './map.js';
 import { buildTraffic } from './traffic.js';
 import { buildActors } from './actors.js';
 import { buildShow } from './show.js';
 import { buildQuest } from './quest.js';
 import { oneDraw } from './batch.js';
 import { buildDisaster } from './disaster.js';
+import { buildFlood } from './flood.js';
+import { buildTornado } from './tornado.js';
+import { buildQuake } from './quake.js';
+import { buildBlaze } from './blaze.js';
+import { buildRoam } from './roam.js';
+import { buildPark } from './park.js';
+import { buildRescue } from './rescue.js';
 import { PHONE, lighter } from '../device.js';
 import { buildSound } from '../sound.js';
 import { buildBar, buildPhoto, pace } from '../share.js';
@@ -48,16 +55,22 @@ async function main() {
   H.cam = cameraState();
   let sound; const photo = buildPhoto({ H, sound: { play: (...a) => sound.play(...a) } });
   const V = buildCity(H), traffic = buildTraffic(H, V, env);
-  let sky, quest, cam, show, rescale = 0, frame = 0, tidy = 0; const fx = { ripple: (...a) => sky.ripple(...a) };
-  const cast = buildActors(H, V, env, fx, traffic), { actors } = cast;
+  let sky, quest, roam, cam, show, rescale = 0, frame = 0, tidy = 0; const fx = { ripple: (...a) => sky.ripple(...a) };
+  const cast = buildActors(H, V, env, fx, traffic), { actors } = cast, park = buildPark(H, V, env, actors);
   const doom = buildDisaster(H, V, env, cast, traffic, { get sky() { return sky; }, get sound() { return sound; }, get quest() { return quest; }, get cam() { return cam; }, say: (...a) => say(...a) });
+  const flood = buildFlood(H, V, env, cast, traffic, { get sky() { return sky; }, get sound() { return sound; }, get quest() { return quest; }, get cam() { return cam; } }, doom.kit);
+  const twist = buildTornado(H, V, env, cast, traffic, { get sky() { return sky; }, get sound() { return sound; }, get quest() { return quest; }, get cam() { return cam; } }, doom.kit);
+  const quake = buildQuake(H, V, env, cast, traffic, { get sky() { return sky; }, get sound() { return sound; }, get quest() { return quest; }, get cam() { return cam; } }, doom.kit);
+  const blaze = buildBlaze(H, V, env, cast, { get sky() { return sky; }, get sound() { return sound; }, get cam() { return cam; }, get quest() { return quest; }, say: (...a) => say(...a) }, doom.kit);
+  V.onFall = (a) => doom.kit.knock(a, (Math.random() - 0.5) * 3, 1, (Math.random() - 0.5) * 3);   // off the footbridge as it folds
+  const rescue = buildRescue(H, V, env, cast, traffic, doom.kit, { get sky() { return sky; }, get sound() { return sound; }, say: (...a) => say(...a) });
   H.renderer.shadowMap.autoUpdate = false; onePiece(H.scene);
   H.onStep((t, dt) => {
     if (rescale) { H.setRenderScale(rescale); rescale = 0; }   // here, before the frame is drawn: resizing clears the canvas
     if (frame++ % 3 === 0 || H.cam.turning) H.renderer.shadowMap.needsUpdate = true; if (!quest) return;
-    sky.step(t, dt); quest.step(dt); traffic.step(t, dt, actors); cast.step(t, dt); doom.step(dt, t); lake(t, dt); H.folded = env.folded; show.step(dt, t); ui(dt); sound.step(dt); walk(dt); photo.step();
+    sky.step(t, dt); quest.step(dt); traffic.step(t, dt, actors); cast.step(t, dt); doom.step(dt, t); flood.step(dt, t); twist.step(dt, t); quake.step(dt, t); V.pit.step(dt, t, { env, quest }); V.bitexco.step(dt, t, env); blaze.step(dt, t); roam.step(dt); rescue.step(dt); park.step(dt, t); lake(t, dt); H.folded = env.folded; show.step(dt, t); ui(dt); sound.step(dt); walk(dt); photo.step();
     if (!env.folded) { V.crane.arm.rotation.y += V.crane.v * dt; V.crane.v += (0.12 - V.crane.v) * dt * 0.5; V.crane.arm.position.y = 16; V.crane.arm.rotation.z = Math.sin(t * 0.7) * 0.004 * (1 + env.wind * 3); }
-    if ((tidy -= dt) <= 0 && !env.folded) { tidy = 0.2; const c = H.camera.position; quest.on && !quest.orbit ? V.unveil(c, quest.hero.pos.x, quest.hero.pos.z, cam.eyes ? null : 1.2) : V.unveil(c, cam.now.x, cam.now.z, Math.min(8, cam.now.dist * 0.1)); }
+    if ((tidy -= dt) <= 0 && !env.folded) { tidy = 0.2; const c = H.camera.position; quest.on && !quest.orbit ? V.unveil(c, quest.hero.pos.x, quest.hero.pos.z, cam.eyes ? null : 1.2) : V.unveil(c, 0, 0, null); }
   });
   H.start();
   const before = new Set(H.scene.children); sky = buildSky(H, V, env); for (const o of H.scene.children) if (!before.has(o) && o.name === 'river') o.visible = false;   // the village river's ripples
@@ -65,11 +78,14 @@ async function main() {
   let feet = 0, foot = 0; const walk = (dt) => { if (quest.on && quest.hero.mode === 'walk' && (feet -= dt) <= 0) { feet = 0.27 / pace(); sound.foot(foot++, env.rain > 0.3 ? 'water' : 'path'); } };
   addEventListener('click', (e) => { if (e.target.closest?.('button, summary, a')) sound.play('thunk', { k: 0.12 }); });
   show = buildShow(H, (name, x, z) => sound.play(name, { at: [x, z], k: name === 'boom' ? 0.4 : 0.3, reach: 70 }));
-  const FRIENDS = ['Xe buýt số 9', 'Cô chạy bộ', 'Cô hàng rong', 'Anh giao hàng', 'Khách du lịch', 'Cô dắt chó', 'Anh phát bưu phẩm', 'Cô chở hoa', 'Thuyền thiên nga'];
-  cam = buildCamera(H, V, { world: { x: 0, z: -3, rx: 52, rz: 42 }, wide: { pitch: 47, dist: 118, x: 0, z: 1 }, actors: [...actors, ...traffic.fleet], onFollow: (a) => { $('follow').setAttribute('aria-pressed', !!a); $('followname').textContent = a ? a.name : 'Đi theo'; } });
+  const FRIENDS = ['Xe buýt số 9', 'Xích lô', 'Thuyền chở cát', 'Xe cứu hỏa', 'Cô chạy bộ', 'Cô hàng rong', 'Anh giao hàng', 'Khách du lịch', 'Cô dắt chó', 'Anh phát bưu phẩm', 'Cô chở hoa', 'Thuyền thiên nga', 'Anh sinh viên'];
+  cam = buildCamera(H, V, { world: { x: 0, z: -3, rx: 52, rz: 42 }, wide: { pitch: 47, dist: 118, x: 0, z: 1 }, orbit: true, tilt: [22, 56], actors: [...actors, ...traffic.fleet], onFollow: (a) => { $('follow').setAttribute('aria-pressed', !!a); $('followname').textContent = a ? a.name : 'Đi theo'; } });
   Object.assign(cam.now, HOME); Object.assign(cam.want, HOME);
   const village = cam.home; cam.home = () => { village(); Object.assign(cam.want, HOME, { yaw: cam.want.yaw }); };
   $('left').onclick = () => cam.quarter(1); $('right').onclick = () => cam.quarter(-1); $('in').onclick = () => cam.zoom(0.8); $('out').onclick = () => cam.zoom(1.25);
+  // the dock of play buttons folds to a rail of icons; a phone or a short window starts with it folded, the choice is kept for the next visit
+  const dock = (slim, keep) => { $('quest').classList.toggle('slim', slim); const b = $('dockbtn'); b.setAttribute('aria-expanded', !slim); b.title = slim ? 'Mở rộng thanh nút' : 'Thu gọn thanh nút'; b.textContent = slim ? 'Mở rộng' : 'Thu gọn'; if (keep) try { localStorage.setItem('city-dock', slim ? 'slim' : 'wide'); } catch { /* private mode: not kept */ } };
+  { let kept = null; try { kept = localStorage.getItem('city-dock'); } catch { /* not kept */ } dock(kept ? kept === 'slim' : innerWidth < 900 || innerHeight < 600); } $('dockbtn').onclick = () => dock(!$('quest').classList.contains('slim'), true);
   $('wide').onclick = () => { cam.want.dist > 115 ? cam.home() : cam.wide(); }; $('follow').onclick = () => cam.followNext(FRIENDS); $('home').onclick = () => cam.home();
 
   // ---- the lake: pale strokes that rock on the water, rings in the rain ------------------------------------------------------------------
@@ -112,26 +128,27 @@ async function main() {
   function hit(mx, my) {
     let best = null, bd = 1; const u0 = innerHeight / (2 * Math.tan(H.camera.fov * Math.PI / 360)), dir = H.camera.getWorldDirection(new THREE.Vector3());
     const near = (x, y, z, rad, o) => { const far = _v.set(x, y, z).sub(H.camera.position).dot(dir); if (far < 0.5) return; const p = project([x, y, z]), d = Math.hypot(p.x - mx, p.y - my) / Math.max(18, rad * u0 / far); if (d < bd) { bd = d; best = o; } };
-    for (const a of actors) if (a.h.group.visible && a.h.p > 0.5 && !(quest.on && a.hero)) near(a.pos.x, a.P.h * a.s * 0.5 + a.hop, a.pos.z, Math.max(0.8, a.P.h * a.s * 0.5), { name: a.name, actor: a });
+    for (const a of actors) if (a.h.group.visible && a.h.p > 0.5 && !(quest.on && a.hero)) near(a.pos.x, a.pos.y + a.P.h * a.s * 0.5 + a.hop, a.pos.z, Math.max(0.8, a.P.h * a.s * 0.5), { name: a.name, actor: a });
     if (best) return best;
-    for (const v of traffic.fleet) if (v.h.group.visible && v.k > 0.5) near(v.pos.x, v.tall * 0.5, v.pos.z, v.box ? v.len * 0.45 : 1.5, { name: v.name, car: v }); if (best) return best;
+    for (const v of traffic.fleet) if (v.h.group.visible && v.k > 0.5) near(v.pos.x, v.pos.y + v.tall * 0.5, v.pos.z, v.box ? v.len * 0.45 : 1.5, { name: v.name, car: v }); if (best) return best;
     for (const s of V.signals) near(s.x, 4, s.z, 1, { name: 'Đèn giao thông', signal: s, at: [s.x, 5, s.z] });
     for (const t of V.trees) if (t.h.p > 0.5) { const top = { areca: 5.4, tree: 4 }[t.kind] * (t.h.pivot.children[0].scale.x || 1); near(t.h.x, top, t.h.z, { areca: 1.5, tree: 2 }[t.kind], { name: t.name, tree: t, at: [t.h.x, top, t.h.z] }); }
     for (const q of Object.values(V.places)) if (q.h.p > 0.5) { const [x, y, z] = q.mid, n = y > 9 ? 3 : 1; for (let i = 0; i < n; i++) near(x, y * (n === 1 ? 0.5 : 0.25 + i * 0.25), z, n === 1 ? q.r : Math.min(q.r, 4.6), { name: q.name, place: q, at: [x, y, z] }); } if (best) return best;
     const g = H.groundAt(mx / innerWidth * 2 - 1, 1 - my / innerHeight * 2); if (!g) return null;
-    return deckY(g.x, g.z) ? { name: 'Cầu son', bridge: [g.x, g.z] } : onWater(g.x, g.z) ? { name: 'Hồ', water: [g.x, g.z] } : { ground: [g.x, g.z] };
+    return deckY(g.x, g.z) ? { name: 'Cầu son', bridge: [g.x, g.z] } : onWater(g.x, g.z) ? { name: 'Hồ', water: [g.x, g.z] } : onRiver(g.x, g.z) && !onRoad(g.x, g.z) ? { name: 'Sông', water: [g.x, g.z] } : { ground: [g.x, g.z] };
   }
   const say = (text, at) => { const el = document.createElement('div'); el.innerHTML = '<span></span>'; el.firstChild.textContent = text; $('bubbles').append(el); bubbles.add({ el, at, t: 2.1 }); }, over = (v) => () => [v.pos.x, v.tall + 0.8, v.pos.z];
   V.hoot = (v) => { sound.play('horn', { at: [v.pos.x, v.pos.z], k: 0.3 }); say(onRoad(quest.hero.pos.x, quest.hero.pos.z) ? 'Bíp bíp! Cẩn thận nhé!' : 'Bíp bíp!', over(v)); };
   const bounce = (h, k = 1) => { h.spring.v += k; h.spring.atRest = false; h.spring.locked = true; }, cheer = (f) => { for (const a of actors) if (a.kind === 'person' && !a.hidden && f(a)) { a.jump = 1; a.wave = 2; } }, PAPER = [C.red, C.gold, C.rose, C.teal];
-  const DO = { stage: () => { cheer((a) => Math.hypot(a.pos.x + 4, a.pos.z - 19) < 16); sky.leaves(-8.6, 5, 22, { count: 40, colors: PAPER }); show.rocket(-8, 24); }, school: () => cheer((a) => a.name === 'Học sinh' || a.name === 'Cô giáo'), cine: () => sky.leaves(28.6, 6, -11, { count: 30, colors: [C.gold, C.cream] }), phun: () => { for (let i = 0; i < 4; i++) sky.spray(2 + i * 0.6, 21); }, crane: () => { V.crane.v = 1.1; }, ga: () => { traffic.rail.wait = 0; }, clock: () => { env.hour = (env.hour + 1) % 24; }, den: () => sky.leaves(6, 4, -8, { count: 16, colors: [C.gold, C.leafLight] }), bank: () => sky.leaves(-33, 10, -28, { count: 26, colors: [C.gold] }) };
+  const DO = { stage: () => { cheer((a) => Math.hypot(a.pos.x + 4, a.pos.z - 19) < 16); sky.leaves(-8.6, 5, 22, { count: 40, colors: PAPER }); show.rocket(-8, 24); }, school: () => cheer((a) => a.name === 'Học sinh' || a.name === 'Cô giáo'), cine: () => sky.leaves(28.6, 6, -11, { count: 30, colors: [C.gold, C.cream] }), phun: () => { for (let i = 0; i < 4; i++) sky.spray(2 + i * 0.6, 21); }, crane: () => { V.crane.v = 1.1; }, ga: () => { traffic.rail.wait = 0; }, clock: () => { env.hour = (env.hour + 1) % 24; }, den: () => sky.leaves(6, 4, -8, { count: 16, colors: [C.gold, C.leafLight] }), bank: () => sky.leaves(-33, 10, -28, { count: 26, colors: [C.gold] }), chim: () => park.shoo(),
+    opera: () => { cheer((a) => Math.hypot(a.pos.x - 22.9, a.pos.z + 28.6) < 6); sky.leaves(22.9, 9, -31, { count: 34, colors: [C.gold, C.red, C.cream] }); }, cho: () => sky.leaves(46.8, 4, 23.6, { count: 20, colors: [C.coral, C.gold, '#d23f6a', C.leaf] }), pitch: () => park.shoot(), ham: () => V.pit.peek(8), bitexco: () => { V.bitexco.call(); const [x, , z] = V.places.bitexco.mid; cheer((q) => Math.hypot(q.pos.x - x, q.pos.z - z) < 10); }, over: () => { for (const a of actors) if (a.up) { a.wave = 2; a.jump = 1; } } };
   function touch(o) {
-    if (!o) return; hideHint();
-    if (o.actor) { const a = o.actor; sound.voiceOf(a); say(cast.poke(a), () => [a.pos.x, a.P.h * a.s + a.hop + 0.3, a.pos.z]); }
+    if (!o) return; hideHint(); if (flood.tap(o) || twist.tap(o) || quake.tap(o)) return;   // a disaster panel is open: lightning, or a tornado, where it was touched
+    if (o.actor) { const a = o.actor; sound.voiceOf(a); say(cast.poke(a), () => [a.pos.x, a.pos.y + a.P.h * a.s + a.hop + 0.3, a.pos.z]); }
     else if (o.car) { sound.play('horn', { k: 0.3 }); say(traffic.poke(o.car), over(o.car)); }
     else if (o.signal) { sound.play('rim', { k: 0.3 }); traffic.skip(); bounce(o.signal.h, 1.6); say('Tạch! Sắp đổi đèn...', () => o.at); }
     else if (o.tree) { sound.play('rustle', { k: 0.25 }); sky.leaves(...o.at); bounce(o.tree.h, 2.2); say('Xào xạc...', () => o.at); }
-    else if (o.place) { const q = o.place; q.si = ((q.si ?? -1) + 1) % q.says.length; say(q.says[q.si], () => o.at); bounce(q.h, 0.7); if (/^(food|ngo|S0)/.test(q.key)) env.smoke = 10; (DO[q.key] || (() => sky.leaves(...o.at, { count: 12, colors: PAPER })))(); }
+    else if (o.place) { const q = o.place; q.si = ((q.si ?? -1) + 1) % q.says.length; say(q.says[q.si], () => o.at); bounce(q.h, 0.7); if (/^(food|ngo|S0|xoi|pho)/.test(q.key)) env.smoke = 10; (DO[q.key] || (() => sky.leaves(...o.at, { count: 12, colors: PAPER })))(); }
     else if (o.water) { sound.play('splash', { k: 0.35 }); const w = cast.splash(...o.water); sky.spray(...o.water); if (w) say(w, () => [o.water[0], 2, o.water[1]]); }
     else if (o.bridge) say('Cầu son đỏ thắm!', () => [o.bridge[0], 2.8, o.bridge[1]]);
     else sky.leaves(o.ground[0], 0.4, o.ground[1], { count: 8, scale: 0.8 });
@@ -149,8 +166,9 @@ async function main() {
   prints.done();
   $('loading').classList.add('off'); setTimeout(hideHint, 14000);
   quest = buildQuest({ H, V, env, cast, cam, sky, say, touch, clock: setAuto, traffic, show });
+  roam = buildRoam({ H, V, quest, doom, quake, twist, flood, blaze, say });
   buildBar({ sound, place: 'phố' });
   const drawn = oneDraw(H, V.sheet);
-  window.__game = { drawn, H, V, env, actors, cast, sky, cam, hit, touch, project, quest, traffic, show, sound, photo, doom };
+  window.__game = { drawn, H, V, env, actors, cast, sky, cam, hit, touch, project, quest, traffic, show, sound, photo, doom, flood, twist, quake, blaze, roam, park, rescue };
 }
 main().catch((e) => { console.error(e); document.querySelector('#loading p').textContent = 'Máy này chưa mở được tranh 3D (cần trình duyệt hỗ trợ WebGL 2).'; });

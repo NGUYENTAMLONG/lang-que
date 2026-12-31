@@ -16,8 +16,8 @@ const VIEWS = {
 /** H.cam is what the rest of the game reads: { yaw (radians), dist, at: [x, z], turning }. Make it before they start. */
 export const cameraState = () => ({ yaw: 0, dist: HOME.dist, at: [HOME.x, HOME.z], turning: false });
 
-export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pitch: 47, dist: 270, x: WORLD.x + 11, z: -10 } }) {   // world: where the view may fly (the village's, unless the scene says); wide: the whole-picture view
-  VIEWS.top.dist[1] = Math.max(190, wide.dist + 5);
+export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pitch: 47, dist: 270, x: WORLD.x + 11, z: -10 }, orbit = false, tilt = null }) {   // world: where the view may fly (the village's, unless the scene says); wide: the whole-picture view; orbit: from high up a plain drag turns and tilts, the right button slides; tilt: [lowest, steepest] pitch from high up
+  VIEWS.top.dist[1] = Math.max(190, wide.dist + 5); if (tilt) VIEWS.top.pitch = tilt;
   const WIDE = wide, LIMIT = { x: world.rx - 8, z: world.rz - 8 };
   const want = { ...HOME }, now = { ...HOME }, canvas = H.renderer.domElement;
   const turning = H.hinges.filter((h) => !h.fixed).map((h) => [h.group, h.group.rotation.y]); let met = actors.length;
@@ -66,7 +66,7 @@ export function buildCamera(H, V, { actors, onFollow, world = WORLD, wide = { pi
     const p = held.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y, m0 = held.size === 2 ? middle() : null; p.x = e.clientX; p.y = e.clientY;
     if (m0) { const m = middle(); slide(m.x - m0.x, m.y - m0.y); const tw = m.a - m0.a; if (Math.abs(tw) < 1) want.yaw += tw / D; if (m.d > 10) { zoom(spread / m.d); spread = m.d; } }
-    else if (held.size === 1) (!!(e.buttons & 2 || e.shiftKey) === (view === VIEWS.top) ? turn : slide)(dx, dy);
+    else if (held.size === 1) (!!(e.buttons & 2 || e.shiftKey) === (view === VIEWS.top && !orbit) ? turn : slide)(dx, dy);
   });
   for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, (e) => held.delete(e.pointerId));
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());

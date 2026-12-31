@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { C } from './art.js';
-import { inWorld, onRoad, zebraAt } from './map.js';
+import { inWorld, onRoad, zebraAt, pitWall, inPit } from './map.js';
 import { buildPace, pace } from '../share.js';
 
 const $ = (id) => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), { draw2: D, shade, drawnPiece } = P2;
@@ -12,10 +12,10 @@ const START = [9.8, 4], SPEED = 5.4, LOST = [[-14.2, -15.8, C.red], [17.8, -10.6
 
 export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traffic, show }) {
   const { actors, fold } = cast, hero = actors.find((a) => a.hero), named = (n) => actors.find((a) => a.name === n), home = hero.area;
-  let on = false, step = -1, lines = null, hourTo = null, beats = 0, party = 0, orbit = false, asked = 0;
+  let roaming = false, on = false, step = -1, lines = null, hourTo = null, beats = 0, party = 0, orbit = false, asked = 0;
 
   // ---- finding the way: one-unit squares, spread out from Bờm; the tarmac is closed except at the zebras --------------------------
-  const X0 = -55, Z0 = -44, W = 111, N = W * 86, free = (x, z, m = 0) => inWorld(x, z, 0.955) && !V.onWater(x, z, 0.25 + m) && !V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m), kerb = (x, z, m = 0) => free(x, z, m) && (!onRoad(x, z, 0.1) || !!zebraAt(x, z, 0));
+  const X0 = -55, Z0 = -44, W = 111, N = W * 86, free = (x, z, m = 0) => inWorld(x, z, 0.955) && !V.onWater(x, z, 0.25 + m) && !pitWall(x, z, 0.25 + m) && (inPit(x, z) || !V.obstacles.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.1 + m)), kerb = (x, z, m = 0) => free(x, z, m) && (!onRoad(x, z, 0.1) || !!zebraAt(x, z, 0));
   let open = null; const at = (i) => [X0 + i % W, Z0 + Math.floor(i / W)], sees = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < d; s += 0.3) if (!kerb(a[0] + (b[0] - a[0]) * s / d, a[1] + (b[1] - a[1]) * s / d, 0.08)) return false; return true; };
   function route(tx, tz) {
     open ??= Uint8Array.from({ length: N }, (_, i) => +kerb(...at(i), 0.15)); const me = [hero.pos.x, hero.pos.z], from = new Int32Array(N).fill(-1), queue = []; let seed = -1, best = -1, bd = 1e9;
@@ -72,8 +72,8 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
   function pull() { if (!STEPS[step]?.box || $('act').hidden) return; hero.wave = 0.7; hero.jump = 1; show.lights(++beats); say(['Tạch!', 'Tạch! Sáng rồi!', 'Bừng sáng!'][beats - 1], () => BOX.at); sky.leaves(BOX.at[0], 3, BOX.at[2], { count: 22, colors: [C.gold, C.cream] }); show.rocket(BOX.at[0] + 4, 24); if (beats === 3) { $('act').hidden = true; step = STEPS.length; setTimeout(() => { if (on && step === STEPS.length && !party) festival(); }, 900); } }
 
   // ---- the night of lights: the whole town comes down to the shore, and fireworks go up over the lake -----------------------------------------
-  const crowd = actors.filter((a) => a.kind === 'person' && !a.hero), gathered = () => crowd.some((a) => a.was);
-  function gather(yes) { crowd.forEach((a, i) => { if (yes === !!a.was) return; const x = -13 + (i % 13) * 2.15 + Math.floor(i / 13) * 0.6, z = 2.4 + Math.floor(i / 13) * 1.15, was = a.was; fold(a, false); a.mode = 'idle'; a.t = 9; if (yes) a.was = { pos: [a.pos.x, a.pos.z], area: a.area, route: a.route, act: a.act, look: a.look }; else a.was = null; setTimeout(() => { [a.pos.x, a.pos.z] = yes ? [x, z] : was.pos; Object.assign(a, yes ? { area: [x - 0.35, x + 0.35, z - 0.2, z + 0.2], route: null, act: i % 3 ? 'play' : 'dance' } : { area: was.area, route: was.route, act: was.act, look: was.look }); a.t = 0.1; }, 1000 + i * 90); }); }
+  const crowd = actors.filter((a) => a.kind === 'person' && !a.hero && !a.stay), gathered = () => crowd.some((a) => a.was);
+  function gather(yes) { crowd.forEach((a, i) => { if (yes === !!a.was) return; const cols = Math.ceil(crowd.length / 4), x = -13 + (i % cols) * 26 / (cols - 1) + Math.floor(i / cols) * 0.6, z = 2.4 + Math.floor(i / cols) * 1.15, was = a.was; fold(a, false); a.mode = 'idle'; a.t = 9; if (yes) a.was = { pos: [a.pos.x, a.pos.z], area: a.area, route: a.route, act: a.act, look: a.look }; else a.was = null; setTimeout(() => { [a.pos.x, a.pos.z] = yes ? [x, z] : was.pos; Object.assign(a, yes ? { area: [x - 0.35, x + 0.35, z - 0.2, z + 0.2], route: null, act: i % 3 ? 'play' : 'dance' } : { area: was.area, route: was.route, act: was.act, look: was.look }); a.t = 0.1; }, 1000 + i * 50); }); }
   function festival() {
     env.festival = true; env.rainT = 0; env.windT = Math.min(env.windT, 0.3); hourTo = 20.6; party = 0.001; show.fire(true); gather(true); cam.ride(null); orbit = true; hero.unseen = false; [hero.pos.x, hero.pos.z] = [0.6, 5.6]; hero.drive = null; hero.keep = true; hero.mode = 'idle'; hero.area = null; hero.act = 'play';
     Object.assign(cam.want, { x: LAKE[0], z: LAKE[1], y: 8, dist: 66, pitch: 19, yaw: Math.round(cam.want.yaw / 360) * 360 }); $('goal').textContent = wasGoal = 'Đêm ánh sáng, cả phố cùng vui!'; document.body.classList.add('party');
@@ -90,11 +90,17 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
   const views = [...document.querySelectorAll('[data-view]')], look = (v) => { if (orbit) return; cam.ride(hero, v); for (const b of views) b.setAttribute('aria-pressed', b.dataset.view === v); }; for (const b of views) b.onclick = () => look(b.dataset.view);
   function clear() { halt(); keys.clear(); if (gathered()) gather(false); env.festival = false; show.fire(false); show.lights(0); orbit = false; party = 0; document.body.classList.remove('party'); hourTo = null; $('act').hidden = $('mark').hidden = true; for (const a of actors) a.unseen = false; Object.assign(hero, { unseen: false, act: null, area: home, keep: false }); for (const { h } of cards) if (h.manual) { h.manual = false; if (!env.folded) H.fold(h, true, 0); } enter(-1); }
   function start() {
-    clear(); on = true; clock(false); document.body.classList.add('quest'); [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back'); hourTo = 8;
+    clear(); on = true; roaming = false; document.body.classList.remove('roam'); clock(false); document.body.classList.add('quest'); [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back'); hourTo = 8;
     speak([['Bờm lên phố', 'Bạn là Bờm, vừa xuống xe buýt với túi cốm của làng. Bấm xuống đất hay vào ai đó để Bờm đi tới, hoặc dùng các phím mũi tên. Cứ theo dấu chấm than vàng nhé!'], ['Bờm lên phố', 'Đổi góc nhìn bằng nút Trên cao, Theo sau hoặc Mắt Bờm. Ở phố đông xe: bấm vào đâu Bờm cũng tự đi đúng vạch và chờ đèn xanh.']], () => enter(0));
   }
-  function stop() { clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
-  buildPace(); $('play').onclick = start; $('quit').onclick = stop; $('act').onclick = pull;
+  /** No story: Bờm walks the town as long as one likes, and the little panel (roam.js) brings the disasters down close by. */
+  function roam() {
+    clear(); on = roaming = true; document.body.classList.add('quest', 'roam'); [hero.pos.x, hero.pos.z] = START; if (hero.hidden) fold(hero, true); hero.drive = drive; cam.want.yaw = Math.round(cam.want.yaw / 360) * 360; look('back');
+    $('goal').textContent = wasGoal = 'Dạo phố tự do, gọi thiên tai ở bảng nhỏ';
+    speak([['Bờm xem thiên tai', 'Bạn là Bờm, đi khắp phố bằng phím mũi tên hoặc bấm xuống đất. Bảng nhỏ có bản đồ: chạm vào đó để chọn chỗ (không chọn thì là ngay trước mặt Bờm), rồi bấm Thiên thạch, Động đất, Lốc xoáy, Bão lũ hay Cháy tháp.'], ['Bờm xem thiên tai', 'Kéo chuột để xoay nhìn quanh, lăn chuột để lại gần. Đổi kiểu nhìn bằng Trên cao, Theo sau hoặc Mắt Bờm để xem cận cảnh.']], null);
+  }
+  function stop() { roaming = false; document.body.classList.remove('roam'); clear(); on = false; hero.drive = null; hero.mode = 'idle'; hero.t = 1; [hero.pos.x, hero.pos.z] = START; cam.ride(null); cam.home(); clock(true); document.body.classList.remove('quest'); }
+  buildPace(); $('play').onclick = start; $('roam').onclick = roam; $('quit').onclick = stop; $('act').onclick = pull;
   addEventListener('keydown', (e) => { if (!on || lines || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('[role=slider]')) return; if (e.code === 'Space' && !$('act').hidden) { if (!e.repeat) pull(); e.preventDefault(); } else if (KEY[e.code] && !(e.code === 'Space' && e.target.closest?.('button, input, select, summary, a'))) { keys.add(KEY[e.code]); e.preventDefault(); } else if (/^Digit[123]$/.test(e.code)) look(['top', 'back', 'eyes'][e.code[5] - 1]); });
   addEventListener('click', (e) => { const b = e.target.closest?.('#quest button, #cam button, #plate button, #chat button'); if (on && e.detail && b === document.activeElement) b.blur(); });   // pressed with the mouse: or Space and Enter would press it again
   addEventListener('keyup', (e) => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
@@ -115,5 +121,5 @@ export function buildQuest({ H, V, env, cast, cam, sky, say, touch, clock, traff
     }
     if (party) { party += dt; cam.want.yaw += Math.cos(party * 0.22) * 4 * dt; } if ((tidy -= dt) <= 0) { tidy = 0.2; unveil(); } pin();
   }
-  return { step: tick, command, start, stop, free, route, get on() { return on; }, get at() { return step; }, get orbit() { return orbit; }, get target() { const s = STEPS[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, hero };
+  return { step: tick, command, start, roam, stop, get roaming() { return roaming; }, free, route, get on() { return on; }, get at() { return step; }, get orbit() { return orbit; }, get target() { const s = STEPS[step]; return s && (s.who ? over(s.who) : s.where?.()); }, get talking() { return !!lines; }, hero };
 }
