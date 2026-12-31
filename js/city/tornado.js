@@ -176,7 +176,7 @@ export function buildTornado(H, V, env, cast, traffic, ctx, kit) {
   $('twist').onclick = () => setOn(!on);
   $('twister').onclick = () => { const c = ctx.cam.now; drop(c.x + rand(-10, 10), c.z + rand(-8, 8)); };
   $('calm').onclick = calm;
-  kit.onMend.push(() => { for (const a of people) { a.twist = null; a.keep = false; a.hop = 0; } people.length = 0; cars.length = 0; });
+  kit.onMend.push(() => { for (const a of people) { a.twist = null; a.keep = false; a.hop = 0; a.t = 1; } people.length = 0; cars.length = 0; });
   /** A touch on the town while the panel is open brings a tornado down there. */
   function tap(o) {
     if (!on || !o) return false; const at = o.ground || o.water || o.bridge || (o.at && [o.at[0], o.at[2]]) || (o.actor && [o.actor.pos.x, o.actor.pos.z]) || (o.car && [o.car.pos.x, o.car.pos.z]) || (o.place && [o.place.mid[0], o.place.mid[2]]);
