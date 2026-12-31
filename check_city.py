@@ -149,7 +149,7 @@ with sync_playwright() as p:
     pg.click('#play'); pg.click('#next'); pg.click('#next'); pg.click('#quit'); run(5); assert not Q('on')      # left half way
     # and home again, and back
     pg.click('#travel'); pg.wait_for_url(lambda u: u.split('?')[0].endswith(('/index.html', '/')), timeout=15000); pg.wait_for_function('window.__game', timeout=90000); assert pg.evaluate('!__game.traffic')
-    pg.click('#travel'); pg.wait_for_url('**/city.html', timeout=15000); pg.wait_for_function('window.__game', timeout=90000); assert pg.evaluate('!!__game.traffic')
+    pg.click('#travel'); pg.wait_for_url(lambda u: u.split('?')[0].endswith(('/city.html', '/city')), timeout=15000); pg.wait_for_function('window.__game', timeout=90000); assert pg.evaluate('!!__game.traffic')
     b.close()
 assert not errors, errors
 print('OK')
